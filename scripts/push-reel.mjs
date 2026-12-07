@@ -17,6 +17,25 @@ const root = base.replace(/\/$/, "");
 const meta = JSON.parse(fs.readFileSync(jsonFile, "utf8"));
 const ig = meta.instagram || {};
 
+// The comment auto-reply needs the repo link. Take it from N.json, else from the reel folder's meta.json
+// ("repo"), next to video.source or dev-reels/<slug>/. No link = refuse, or the reel's comments get no replies.
+const isUrl = (x) => typeof x === "string" && /^https?:\/\//.test(x);
+function findLink() {
+  if (isUrl(meta.link)) return meta.link;
+  if (isUrl(meta.repo)) return meta.repo;
+  const dirs = [meta.video?.source && path.dirname(meta.video.source), meta.slug && path.join(path.dirname(jsonFile), "../../dev-reels", meta.slug),
+    meta.slug && `/mnt/project-files/dev-reels/${meta.slug}`].filter(Boolean);
+  for (const d of dirs) {
+    try { const m = JSON.parse(fs.readFileSync(path.join(d, "meta.json"), "utf8")); const l = [m.link, m.repo].find(isUrl); if (l) return l; } catch {}
+  }
+  return undefined;
+}
+const link = findLink();
+if (!link && !process.env.ALLOW_NO_LINK) {
+  console.error(`no repo link for ${meta.slug}: add "link" to ${jsonFile} (or set ALLOW_NO_LINK=1)`);
+  process.exit(2);
+}
+
 // skip if this slug is already queued
 const list = await fetch(`${root}/api/queue`, { headers: { "x-upload-token": token } });
 if (!list.ok) throw new Error(`queue list failed: ${list.status} ${await list.text()}`);
@@ -42,7 +61,7 @@ const res = await fetch(`${root}/api/queue`, {
   body: JSON.stringify({
     title: meta.title, slug: meta.slug, caption: ig.caption, hashtags: ig.hashtags || [],
     cover_offset_ms: ig.cover_offset_ms, duration_sec: meta.video?.duration_sec, video_url: blob.url,
-    link: meta.link || meta.repo || undefined,
+    link,
     post_on: meta.post_on || undefined,
   }),
 });
