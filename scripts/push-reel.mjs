@@ -23,6 +23,7 @@ const isUrl = (x) => typeof x === "string" && /^https?:\/\//.test(x);
 function findLink() {
   if (isUrl(meta.link)) return meta.link;
   if (isUrl(meta.repo)) return meta.repo;
+  if (Array.isArray(meta.links) && isUrl(meta.links[0]?.url)) return meta.links[0].url; // list reel: first repo
   const dirs = [meta.video?.source && path.dirname(meta.video.source), meta.slug && path.join(path.dirname(jsonFile), "../../dev-reels", meta.slug),
     meta.slug && `/mnt/project-files/dev-reels/${meta.slug}`].filter(Boolean);
   for (const d of dirs) {
@@ -62,6 +63,7 @@ const res = await fetch(`${root}/api/queue`, {
     title: meta.title, slug: meta.slug, caption: ig.caption, hashtags: ig.hashtags || [],
     cover_offset_ms: ig.cover_offset_ms, duration_sec: meta.video?.duration_sec, video_url: blob.url,
     link,
+    links: Array.isArray(meta.links) ? meta.links : undefined, // list reel: one DM card per repo
     post_on: meta.post_on || undefined,
   }),
 });

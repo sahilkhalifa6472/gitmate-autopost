@@ -37,8 +37,8 @@ function isFatal(msg: string) {
 // link for a post: manual override > queue item link > default
 export function linkFor(ar: AutoReplyConfig, q: Item[], mediaId: string) {
   const it = q.find((i) => i.media_id === mediaId);
-  // weekly carousel: no single link, the DM is one GitHub card per repo (never a dashboard page)
-  if (!ar.links[mediaId] && it?.kind === "carousel" && it.links?.length) return { link: WEEK + it.id, title: `the ${it.links.length} repos: ${it.title}` };
+  // weekly carousel or list reel (Sunday roundup): no single link, the DM is one GitHub card per repo (never a dashboard page)
+  if (!ar.links[mediaId] && it?.links?.length) return { link: WEEK + it.id, title: `the ${it.links.length} repos: ${it.title}` };
   return { link: ar.links[mediaId] || it?.link || ar.default_link || "", title: it?.title || "" };
 }
 

@@ -15,7 +15,8 @@ export async function GET(req: Request) {
   return Response.json({ count: q.length, max_id: Math.max(0, ...q.map((i) => i.id)), items: q.map(({ pending, ...i }) => i) });
 }
 
-// Add a reel: { title, caption, hashtags?, video_url, cover_offset_ms?, duration_sec?, slug? }
+// Add a reel: { title, caption, hashtags?, video_url, cover_offset_ms?, duration_sec?, slug?, links?: [{title,url}] }
+// (links = list reel, e.g. the Sunday roundup: keyword commenters get one GitHub card per repo, like the carousel)
 // Add a weekly carousel: { kind: "carousel", title, caption, hashtags?, images: [jpg urls], post_on, post_min?, slug?, links?: [{title,url}] }
 export async function POST(req: Request) {
   if (!(await allowed(req))) return deny();
@@ -42,10 +43,18 @@ export async function POST(req: Request) {
     added_at: new Date().toISOString(),
     status: "queued",
   };
+  const links = parseLinks(b.links);
+  if (links.length) item.links = links;
   q.push(item);
   await saveQueue(q);
   await log("info", `Added #${item.id} "${item.title}" to the queue`, item.id);
   return Response.json({ ok: true, id: item.id });
+}
+
+function parseLinks(x: unknown): { title: string; url: string }[] {
+  return (Array.isArray(x) ? x : [])
+    .filter((l: any) => l && typeof l.url === "string" && /^https?:\/\//.test(l.url))
+    .slice(0, 12).map((l: any) => ({ title: String(l.title || l.url).slice(0, 80), url: l.url.slice(0, 500) }));
 }
 
 async function addCarousel(req: Request, b: any) {
@@ -58,9 +67,7 @@ async function addCarousel(req: Request, b: any) {
     return Response.json({ error: `slug ${b.slug} is already in the queue` }, { status: 409 });
   }
   const id = Math.max(0, ...q.map((i) => i.id)) + 1;
-  const links = (Array.isArray(b.links) ? b.links : [])
-    .filter((l: any) => l && typeof l.url === "string" && /^https?:\/\//.test(l.url))
-    .slice(0, 12).map((l: any) => ({ title: String(l.title || l.url).slice(0, 80), url: l.url.slice(0, 500) }));
+  const links = parseLinks(b.links);
   const pm = Number(b.post_min);
   const item: Item = {
     id, kind: "carousel",
