@@ -102,3 +102,8 @@ export async function dashQueue(): Promise<any[]> {
 }
 export const getReelSkip = () => kget<string[]>("reelSkip", []);
 export const saveReelSkip = (s: string[]) => kset("reelSkip", s);
+// true once per `seconds` window (Redis NX key); false without Redis
+export async function tryLock(name: string, seconds: number) {
+  if (!redis) return false;
+  return (await redis.set(P + "lock:" + name, Date.now(), { nx: true, ex: seconds })) === "OK";
+}

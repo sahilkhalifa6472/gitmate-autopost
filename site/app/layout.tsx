@@ -2,6 +2,8 @@ import "./globals.css";
 import "./tpl.css";
 import type { ReactNode } from "react";
 import Motion from "@/components/Motion";
+import { after } from "next/server";
+import { dripReels } from "@/lib/reels";
 
 const SITE = process.env.SITE_URL || "https://gitmate.site";
 export const metadata = {
@@ -14,6 +16,7 @@ export const metadata = {
 export const viewport = { width: "device-width", initialScale: 1, themeColor: [{ media: "(prefers-color-scheme: light)", color: "#fbfbf9" }, { media: "(prefers-color-scheme: dark)", color: "#060606" }] };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  after(dripReels); // adds listings for posted reels in the background, at most once an hour
   return (
     <html lang="en">
       <head>
