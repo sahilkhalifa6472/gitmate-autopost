@@ -4,8 +4,10 @@ import type { Collection, Order, Repo, Settings } from "@/lib/types";
 import { CATEGORIES, PLATFORMS } from "@/lib/types";
 import { ago, EASE, k } from "@/lib/format";
 import { Card, Icon } from "./ui";
+import TemplatesAdmin from "./TemplatesAdmin";
+import { PRESETS, type Template } from "@/lib/tpl";
 
-type Data = { repos: Repo[]; orders: Order[]; waitlist: [string, string][]; settings: Settings; collections: Collection[]; storeKind: string; githubToken: boolean };
+type Data = { repos: Repo[]; orders: Order[]; waitlist: [string, string][]; settings: Settings; collections: Collection[]; templates: Template[]; storeKind: string; githubToken: boolean };
 const post = (u: string, b: unknown) => fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Failed"); return j; });
 const toLocal = (iso: string) => { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
 
@@ -16,7 +18,7 @@ export default function Admin() {
   useEffect(() => { load(); }, [load]);
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(""), 4000); };
   if (!d) return <main className="sec">Loading…</main>;
-  const TABS = ["Listings", "Add repo", "Orders", "Waitlist", "Collections", "Settings"];
+  const TABS = ["Listings", "Add repo", "Templates", "Orders", "Waitlist", "Collections", "Settings"];
   const unpaid = d.orders.filter((o) => o.status === "unpaid").length, paid = d.orders.filter((o) => o.status === "paid").length;
   const openEdit = (r: Repo, isNew = false) => { setEdit(r); setOldSlug(isNew ? "" : r.slug); setTab("Add repo"); };
   return (
@@ -33,7 +35,8 @@ export default function Admin() {
         {msg && <p className="msg" style={{ marginTop: 12 }}>{msg}</p>}
         <div className="tabsA" role="tablist">{TABS.map((t) => <button key={t} aria-pressed={tab === t} onClick={() => { setTab(t); if (t === "Add repo" && tab !== "Add repo") setEdit(null); }}>{t}{t === "Orders" && paid ? ` · ${paid}` : ""}</button>)}</div>
         {tab === "Listings" && <Listings d={d} onEdit={openEdit} flash={flash} reload={load} />}
-        {tab === "Add repo" && <Editor key={edit?.slug || "new"} init={edit} oldSlug={oldSlug} onSaved={(r) => { flash(`Saved ${r.name}`); load(); setEdit(r); setOldSlug(r.slug); }} onDraft={(r) => { setEdit(r); setOldSlug(""); }} />}
+        {tab === "Add repo" && <Editor key={edit?.slug || "new"} init={edit} oldSlug={oldSlug} onSaved={(r) => { flash(`Saved ${r.name}`); load(); setEdit(r); setOldSlug(r.slug); }} onDraft={(r) => { setEdit(r); setOldSlug(""); }} templates={[...PRESETS, ...(d.templates || [])]} />}
+        {tab === "Templates" && <TemplatesAdmin settings={d.settings} custom={d.templates || []} repos={d.repos} reload={load} flash={flash} />}
         {tab === "Orders" && <Orders d={d} reload={load} flash={flash} />}
         {tab === "Waitlist" && <Waitlist d={d} />}
         {tab === "Collections" && <Cols d={d} reload={load} flash={flash} />}
@@ -63,10 +66,11 @@ function Listings({ d, onEdit, flash, reload }: { d: Data; onEdit: (r: Repo) => 
   );
 }
 
-function Editor({ init, oldSlug, onSaved, onDraft }: { init: Repo | null; oldSlug: string; onSaved: (r: Repo) => void; onDraft: (r: Repo) => void }) {
+function Editor({ init, oldSlug, onSaved, onDraft, templates }: { init: Repo | null; oldSlug: string; onSaved: (r: Repo) => void; onDraft: (r: Repo) => void; templates: Template[] }) {
   const [link, setLink] = useState(init ? "https://github.com/" + init.repo : ""); const [r, setR] = useState<Repo | null>(init);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [newImg, setNewImg] = useState("");
   const set = (p: Partial<Repo>) => setR((x) => (x ? { ...x, ...p } : x));
+  const setC = (f: string, v: string | number) => setR((x) => (x ? { ...x, compare: { a: "", av: "", b: x.name, bv: "", pct: 50, note: "", ...x.compare, [f]: v } } : x));
   async function fetchIt() { setBusy(true); setErr(""); try { const j = await post("/api/admin/repo", { action: "draft", link }); onDraft(j.repo); setR(j.repo); } catch (e: any) { setErr(e.message); } setBusy(false); }
   async function save(status?: Repo["status"]) { if (!r) return; setBusy(true); setErr(""); try { const j = await post("/api/admin/repo", { action: "save", repo: { ...r, status: status || r.status }, oldSlug }); onSaved(j.repo); } catch (e: any) { setErr(e.message); } setBusy(false); }
   return (
@@ -92,6 +96,19 @@ function Editor({ init, oldSlug, onSaved, onDraft }: { init: Repo | null; oldSlu
             <label htmlFor="eIcon">App icon URL <small>optional</small><input id="eIcon" value={r.icon || ""} onChange={(e) => set({ icon: e.target.value })} /></label>
           </div>
           <div style={{ marginTop: 10 }}>
+            <div className="tpl-two">
+              <label htmlFor="eTd">Page template on PC<select id="eTd" value={r.tplDesktop || ""} onChange={(e) => set({ tplDesktop: e.target.value || undefined })}><option value="">Site default</option>{templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+              <label htmlFor="eTp">Page template on phone<select id="eTp" value={r.tplPhone || ""} onChange={(e) => set({ tplPhone: e.target.value || undefined })}><option value="">Site default</option>{templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+            </div>
+            <details><summary style={{ fontWeight: 700, cursor: "pointer" }}>Compare bar (optional) <small className="mut">e.g. WinRAR 380 GB vs {r.name} 200 GB</small></summary>
+              <div className="tpl-two" style={{ marginTop: 10 }}>
+                <label htmlFor="cA">Other app<input id="cA" value={r.compare?.a || ""} onChange={(e) => setC("a", e.target.value)} placeholder="WinRAR / 7-Zip" /></label>
+                <label htmlFor="cAv">Its number<input id="cAv" value={r.compare?.av || ""} onChange={(e) => setC("av", e.target.value)} placeholder="380 GB" /></label>
+                <label htmlFor="cB">This app<input id="cB" value={r.compare?.b || ""} onChange={(e) => setC("b", e.target.value)} placeholder={r.name} /></label>
+                <label htmlFor="cBv">Its number<input id="cBv" value={r.compare?.bv || ""} onChange={(e) => setC("bv", e.target.value)} placeholder="~200 GB" /></label>
+                <label htmlFor="cP">Bar length of this app (%)<input id="cP" type="number" min={1} max={100} value={r.compare?.pct || 50} onChange={(e) => setC("pct", +e.target.value)} /></label>
+                <label htmlFor="cN">Small note<input id="cN" value={r.compare?.note || ""} onChange={(e) => setC("note", e.target.value)} placeholder="Free space needed for a 180 GB archive" /></label>
+              </div></details>
             <div className="toggle"><span><b>Featured (paid)</b><br /><small className="mut">Badge, ring and top of the feed</small></span><button className="sw" aria-pressed={r.featured} aria-label="Featured" onClick={() => set({ featured: !r.featured })} /></div>
             <div className="toggle"><span><b>From our DMs</b><br /><small className="mut">Shows the DM label</small></span><button className="sw" aria-pressed={r.fromDm} aria-label="From DMs" onClick={() => set({ fromDm: !r.fromDm })} /></div>
           </div>

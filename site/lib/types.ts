@@ -2,6 +2,7 @@ export type GH = {
   stars: number; forks: number; issues: number; prs: number; commits: number; contributors: number;
   releases: number; version: string; license: string; languages: [string, number][];
   pushedAt: string; createdAt: string; avatar: string; homepage: string; topics: string[]; description: string; branch: string;
+  weeks?: number[];       // commits per week, last 52 weeks (GitHub commit_activity)
 };
 export type Repo = {
   slug: string;            // url id, e.g. "hatchzip"
@@ -25,6 +26,9 @@ export type Repo = {
   addedAt: string;
   gh?: GH;
   ghAt?: string;           // last metrics sync
+  compare?: { a: string; av: string; b: string; bv: string; pct: number; note: string }; // e.g. WinRAR 380 GB vs HatchZip 200 GB
+  tplDesktop?: string;     // template override for this page (empty = site default)
+  tplPhone?: string;
 };
 export type OrderRepo = { url: string; name?: string; stars?: number; image?: string; free?: boolean };
 export type Order = {
@@ -39,11 +43,13 @@ export type Settings = {
   price: number; regular: number; bogo: boolean;
   payLink: string;         // PayPal.me / Gumroad / Razorpay link the buyer is sent to
   instagram: string;
+  tplDesktop?: string;     // listing page template on PC
+  tplPhone?: string;       // listing page template on phones
 };
 export type Collection = { id: string; title: string; blurb: string; slugs: string[] };
 export const DEFAULT_SETTINGS: Settings = {
   mode: "live", launchAt: "2026-12-27T14:30:00.000Z", offerEndsAt: "2027-01-03T18:29:00.000Z",
-  price: 9, regular: 19, bogo: true, payLink: "", instagram: "git.mate",
+  price: 9, regular: 19, bogo: true, payLink: "", instagram: "git.mate", tplDesktop: "classic", tplPhone: "classic",
 };
 export const CATEGORIES = ["Files", "Sharing", "TV & media", "Downloads", "Productivity", "Remote access", "Screenshots", "Sync", "Cleanup", "Audio", "AI tools", "Dev tools", "Security", "Design", "Other"];
 export const PLATFORMS = ["Windows", "Mac", "Linux", "Android", "iOS", "Android TV", "Web", "CLI"];

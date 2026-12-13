@@ -5,6 +5,7 @@ import { Redis } from "@upstash/redis";
 import fs from "fs";
 import path from "path";
 import type { Collection, Order, Repo, Settings } from "./types";
+import type { Template } from "./tpl";
 import { DEFAULT_SETTINGS } from "./types";
 
 const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -79,6 +80,10 @@ export async function getSettings(): Promise<Settings> { return { ...DEFAULT_SET
 export const saveSettings = (s: Settings) => kset("settings", s);
 export const getCollections = () => kget<Collection[]>("collections", []);
 export const saveCollections = (c: Collection[]) => kset("collections", c);
+
+// custom listing-page templates (built-in ones are in lib/tpl.ts)
+export const getTemplates = () => kget<Template[]>("templates", []);
+export const saveTemplates = (t: Template[]) => kset("templates", t);
 
 // simple fixed-window rate limit (per ip + action)
 export async function limited(key: string, max: number, seconds: number) {

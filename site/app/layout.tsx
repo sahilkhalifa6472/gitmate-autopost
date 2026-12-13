@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./tpl.css";
 import type { ReactNode } from "react";
 import Motion from "@/components/Motion";
 

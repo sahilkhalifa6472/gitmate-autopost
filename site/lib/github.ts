@@ -32,13 +32,15 @@ async function count(path: string) {
 export async function fetchGH(repo: string): Promise<GH & { fullName: string; name: string }> {
   const { data: r } = await j(`/repos/${repo}`);
   const full = r.full_name as string;
-  const [langs, contributors, commits, prs, rel] = await Promise.all([
+  const [langs, contributors, commits, prs, rel, act] = await Promise.all([
     j(`/repos/${full}/languages`).then((x) => x.data).catch(() => ({})),
     count(`/repos/${full}/contributors?anon=1`),
     count(`/repos/${full}/commits`),
     count(`/repos/${full}/pulls?state=open`),
     j(`/repos/${full}/releases?per_page=1`).catch(() => ({ data: [], link: "" })),
+    j(`/repos/${full}/stats/commit_activity`).then((x) => x.data).catch(() => null),
   ]);
+  const weeks = Array.isArray(act) ? act.map((w: { total: number }) => w.total || 0) : undefined;
   const relCount = (() => { const m = /[?&]page=(\d+)>;\s*rel="last"/.exec(rel.link); return m ? +m[1] : rel.data.length; })();
   const total = Object.values(langs as Record<string, number>).reduce((a, b) => a + b, 0) || 1;
   const languages = Object.entries(langs as Record<string, number>).sort((a, b) => b[1] - a[1]).slice(0, 5)
@@ -49,7 +51,7 @@ export async function fetchGH(repo: string): Promise<GH & { fullName: string; na
     commits, contributors, releases: relCount, version: rel.data[0]?.tag_name || "",
     license: r.license?.spdx_id && r.license.spdx_id !== "NOASSERTION" ? r.license.spdx_id : "",
     languages, pushedAt: r.pushed_at, createdAt: r.created_at, avatar: r.owner?.avatar_url || "",
-    homepage: r.homepage || "", topics: r.topics || [], description: r.description || "", branch: r.default_branch || "main",
+    homepage: r.homepage || "", topics: r.topics || [], description: r.description || "", branch: r.default_branch || "main", weeks,
   };
 }
 
