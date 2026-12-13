@@ -2,21 +2,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Copy, Gallery, Install } from "@/components/client";
 import { Av, Card, Footer, Icon, Nav, PI, Tabs, Ticker } from "@/components/ui";
-import { getRepo } from "@/lib/db";
 import { ago, EASE, k, n0, owner } from "@/lib/format";
-import { base } from "@/lib/site";
+import { base, findRepo } from "@/lib/site";
 export const revalidate = 300;
 
 type P = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: P) {
-  const r = await getRepo((await params).slug);
+  const r = await findRepo((await params).slug);
   if (!r) return {};
   return { title: `${r.name}: ${r.hook}`, description: r.about, openGraph: { images: r.cover ? [r.cover] : [] } };
 }
 
 export default async function RepoPage({ params }: P) {
   const { slug } = await params;
-  const r = await getRepo(slug);
+  const r = await findRepo(slug);
   if (!r || r.status !== "live") notFound();
   const { repos, settings } = await base();
   const g = r.gh;

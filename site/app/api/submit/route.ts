@@ -1,11 +1,12 @@
 import { NextRequest } from "next/server";
-import { getSettings, limited, saveOrder } from "@/lib/db";
+import { dbMissing, getSettings, limited, saveOrder } from "@/lib/db";
 import { parseRepo } from "@/lib/github";
 import { bad, EMAIL, ip } from "@/lib/req";
 import type { Order } from "@/lib/types";
 
 const code = () => "GM-" + Array.from(crypto.getRandomValues(new Uint8Array(5))).map((b) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
 export async function POST(req: NextRequest) {
+  if (dbMissing) return bad("Submissions open in a few minutes. Please try again soon.", 503);
   if (await limited("sub:" + ip(req), 6, 3600)) return bad("Too many submissions, try again later", 429);
   const b = await req.json().catch(() => ({}));
   const s = await getSettings();

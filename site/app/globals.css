@@ -65,7 +65,7 @@ h3{font-size:18px;margin:0 0 10px;font-weight:800;letter-spacing:-.015em}
 .hero h1 .ser{font-size:1.08em}
 .hero .lead{font-size:16.5px;color:var(--m);margin:12px 0 16px;max-width:520px}
 .hs{display:flex;align-items:center;gap:8px;background:var(--c);border:1.5px solid var(--t);border-radius:18px;padding:6px 6px 6px 14px;box-shadow:0 10px 30px -18px rgba(0,0,0,.5)}
-.hs input{flex:1;border:0;background:none;font-size:16px;padding:8px 0;outline:0}
+.hs input{flex:1;min-width:0;border:0;background:none;font-size:16px;padding:8px 0;outline:0}
 .hstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 4px}
 .hstats div{border-left:2px solid var(--t);padding-left:10px}
 .hstats b{display:block;font-size:22px;font-weight:900;letter-spacing:-.03em;line-height:1.1}
@@ -175,7 +175,7 @@ h3{font-size:18px;margin:0 0 10px;font-weight:800;letter-spacing:-.015em}
 .fcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .fcols b{color:var(--t);display:block;margin-bottom:6px;font-size:14px}
 .fcols a{display:block;padding:3px 0}
-.big{font-size:clamp(60px,18vw,230px);font-weight:900;letter-spacing:-.06em;line-height:.8;color:var(--t);opacity:.07;margin-top:6px;white-space:nowrap;overflow:hidden}
+.big{font-size:clamp(60px,18vw,230px);font-weight:900;letter-spacing:-.06em;line-height:1;padding-bottom:.08em;color:var(--t);opacity:.07;margin-top:6px;white-space:nowrap;overflow:hidden}
 
 /* repo page */
 .crumb{padding:14px 18px 0;font:600 12.5px "JetBrains Mono";color:var(--m);display:flex;gap:6px;flex-wrap:wrap}
@@ -462,3 +462,38 @@ details p{color:var(--m);margin:8px 0 0}
 .imgpick img{width:100%;height:100%;object-fit:cover}
 .chk{display:flex;flex-wrap:wrap;gap:6px}
 .chk label{display:flex;gap:6px;align-items:center;border:1px solid var(--l);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:600;cursor:pointer}
+
+/* ===== micro animations (reel feel) ===== */
+@media (prefers-reduced-motion:no-preference){
+.mo h1 .mw{display:inline-block;animation:mw .9s cubic-bezier(.2,.7,.2,1) both}
+@keyframes mw{from{opacity:0;filter:blur(12px);transform:translateY(.25em) scale(.96)}to{opacity:1;filter:none;transform:none}}
+.mo .rv{opacity:0;transform:translateY(22px) scale(.985);filter:blur(6px);transition:opacity .8s cubic-bezier(.2,.7,.2,1) var(--d,0s),transform .8s cubic-bezier(.2,.7,.2,1) var(--d,0s),filter .8s var(--d,0s)}
+.mo .rv.in{opacity:1;transform:none;filter:none}
+.mo .card.rv{transform:perspective(900px) rotateX(14deg) translateY(30px)}
+.mo .card.rv.in{transform:none}
+.tilt{transform:perspective(800px) rotateX(var(--rx,0)) rotateY(var(--ry,0));transition:transform .25s ease-out}
+.cd div.tilt{transform:perspective(500px) rotateX(calc(10deg + var(--rx,0))) rotateY(var(--ry,0))}
+.blurgrid .lk.tilt{transform:translate(-50%,-50%) perspective(800px) rotateX(var(--rx,0)) rotateY(var(--ry,0))}
+.cd b.flip{animation:flip .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes flip{from{opacity:.2;transform:translateY(-40%) rotateX(70deg);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+.btn{transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .25s,background .2s}
+.btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 22px -12px rgba(0,0,0,.55)}
+.btn:active:not(:disabled){transform:scale(.96)}
+.pill.k{position:relative;overflow:hidden}
+.pill.k::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);animation:shine 3.2s ease-in-out infinite 1s}
+@keyframes shine{60%,100%{transform:translateX(120%)}}
+.bead{animation:bead 6s ease-in-out infinite}
+@keyframes bead{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg) scale(1.04)}}
+.blurgrid .g div{animation:float 7s ease-in-out infinite}
+.blurgrid .g div:nth-child(2n){animation-delay:-2.3s;animation-duration:8.5s}
+.blurgrid .g div:nth-child(3n){animation-delay:-4.1s}
+@keyframes float{50%{transform:translateY(-14px)}}
+.blurgrid .lk{animation:lkp 2.8s ease-in-out infinite}
+@keyframes lkp{50%{box-shadow:0 30px 50px -20px rgba(0,0,0,.6),0 0 0 7px color-mix(in srgb,var(--t) 10%,transparent)}}
+.hs{transition:box-shadow .3s,transform .3s}
+.hs:focus-within{transform:translateY(-2px);box-shadow:0 16px 36px -16px rgba(0,0,0,.6),0 0 0 4px color-mix(in srgb,var(--t) 12%,transparent)}
+.cv img{transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.card:hover .cv img{transform:scale(1.05)}
+.foot .big{background:linear-gradient(90deg,var(--t) 0,var(--t) 40%,var(--m) 50%,var(--t) 60%,var(--t) 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sweep 6s linear infinite}
+@keyframes sweep{from{background-position:100% 0}to{background-position:-150% 0}}
+}
