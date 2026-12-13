@@ -60,3 +60,10 @@ export function Copy({ text }: { text: string }) {
   return <button className="btn sm" onClick={() => navigator.clipboard?.writeText(text).then(() => { setOk(true); setTimeout(() => setOk(false), 1500); }).catch(() => {})}><Icon n={ok ? "check" : "copy"} s={14} /> {ok ? "Copied" : "Copy"}</button>;
 }
 
+
+// echoes the broken URL in the 404 terminal
+export function LostPath() {
+  const [p, setP] = useState("/…");
+  useEffect(() => { setP(decodeURIComponent(location.pathname).slice(0, 40)); }, []);
+  return <span className="nf-path">{p}</span>;
+}
