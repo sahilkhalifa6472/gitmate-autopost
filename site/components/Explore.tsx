@@ -11,28 +11,31 @@ export default function Explore({ repos, settings, totalStars, cols }: { repos: 
   const mx = top[0]?.gh?.stars || 1;
   const spot = repos.find((r) => r.featured) || top[0];
   const cats: Record<string, number> = {}; repos.forEach((r) => (cats[r.category] = (cats[r.category] || 0) + 1));
-  const fan = [repos[1], repos[0], repos.find((r) => r.platforms.includes("Android")) || repos[2]].filter(Boolean) as Repo[];
+  const topCats = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([c]) => c);
+  const withImg = top.filter((r) => r.images[0] || r.cover);
+  const half = Math.ceil(Math.min(withImg.length, 20) / 2);
+  const rowA = withImg.slice(0, half), rowB = withImg.slice(half, half * 2).length >= 3 ? withImg.slice(half, half * 2) : withImg.slice(0, half).reverse();
   const feed = [...repos.filter((r) => r.featured), ...repos.filter((r) => !r.featured)];
   return (
     <div className="wrap">
       <Ticker repos={repos} />
       <Nav on="home" count={repos.length} ig={ig} />
-      <section className="hero">
-        <div>
-          <span className="pill"><Icon n="bolt" s={12} /> {repos.length} repos, picked by hand</span>
-          <h1 style={{ marginTop: 14 }}>Free apps that<br /><span className="ser">replace</span> the ones<br />you hate.</h1>
-          <p className="lead">Open-source tools from our Instagram reels, shown with real screenshots, real GitHub numbers and install steps anyone can follow.</p>
-          <form className="hs" action="/search"><Icon n="search" s={19} /><input name="q" placeholder="Try: AirDrop for Windows" aria-label="Search" /><button className="btn sm">Search</button></form>
-          <div className="hstats"><div><b>{k(totalStars)}</b><small>GitHub stars across listed repos</small></div><div><b>{topReels(repos, 1)[0].v}</b><small>views on our best reel</small></div><div><b>${settings.price}</b><small>to get your repo featured</small></div></div>
+      <section className="ehero">
+        <div className="ein">
+          <span className="ek">The open-source app shelf</span>
+          <h1>Good apps,<span className="ser">no price tag.</span></h1>
+          <p>Hand-picked GitHub repos for normal people. Real screenshots, real stars, one-tap install.</p>
+          <form className="ehs" action="/search"><Icon n="search" s={19} /><input name="q" placeholder="Try: AirDrop for Windows" aria-label="Search" /><button className="btn sm">Search</button></form>
+          <div className="etags">{topCats.map((c) => <Link key={c} href={`/search?c=${encodeURIComponent(c)}`}>{c}</Link>)}</div>
         </div>
-        {fan.length === 3 && <div className="fan" aria-hidden="true">
-          <div className="sc s1"><img src={fan[0].images[0] || fan[0].cover} alt="" /></div>
-          <div className="sc s2"><img src={fan[1].images[0] || fan[1].cover} alt="" /></div>
-          <div className="sc s3"><img src={fan[2].cover} alt="" /></div>
-          <div className="fl f1"><Av r={fan[1]} /> ★ {k(fan[1].gh?.stars)} stars</div>
-          <div className="fl f2"><Icon n="check" s={15} w={3} /> 1-click install</div>
-          <div className="fl f3"><Icon n="reel" s={15} /> Seen on @{ig}</div>
-        </div>}
+        <div className="erows" aria-label="Apps on git.mate">
+          {[rowA, rowB].map((row, ri) => <div key={ri} className={`erow ${ri ? "b" : "a"}`}><div className="etrack">{[...row, ...row].map((r, i) => (
+            <Link key={r.slug + i} className="ecard" href={`/r/${r.slug}`} tabIndex={i >= row.length ? -1 : undefined} aria-hidden={i >= row.length ? true : undefined}>
+              <div className="eph"><img src={r.images[0] || r.cover} alt="" loading={i < 6 ? "eager" : "lazy"} /><i>{r.category}</i></div>
+              <div className="em"><b>{r.name}</b><span>★ {k(r.gh?.stars)}</span></div>
+              <small>{r.hook || r.about}</small>
+            </Link>))}</div></div>)}
+        </div>
       </section>
       <div className="sec" style={{ paddingBottom: 6, paddingTop: 14 }}><div className="sh"><h3 style={{ margin: 0 }}>Fresh from the reels</h3><Link href="/search?sort=new">See all</Link></div></div>
       <div className="stories">{repos.slice(0, 16).map((r, i) => <Link key={r.slug} className="st" href={`/r/${r.slug}`}><div className="ring"><div><img src={r.icon || r.cover} alt="" /></div></div>{i < 3 && <i className="new">NEW</i>}<span>{r.name}</span></Link>)}</div>

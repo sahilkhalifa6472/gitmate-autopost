@@ -3,6 +3,7 @@ import type { Repo } from "@/lib/types";
 import { I } from "./icons";
 import { ago, k, owner } from "@/lib/format";
 
+import { ThemeToggle } from "./Theme";
 export function Icon({ n, s = 20, w = 2 }: { n: string; s?: number; w?: number }) {
   return <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: I[n] || "" }} />;
 }
@@ -27,6 +28,7 @@ export function Nav({ on, count, ig }: { on?: string; count?: number; ig: string
       <nav className="nl">{L.map(([h, l, k2]) => <Link key={h} href={h} className={on === k2 ? "on" : ""}>{l}</Link>)}</nav>
       <Link className="srch" href="/search"><Icon n="search" s={17} /><span>Search {count ? count + " hand-picked apps" : "apps"}</span><kbd>/</kbd></Link>
       <div className="nr">
+        <ThemeToggle />
         <Link className="ib mob" href="/search" aria-label="Search"><Icon n="search" s={21} /></Link>
         <a className="btn sm igb" href={`https://instagram.com/${ig}`} target="_blank" rel="noreferrer"><Icon n="ig" s={16} /> Follow</a>
       </div>
