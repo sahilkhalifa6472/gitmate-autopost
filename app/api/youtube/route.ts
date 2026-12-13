@@ -1,5 +1,5 @@
 import { allowed, deny } from "@/lib/guard";
-import { getYt, saveClientJson, saveYt, ytReady, ytTick, ytTitle } from "@/lib/youtube";
+import { getYt, saveClientJson, saveYt, uploadVideo, ytReady, ytTick, ytTitle } from "@/lib/youtube";
 import { getQueue, saveQueue } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +14,7 @@ export async function GET(req: Request) {
   return Response.json({ ready: await ytReady(), connected: !!refresh_token, ...pub, items });
 }
 
+// upload?: { video_url, title, description, publish_at (ISO) } = one-off scheduled upload of any public mp4.
 // { client_json?: <Google OAuth client JSON>, enabled?, slots?: "20:00,06:30", start_after?: "YYYY-MM-DD", disconnect?: true, run?: true, force_ids?: [ids], skip_ids?: [ids] }
 export async function POST(req: Request) {
   if (!(await allowed(req))) return deny();
@@ -40,5 +41,12 @@ export async function POST(req: Request) {
   await mark(b.force_ids, (i) => { i.yt_force = true; i.yt_skip = false; i.yt_tries = 0; });
   await mark(b.skip_ids, (i) => { i.yt_skip = true; });
   const run = b.run ? await ytTick() : undefined;
-  return Response.json({ ok: true, client, run });
+  let upload: { yt_id?: string; error?: string } | undefined;
+  if (b.upload) {
+    const u = b.upload, at = Date.parse(u.publish_at || "");
+    if (!/^https:\/\//.test(u.video_url || "") || !u.title || !Number.isFinite(at)) return Response.json({ error: "upload needs video_url, title, publish_at" }, { status: 400 });
+    try { upload = { yt_id: await uploadVideo(u.video_url, String(u.title), String(u.description || ""), at) }; }
+    catch (e) { upload = { error: String((e as Error).message || e) }; }
+  }
+  return Response.json({ ok: true, client, run, upload });
 }
