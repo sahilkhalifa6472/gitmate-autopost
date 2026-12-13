@@ -717,3 +717,9 @@ details p{color:var(--m);margin:8px 0 0}
 .nf-s{margin-top:18px}
 @media(min-width:900px){.nf{padding-top:60px}.nf-big{font-size:230px}.nf-bead{width:180px;height:180px}.nf-bead i{font-size:52px}.nf h1{font-size:72px}.nf>p{font-size:18px;max-width:560px}.nf-term{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.nf-bead,.nf-term .cur{animation:none}}
+/* top ticker: rounded bottom corners + text fades out at both ends instead of a hard cut (owner 2026-12-14) */
+.tick{position:relative;border-radius:0 0 18px 18px;margin:0 8px}
+.tick:before,.tick:after{content:"";position:absolute;top:0;bottom:0;width:70px;z-index:1;pointer-events:none}
+.tick:before{left:0;background:linear-gradient(90deg,var(--t) 25%,transparent);border-bottom-left-radius:18px}
+.tick:after{right:0;background:linear-gradient(270deg,var(--t) 25%,transparent);border-bottom-right-radius:18px}
+@media(max-width:899px){.tick{margin:0 6px;border-radius:0 0 14px 14px}.tick:before,.tick:after{width:36px}}
