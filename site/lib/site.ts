@@ -37,3 +37,11 @@ export async function findRepo(slug: string): Promise<Repo | null> {
   if ((await liveRepos().catch(() => [])).length) return null;
   return seed().repos.find((x) => x.slug === slug && x.status === "live") || null;
 }
+
+// listing-page templates: built-in presets + the owner's custom ones
+import { PRESETS, type Template } from "./tpl";
+import { getTemplates } from "./db";
+export async function allTemplates(): Promise<Template[]> {
+  const custom = await getTemplates().catch(() => [] as Template[]);
+  return [...PRESETS, ...custom.filter((c) => !PRESETS.some((p) => p.id === c.id))];
+}

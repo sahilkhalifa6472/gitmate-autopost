@@ -22,6 +22,8 @@ export async function POST(req: NextRequest) {
       r.images = (r.images || []).filter(Boolean).slice(0, 12);
       r.cover = r.cover || r.images[0] || "";
       r.ease = Math.min(5, Math.max(1, +r.ease || 4));
+      for (const k of ["tplDesktop", "tplPhone"] as const) r[k] = String(r[k] || "").replace(/[^a-z0-9-]/g, "").slice(0, 40) || undefined;
+      if (r.compare) { const c = r.compare; r.compare = c.a && c.b ? { a: String(c.a).slice(0, 40), av: String(c.av || "").slice(0, 20), b: String(c.b).slice(0, 40), bv: String(c.bv || "").slice(0, 20), pct: Math.min(100, Math.max(1, +c.pct || 50)), note: String(c.note || "").slice(0, 140) } : undefined; }
       await saveRepo(r); revalidateAll();
       return Response.json({ ok: true, repo: r });
     }

@@ -24,6 +24,6 @@ export async function draftFromLink(link: string): Promise<Repo> {
 export async function refreshRepo(r: Repo): Promise<Repo> {
   const gh = await fetchGH(r.repo);
   const { fullName: _f, name: _n, ...g } = gh;
-  return { ...r, gh: g, ghAt: new Date().toISOString() };
+  return { ...r, gh: { ...g, weeks: g.weeks?.length ? g.weeks : r.gh?.weeks }, ghAt: new Date().toISOString() };
 }
 export { revalidateAll };

@@ -10,6 +10,7 @@ export async function POST(req: NextRequest) {
   if (typeof b.bogo === "boolean") s.bogo = b.bogo;
   if (typeof b.payLink === "string") s.payLink = /^https:\/\//.test(b.payLink) || b.payLink === "" ? b.payLink.slice(0, 300) : s.payLink;
   if (typeof b.instagram === "string" && b.instagram) s.instagram = b.instagram.replace(/[^\w.]/g, "").slice(0, 30);
+  for (const k of ["tplDesktop", "tplPhone"] as const) if (typeof b[k] === "string" && b[k]) s[k] = b[k].replace(/[^a-z0-9-]/g, "").slice(0, 40);
   await saveSettings(s); revalidateAll();
   return Response.json({ ok: true, settings: s });
 }
