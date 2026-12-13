@@ -84,19 +84,20 @@ function Builder({ init, slug, setSlug, repos, onClose, onSaved, flash }: { init
                 <div key={ci} className="tpl-col">
                   {col.items.map((it, ii) => (
                     <div key={ii} className="tpl-it">
-                      <WThumb i={it} theme={t.theme} slug={slug} />
-                      <select aria-label="Widget" value={it.w + "|" + it.v} onChange={(e) => { const [w, v] = e.target.value.split("|"); up((r) => { r[ri].cols[ci].items[ii] = { w, v }; }); }}>{Object.entries(WIDGETS).map(([w, d]) => <optgroup key={w} label={d.label}>{Object.entries(d.variants).map(([v, l]) => <option key={v} value={w + "|" + v}>{d.label} · {l}</option>)}</optgroup>)}</select>
-                      <span><button onClick={() => up((r) => mv(r[ri].cols[ci].items, ii, -1))} aria-label="Up">↑</button><button onClick={() => up((r) => mv(r[ri].cols[ci].items, ii, 1))} aria-label="Down">↓</button>
+                      <div className="wc-top"><i className="wc-n mono">{String(ii + 1).padStart(2, "0")}</i><span className="wc-t"><b>{WIDGETS[it.w]?.label || it.w}</b><small>{WIDGETS[it.w]?.variants[it.v] || it.v}</small></span>
+                        <span className="wc-acts"><button onClick={() => up((r) => mv(r[ri].cols[ci].items, ii, -1))} aria-label="Up" disabled={ii === 0}>↑</button><button onClick={() => up((r) => mv(r[ri].cols[ci].items, ii, 1))} aria-label="Down" disabled={ii === col.items.length - 1}>↓</button>
                         {row.cols.length > 1 && <button onClick={() => up((r) => { const [x] = r[ri].cols[ci].items.splice(ii, 1); r[ri].cols[(ci + 1) % r[ri].cols.length].items.push(x); })} aria-label="Move to other column">⇄</button>}
-                        <button onClick={() => up((r) => r[ri].cols[ci].items.splice(ii, 1))} aria-label="Remove">✕</button></span>
+                        <button className="wc-x" onClick={() => up((r) => r[ri].cols[ci].items.splice(ii, 1))} aria-label="Remove">✕</button></span></div>
+                      <WThumb i={it} theme={t.theme} slug={slug} />
+                      <label className="wc-style"><span>Style</span><select aria-label="Widget style" value={it.w + "|" + it.v} onChange={(e) => { const [w, v] = e.target.value.split("|"); up((r) => { r[ri].cols[ci].items[ii] = { w, v }; }); }}>{Object.entries(WIDGETS).map(([w, d]) => <optgroup key={w} label={d.label}>{Object.entries(d.variants).map(([v, l]) => <option key={v} value={w + "|" + v}>{d.label} · {l}</option>)}</optgroup>)}</select></label>
                     </div>
                   ))}
                   {pk && pk.ri === ri && pk.ci === ci && <div className="wpick" ref={(el) => { if (el && !el.dataset.s) { el.dataset.s = "1"; el.scrollIntoView({ behavior: "smooth", block: "start" }); } }}>
                     <div className="sh" style={{ margin: "0 0 8px" }}><b>Pick a widget</b><button className="btn sm g" onClick={() => setPk(null)}>Close</button></div>
                     <div className="chips wpk-tabs">{Object.entries(WIDGETS).map(([w, d]) => <span key={w} role="button" tabIndex={0} className={pw === w ? "on" : ""} onClick={() => setPw(w)}>{d.label}</span>)}</div>
-                    <div className="wpk-grid">{Object.entries(WIDGETS[pw].variants).map(([v, l]) => <div key={pw + v} role="button" tabIndex={0} className="wpk" onClick={() => { up((r) => { r[ri].cols[ci].items.push({ w: pw, v }); }); flash(`Added ${WIDGETS[pw].label} · ${l}`); setPk(null); }}><WThumb i={{ w: pw, v }} theme={t.theme} slug={slug} big /><span>{l}</span></div>)}</div>
+                    <div className="wpk-grid">{Object.entries(WIDGETS[pw].variants).map(([v, l]) => <div key={pw + v} role="button" tabIndex={0} className="wpk" onClick={() => { up((r) => { r[ri].cols[ci].items.push({ w: pw, v }); }); flash(`Added ${WIDGETS[pw].label} · ${l}`); setPk(null); }}><WThumb i={{ w: pw, v }} theme={t.theme} slug={slug} big /><span className="wpk-f"><b>{l}</b><em><Icon n="plus" s={13} /> Add</em></span></div>)}</div>
                   </div>}
-                  <button className="tpl-add" onClick={() => setPk(pk && pk.ri === ri && pk.ci === ci ? null : { ri, ci })}><Icon n="plus" s={15} /> Add widget</button>
+                  <button className={`tpl-add${pk && pk.ri === ri && pk.ci === ci ? " on" : ""}`} onClick={() => setPk(pk && pk.ri === ri && pk.ci === ci ? null : { ri, ci })}><i><Icon n="plus" s={18} /></i><span><b>{pk && pk.ri === ri && pk.ci === ci ? "Close widgets" : "Add widget"}</b><small>{ALL_ITEMS.length} styles · with live preview</small></span></button>
                 </div>
               ))}
             </div>
