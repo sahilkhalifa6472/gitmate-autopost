@@ -23,7 +23,7 @@ export default function YtCard(p: Props) {
     <div className="card" style={{ marginTop: 16 }}>
       <h2>YouTube Shorts</h2>
       <div className="row">
-        {!p.ready ? <span className="pill err">YT_CLIENT_ID / YT_CLIENT_SECRET missing in Vercel env</span>
+        {!p.ready ? <span className="pill err">Google OAuth client not set yet</span>
           : p.connected ? <span className="pill"><span className="dot on" />{p.channel || "channel"} connected</span>
           : <a className="btn pri" href="/api/youtube/connect">Connect YouTube</a>}
         {p.connected && <span className={`pill ${p.enabled ? "" : "err"}`}><span className={`dot ${p.enabled ? "on" : ""}`} />{p.enabled ? "auto-upload ON" : "auto-upload OFF"}</span>}

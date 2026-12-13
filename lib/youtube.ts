@@ -1,5 +1,6 @@
 // YouTube Shorts auto-upload (YouTube Data API v3, OAuth "installed on the dashboard").
-// Env: YT_CLIENT_ID, YT_CLIENT_SECRET (Google Cloud OAuth client, type Web, redirect <app>/api/youtube/callback).
+// OAuth client (Google Cloud, type Web, redirect <app>/api/youtube/callback): env YT_CLIENT_ID + YT_CLIENT_SECRET,
+// or the client JSON saved in Redis "yt_client" (POST /api/youtube { client_json }). Env wins when set.
 // Redis "yt_config" holds the refresh token + settings. Every posted Instagram reel gets one YouTube upload,
 // scheduled (private + publishAt) into the next free IST slot. Unaudited Google projects: uploads stay private.
 import { get, set } from "./store";
@@ -19,22 +20,37 @@ export const YT_DEFAULT: YtConfig = { enabled: false, slots: ["20:00", "06:30"] 
 export const getYt = async (): Promise<YtConfig> => ({ ...YT_DEFAULT, ...(await get<Partial<YtConfig>>("yt_config", {})) });
 export const saveYt = (c: YtConfig) => set("yt_config", c);
 
-export const ytReady = () => !!(process.env.YT_CLIENT_ID && process.env.YT_CLIENT_SECRET);
+type YtClient = { id: string; secret: string };
+export async function getClient(): Promise<YtClient> {
+  if (process.env.YT_CLIENT_ID && process.env.YT_CLIENT_SECRET) return { id: process.env.YT_CLIENT_ID, secret: process.env.YT_CLIENT_SECRET };
+  return await get<YtClient>("yt_client", { id: "", secret: "" });
+}
+// Accepts the JSON Google gives on download ({web:{client_id,client_secret}}) or {client_id,client_secret}.
+export async function saveClientJson(raw: unknown) {
+  const o = typeof raw === "string" ? JSON.parse(raw) : raw;
+  const w = (o as any)?.web || (o as any)?.installed || o;
+  const id = String(w?.client_id || ""), secret = String(w?.client_secret || "");
+  if (!/\.apps\.googleusercontent\.com$/.test(id) || secret.length < 10) throw new Error("not a Google OAuth client JSON");
+  await set("yt_client", { id, secret });
+  return id;
+}
+export const ytReady = async () => { const c = await getClient(); return !!(c.id && c.secret); };
 export const redirectUri = (origin: string) => `${origin}/api/youtube/callback`;
 const SCOPES = ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"];
 
-export function authUrl(origin: string, state: string) {
+export async function authUrl(origin: string, state: string) {
   const p = new URLSearchParams({
-    client_id: process.env.YT_CLIENT_ID || "", redirect_uri: redirectUri(origin), response_type: "code",
+    client_id: (await getClient()).id, redirect_uri: redirectUri(origin), response_type: "code",
     scope: SCOPES.join(" "), access_type: "offline", prompt: "consent", include_granted_scopes: "true", state,
   });
   return `https://accounts.google.com/o/oauth2/v2/auth?${p}`;
 }
 
 async function tokenCall(body: Record<string, string>) {
+  const cl = await getClient();
   const r = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ client_id: process.env.YT_CLIENT_ID || "", client_secret: process.env.YT_CLIENT_SECRET || "", ...body }),
+    body: new URLSearchParams({ client_id: cl.id, client_secret: cl.secret, ...body }),
   });
   const j = await r.json();
   if (!r.ok) throw new Error(`token ${r.status}: ${j.error_description || j.error}`);
@@ -124,7 +140,7 @@ export async function uploadReel(it: Item, publishAt: number) {
 // Cron: at most one upload per run. Picks the oldest posted reel (after `since`) without a YouTube id.
 export async function ytTick() {
   const c = await getYt();
-  if (!c.enabled || !c.refresh_token || !ytReady()) return { skipped: "off" };
+  if (!c.enabled || !c.refresh_token || !(await ytReady())) return { skipped: "off" };
   const q = await getQueue();
   const since = c.since ? Date.parse(c.since) : 0;
   const it = q.find((i) => i.kind !== "carousel" && i.status === "posted" && !i.yt_id && !i.yt_skip && !i.blob_deleted

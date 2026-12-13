@@ -26,7 +26,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <div className="ph"><h1>Settings</h1></div>
         <div className="sub">Account, posting schedule and setup checks.</div>
         <SettingsForm username={cfg.username} timezone={cfg.timezone} windows={cfg.windows.map((w) => w.join("-")).join(",")} posts={cfg.posts_per_day} paused={cfg.paused} />
-        <YtCard ready={ytReady()} connected={!!yt.refresh_token} channel={yt.channel_title} enabled={yt.enabled} slots={yt.slots.join(",")} startAfter={yt.start_after || ""} note={ytNote ? `YouTube: ${ytNote}` : ""} items={ytItems} />
+        <YtCard ready={await ytReady()} connected={!!yt.refresh_token} channel={yt.channel_title} enabled={yt.enabled} slots={yt.slots.join(",")} startAfter={yt.start_after || ""} note={ytNote ? `YouTube: ${ytNote}` : ""} items={ytItems} />
         <div className="card" style={{ marginTop: 16 }}>
           <h2>Setup checks</h2>
           <div className="row">{Object.entries(env).map(([k, v]) => <span key={k} className={`pill ${v ? "" : "err"}`}><span className={`dot ${v ? "on" : ""}`} />{k}</span>)}</div>
