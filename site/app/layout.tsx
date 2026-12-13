@@ -5,7 +5,10 @@ import Motion from "@/components/Motion";
 import { after } from "next/server";
 import { dripReels } from "@/lib/reels";
 
-const SITE = process.env.SITE_URL || "https://gitmate.site";
+import { SITE } from "@/lib/url";
+
+// Google Tag Manager container (Gitmate Google account). GA4 G-6RYJMDKEN5 is loaded through it.
+const GTM = process.env.NEXT_PUBLIC_GTM_ID ?? "GTM-KPRQD3BQ";
 export const metadata = {
   metadataBase: new URL(SITE),
   title: { default: "git.mate · Free open-source apps, picked by hand", template: "%s · git.mate" },
@@ -23,9 +26,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet" />
+        {GTM && <script dangerouslySetInnerHTML={{ __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM}');` }} />}
         <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("gm-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}` }} />
       </head>
-      <body>{children}<Motion /></body>
+      <body>
+        {GTM && <noscript><iframe src={`https://www.googletagmanager.com/ns.html?id=${GTM}`} height="0" width="0" style={{ display: "none", visibility: "hidden" }} /></noscript>}
+        {children}<Motion />
+      </body>
     </html>
   );
 }
