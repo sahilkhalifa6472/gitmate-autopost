@@ -9,7 +9,7 @@ import { k } from "./format";
 
 export type ReelCand = { repo: string; url: string; name: string; hook: string; problem: string; caption: string; reelUrl: string; views?: number; postedAt: string };
 
-const clean = (s: string) => s.replace(/\s*\([^)]*\)\s*/g, " ").replace(/[\u{1F000}-\u{1FFFF}☀-➿️]/gu, "").replace(/\s+/g, " ").trim();
+const clean = (s: string) => s.replace(/\s*\([^)]*\)\s*/g, " ").replace(/[\u{1F000}-\u{1FFFF}⌀-⏿☀-➿️‍]/gu, "").replace(/\s+/g, " ").trim();
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).replace(/[\s,;:.-]+\S*$/, "") + "…" : s);
 
 export async function reelCandidates(): Promise<ReelCand[]> {
