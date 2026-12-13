@@ -1,0 +1,36 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Footer, Icon, Nav } from "@/components/ui";
+import { getOrder, getSettings } from "@/lib/db";
+import { Copy } from "@/components/client";
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Order saved", robots: { index: false } };
+type P = { params: Promise<{ id: string }> };
+export default async function Thanks({ params }: P) {
+  const { id } = await params;
+  const [o, s] = await Promise.all([getOrder(id), getSettings()]);
+  if (!o) notFound();
+  const paid = o.status !== "unpaid";
+  return (
+    <div className="wrap">
+      <Nav on="feature" ig={s.instagram} />
+      <section className="done">
+        <span className="pill">{paid ? <><Icon n="check" s={12} w={3} /> Payment received</> : "Step 2 of 2"}</span>
+        <h2 style={{ marginTop: 12 }}>{paid ? "You’re in the queue." : `Pay $${o.amount} to book your spot.`}</h2>
+        <p className="mut">{paid ? "We’ll open your repo and email you the post date." : `Add your order code ${o.id} in the payment note so we can match it.`}</p>
+        <div className="ticket">
+          <span className="mono" style={{ fontSize: 12, opacity: .6, fontWeight: 700 }}>git.mate feature · {o.id}</span>
+          {o.repos[0]?.image && <img src={o.repos[0].image} alt="" />}
+          {o.repos.map((r) => <div key={r.url} style={{ marginTop: 10 }}><div style={{ fontSize: 22, fontWeight: 900, letterSpacing: "-.03em" }}>{r.name || r.url} {r.free && <span className="pill" style={{ background: "var(--p)", color: "var(--t)" }}>FREE</span>}</div><span className="mono" style={{ opacity: .6, fontSize: 12 }}>{r.url.replace("https://", "")}</span></div>)}
+          <hr />
+          <div style={{ display: "flex", justifyContent: "space-between" }}><span><small style={{ opacity: .6 }}>Status</small><br /><b>{{ unpaid: "Waiting for payment", paid: "In review", approved: "Approved", live: "Live", rejected: "Refunded" }[o.status]}</b></span><span><small style={{ opacity: .6 }}>Total</small><br /><b>${o.amount}</b></span></div>
+        </div>
+        {!paid && (s.payLink ? <a className="btn" href={s.payLink} target="_blank" rel="noreferrer" style={{ minWidth: 260 }}>Pay ${o.amount} now</a> : <p className="msg" style={{ maxWidth: 420, margin: "0 auto" }}>Payment link coming soon. DM @{s.instagram} your code <b>{o.id}</b> and we’ll send it.</p>)}
+        <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 14, alignItems: "center" }}><span className="mono mut" style={{ fontSize: 13 }}>Order code {o.id}</span><Copy text={o.id} /></div>
+        <div className="tl" style={{ maxWidth: 360, margin: "24px auto 0", textAlign: "left" }}>{[["Order saved", "just now"], ["Payment", paid ? "done" : "now"], ["Review", "within 48 hours"], ["Reel + page live", "booked date"]].map(([a, b], n) => <div key={a}><span><b style={{ opacity: n < (paid ? 2 : 1) ? 1 : .55 }}>{a}</b><em>{b}</em></span></div>)}</div>
+        <Link className="btn g" href="/" style={{ marginTop: 8 }}>Back to git.mate</Link>
+      </section>
+      <Footer ig={s.instagram} />
+    </div>
+  );
+}

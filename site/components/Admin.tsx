@@ -1,0 +1,175 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import type { Collection, Order, Repo, Settings } from "@/lib/types";
+import { CATEGORIES, PLATFORMS } from "@/lib/types";
+import { ago, EASE, k } from "@/lib/format";
+import { Card, Icon } from "./ui";
+
+type Data = { repos: Repo[]; orders: Order[]; waitlist: [string, string][]; settings: Settings; collections: Collection[]; storeKind: string; githubToken: boolean };
+const post = (u: string, b: unknown) => fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Failed"); return j; });
+const toLocal = (iso: string) => { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
+
+export default function Admin() {
+  const [d, setD] = useState<Data | null>(null); const [tab, setTab] = useState("Listings"); const [msg, setMsg] = useState("");
+  const [edit, setEdit] = useState<Repo | null>(null); const [oldSlug, setOldSlug] = useState("");
+  const load = useCallback(() => fetch("/api/admin/data").then((r) => r.json()).then(setD), []);
+  useEffect(() => { load(); }, [load]);
+  const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(""), 4000); };
+  if (!d) return <main className="sec">Loading…</main>;
+  const TABS = ["Listings", "Add repo", "Orders", "Waitlist", "Collections", "Settings"];
+  const unpaid = d.orders.filter((o) => o.status === "unpaid").length, paid = d.orders.filter((o) => o.status === "paid").length;
+  const openEdit = (r: Repo, isNew = false) => { setEdit(r); setOldSlug(isNew ? "" : r.slug); setTab("Add repo"); };
+  return (
+    <div className="adm wrap">
+      <header className="nav"><a className="logo" href="/admin"><span className="bead">&gt;_</span>admin</a><div className="nr" style={{ marginLeft: "auto", gap: 8 }}><a className="btn sm g" href="/explore" target="_blank">View site</a><button className="btn sm g" onClick={() => post("/api/logout", {}).then(() => (location.href = "/admin/login"))}>Log out</button></div></header>
+      <main className="sec" style={{ paddingTop: 16 }}>
+        <div className="kgrid">
+          <div className="kp"><small><Icon n="grid" s={14} /> Live listings</small><b>{d.repos.filter((r) => r.status === "live").length}</b><em>{d.repos.filter((r) => r.status === "draft").length} drafts</em></div>
+          <div className="kp"><small><Icon n="cash" s={14} /> Orders</small><b>{d.orders.length}</b><em>{paid} paid to review · {unpaid} unpaid</em></div>
+          <div className="kp"><small><Icon n="inbox" s={14} /> Waitlist</small><b>{d.waitlist.length}</b><em>emails</em></div>
+          <div className="kp"><small><Icon n="star" s={14} /> Revenue</small><b>${d.orders.filter((o) => ["paid", "approved", "live"].includes(o.status)).reduce((a, o) => a + o.amount, 0)}</b><em>site is {d.settings.mode === "live" ? "LIVE" : "in teaser mode"}</em></div>
+        </div>
+        {(d.storeKind !== "redis" || !d.githubToken) && <p className="msg" style={{ marginTop: 12 }}>{d.storeKind !== "redis" && "No Redis connected: data is only saved locally. "}{!d.githubToken && "GITHUB_TOKEN not set: GitHub allows only 60 lookups an hour."}</p>}
+        {msg && <p className="msg" style={{ marginTop: 12 }}>{msg}</p>}
+        <div className="tabsA" role="tablist">{TABS.map((t) => <button key={t} aria-pressed={tab === t} onClick={() => { setTab(t); if (t === "Add repo" && tab !== "Add repo") setEdit(null); }}>{t}{t === "Orders" && paid ? ` · ${paid}` : ""}</button>)}</div>
+        {tab === "Listings" && <Listings d={d} onEdit={openEdit} flash={flash} reload={load} />}
+        {tab === "Add repo" && <Editor key={edit?.slug || "new"} init={edit} oldSlug={oldSlug} onSaved={(r) => { flash(`Saved ${r.name}`); load(); setEdit(r); setOldSlug(r.slug); }} onDraft={(r) => { setEdit(r); setOldSlug(""); }} />}
+        {tab === "Orders" && <Orders d={d} reload={load} flash={flash} />}
+        {tab === "Waitlist" && <Waitlist d={d} />}
+        {tab === "Collections" && <Cols d={d} reload={load} flash={flash} />}
+        {tab === "Settings" && <Sets d={d} reload={load} flash={flash} />}
+      </main>
+    </div>
+  );
+}
+
+function Listings({ d, onEdit, flash, reload }: { d: Data; onEdit: (r: Repo) => void; flash: (m: string) => void; reload: () => void }) {
+  const [busy, setBusy] = useState("");
+  if (!d.repos.length) return <div className="panel"><h3>No listings yet</h3><p className="mut">Import the 14 repos we already made reels for, or add a new one from a GitHub link.</p><button className="btn" onClick={() => post("/api/admin/seed", {}).then((j) => { flash(`Imported ${j.added} repos`); reload(); })}>Import starter repos</button></div>;
+  return (
+    <div className="tbl">
+      {d.repos.map((r) => (
+        <div key={r.slug} className="tr" style={{ gridTemplateColumns: "46px minmax(0,1fr) auto" }}>
+          <div className="im">{r.cover && <img src={r.cover} alt="" />}</div>
+          <div><b>{r.name} {r.featured && <span className="pill k">Featured</span>}</b><small>★ {k(r.gh?.stars)} · synced {ago(r.ghAt)} · {r.category}</small></div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "end" }}>
+            <span className={`pill ${r.status === "live" ? "k" : ""}`}>{r.status}</span>
+            <button className="btn sm g" disabled={busy === r.slug} onClick={() => { setBusy(r.slug); post("/api/admin/refresh", { slug: r.slug }).then(() => { flash(`${r.name} synced`); reload(); }).catch((e) => flash(e.message)).finally(() => setBusy("")); }}><Icon n="sync" s={14} /></button>
+            <button className="btn sm g" onClick={() => onEdit(r)}>Edit</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Editor({ init, oldSlug, onSaved, onDraft }: { init: Repo | null; oldSlug: string; onSaved: (r: Repo) => void; onDraft: (r: Repo) => void }) {
+  const [link, setLink] = useState(init ? "https://github.com/" + init.repo : ""); const [r, setR] = useState<Repo | null>(init);
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [newImg, setNewImg] = useState("");
+  const set = (p: Partial<Repo>) => setR((x) => (x ? { ...x, ...p } : x));
+  async function fetchIt() { setBusy(true); setErr(""); try { const j = await post("/api/admin/repo", { action: "draft", link }); onDraft(j.repo); setR(j.repo); } catch (e: any) { setErr(e.message); } setBusy(false); }
+  async function save(status?: Repo["status"]) { if (!r) return; setBusy(true); setErr(""); try { const j = await post("/api/admin/repo", { action: "save", repo: { ...r, status: status || r.status }, oldSlug }); onSaved(j.repo); } catch (e: any) { setErr(e.message); } setBusy(false); }
+  return (
+    <div className="atwo">
+      <div className="panel">
+        <h3>{oldSlug ? "Edit listing" : "Add a repo"}</h3>
+        <div className="fm"><label htmlFor="aUrl">GitHub link<div className="fetch"><input id="aUrl" value={link} onChange={(e) => setLink(e.target.value)} placeholder="github.com/owner/repo" /><button className="btn" disabled={busy || !link} onClick={fetchIt}>{busy && !r ? "…" : "Fetch"}</button></div></label></div>
+        {err && <p className="msg err" style={{ marginTop: 10 }}>{err}</p>}
+        {r && <>
+          <div className="log" style={{ margin: "12px 0" }}><b>✓</b> {r.repo}<br /><b>✓</b> ★ {k(r.gh?.stars)} · {k(r.gh?.forks)} forks · {r.gh?.commits} commits · {r.gh?.contributors} contributors<br /><b>✓</b> {r.images.length} README images · {r.features.length} feature lines · license {r.gh?.license || "none"}<br /><b>✓</b> latest release {r.gh?.version || "none"}</div>
+          <div className="fm">
+            <label htmlFor="eName">Name<input id="eName" value={r.name} onChange={(e) => set({ name: e.target.value })} /></label>
+            <label htmlFor="eSlug">Page address <small>gitmate.site/r/…</small><input id="eSlug" value={r.slug} onChange={(e) => set({ slug: e.target.value })} /></label>
+            <label htmlFor="eHook">Hook on the card <small>short, like the reel hook</small><input id="eHook" value={r.hook} onChange={(e) => set({ hook: e.target.value })} placeholder="AirDrop, on Windows" /></label>
+            <label htmlFor="eAbout">One-line description<textarea id="eAbout" rows={2} value={r.about} onChange={(e) => set({ about: e.target.value })} /></label>
+            <label htmlFor="eProb">The pain it fixes <small>“Why we picked it”</small><input id="eProb" value={r.problem} onChange={(e) => set({ problem: e.target.value })} placeholder="Why is Explorer still searching…" /></label>
+            <label htmlFor="eFeat">Features <small>one per line</small><textarea id="eFeat" rows={5} value={r.features.join("\n")} onChange={(e) => set({ features: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean) })} /></label>
+            <label htmlFor="eCat">Category<select id="eCat" value={r.category} onChange={(e) => set({ category: e.target.value })}>{CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></label>
+            <div><b style={{ fontSize: 14 }}>Platforms</b><div className="chk" style={{ marginTop: 6 }}>{PLATFORMS.map((p) => <label key={p}><input type="checkbox" checked={r.platforms.includes(p)} onChange={(e) => set({ platforms: e.target.checked ? [...r.platforms, p] : r.platforms.filter((x) => x !== p) })} /> {p}</label>)}</div></div>
+            <label htmlFor="eEase">Install difficulty<select id="eEase" value={r.ease} onChange={(e) => set({ ease: +e.target.value })}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} · {EASE[n]}</option>)}</select></label>
+            <label htmlFor="eReel">Reel link<input id="eReel" value={r.reelUrl || ""} onChange={(e) => set({ reelUrl: e.target.value })} placeholder="https://instagram.com/reel/…" /></label>
+            <label htmlFor="eViews">Reel views <small>optional, e.g. 23.1k</small><input id="eViews" value={r.reelViews || ""} onChange={(e) => set({ reelViews: e.target.value })} /></label>
+            <label htmlFor="eIcon">App icon URL <small>optional</small><input id="eIcon" value={r.icon || ""} onChange={(e) => set({ icon: e.target.value })} /></label>
+          </div>
+          <div style={{ marginTop: 10 }}>
+            <div className="toggle"><span><b>Featured (paid)</b><br /><small className="mut">Badge, ring and top of the feed</small></span><button className="sw" aria-pressed={r.featured} aria-label="Featured" onClick={() => set({ featured: !r.featured })} /></div>
+            <div className="toggle"><span><b>From our DMs</b><br /><small className="mut">Shows the DM label</small></span><button className="sw" aria-pressed={r.fromDm} aria-label="From DMs" onClick={() => set({ fromDm: !r.fromDm })} /></div>
+          </div>
+          <div className="acts" style={{ marginTop: 12 }}><button className="btn" disabled={busy || !r.hook} onClick={() => save("live")}>{r.status === "live" ? "Save" : "Publish"}</button><button className="btn g" disabled={busy} onClick={() => save(r.status === "live" ? "hidden" : "draft")}>{r.status === "live" ? "Hide" : "Save draft"}</button>{oldSlug && <button className="btn g" disabled={busy} onClick={() => confirmDelete(r.slug, onSaved, r)}>Delete</button>}</div>
+          {!r.hook && <small className="mut">Write a hook to publish.</small>}
+        </>}
+      </div>
+      {r && <div>
+        <h3>Card preview</h3><div style={{ maxWidth: 290 }}><Card r={{ ...r, hook: r.hook || "Your hook here" }} /></div>
+        <h3 style={{ marginTop: 22 }}>Screenshots <small className="mut" style={{ fontWeight: 500 }}>tap one to make it the cover</small></h3>
+        <div className="imgpick">{r.images.map((u) => <button key={u} aria-pressed={r.cover === u} onClick={() => set({ cover: u })}><img src={u} alt="" /></button>)}</div>
+        <div className="chk" style={{ marginTop: 8 }}>{r.images.map((u, i) => <label key={u}><button className="btn sm g" onClick={() => set({ images: r.images.filter((x) => x !== u), cover: r.cover === u ? r.images.find((x) => x !== u) || "" : r.cover })}>Remove {i + 1}</button></label>)}</div>
+        <div className="fetch" style={{ marginTop: 10 }}><input value={newImg} onChange={(e) => setNewImg(e.target.value)} placeholder="Add image URL" style={{ background: "var(--c)", border: "1.5px solid var(--l)", borderRadius: 14, padding: 12, fontSize: 16 }} /><button className="btn g" onClick={() => { if (/^https:\/\//.test(newImg)) { set({ images: [...r.images, newImg] }); setNewImg(""); } }}>Add</button></div>
+      </div>}
+    </div>
+  );
+}
+function confirmDelete(slug: string, done: (r: Repo) => void, r: Repo) {
+  if (!window.confirm("Delete this listing?")) return;
+  post("/api/admin/repo", { action: "delete", slug }).then(() => location.reload());
+}
+
+function Orders({ d, reload, flash }: { d: Data; reload: () => void; flash: (m: string) => void }) {
+  const [f, setF] = useState("open");
+  const list = d.orders.filter((o) => f === "all" || (f === "open" ? ["unpaid", "paid", "approved"].includes(o.status) : o.status === f));
+  const set = (id: string, status: string) => post("/api/admin/order", { id, status }).then(() => { flash(`${id} → ${status}`); reload(); }).catch((e) => flash(e.message));
+  return (
+    <div>
+      <div className="chips" style={{ marginBottom: 12 }}>{["open", "unpaid", "paid", "approved", "live", "rejected", "all"].map((x) => <span key={x} role="button" tabIndex={0} className={f === x ? "on" : ""} onClick={() => setF(x)}>{x}</span>)}</div>
+      {!list.length && <p className="mut">No orders here.</p>}
+      <div className="tbl">{list.map((o) => (
+        <div key={o.id} className="panel" style={{ padding: 14 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}><b className="mono">{o.id}</b><span className={`pill ${o.status === "paid" ? "k" : ""}`}>{o.status} · ${o.amount}</span></div>
+          {o.repos.map((r) => <div key={r.url} style={{ marginTop: 6 }}><a href={r.url} target="_blank" rel="noreferrer"><b>{r.name}</b></a> {r.free && <span className="pill">free</span>} <span className="mut mono" style={{ fontSize: 12 }}>★ {r.stars ?? "?"} · {r.url.replace("https://github.com/", "")}</span></div>)}
+          <div className="mut" style={{ fontSize: 13, marginTop: 6 }}>{o.email}{o.ig && ` · @${o.ig.replace(/^@/, "")}`} · {ago(o.createdAt)}</div>
+          {o.note && <p style={{ margin: "6px 0 0", fontSize: 14 }}>“{o.note}”</p>}
+          <div className="acts" style={{ marginTop: 10 }}>{o.status === "unpaid" && <button className="btn sm" onClick={() => set(o.id, "paid")}>Mark paid</button>}{o.status === "paid" && <button className="btn sm" onClick={() => set(o.id, "approved")}>Approve</button>}{o.status === "approved" && <button className="btn sm" onClick={() => set(o.id, "live")}>Mark live</button>}{!["rejected", "live"].includes(o.status) && <button className="btn sm g" onClick={() => set(o.id, "rejected")}>Reject / refund</button>}</div>
+        </div>))}</div>
+    </div>
+  );
+}
+
+function Waitlist({ d }: { d: Data }) {
+  const csv = "email,joined\n" + d.waitlist.map(([e, t]) => `${e},${t}`).join("\n");
+  return <div className="panel"><div className="sh"><h3 style={{ margin: 0 }}>{d.waitlist.length} emails</h3><button className="btn sm" onClick={() => navigator.clipboard.writeText(csv)}><Icon n="copy" s={14} /> Copy CSV</button></div>
+    <table><tbody>{d.waitlist.slice(0, 300).map(([e, t]) => <tr key={e}><td>{e}</td><td className="mut">{ago(t)}</td></tr>)}</tbody></table></div>;
+}
+
+function Cols({ d, reload, flash }: { d: Data; reload: () => void; flash: (m: string) => void }) {
+  const [c, setC] = useState<Collection[]>(d.collections);
+  const up = (i: number, p: Partial<Collection>) => setC(c.map((x, n) => (n === i ? { ...x, ...p } : x)));
+  return (
+    <div>
+      <div className="tbl">{c.map((x, i) => (
+        <div key={i} className="panel fm" style={{ padding: 14 }}>
+          <label>Title<input value={x.title} onChange={(e) => up(i, { title: e.target.value })} /></label>
+          <label>Short line<input value={x.blurb} onChange={(e) => up(i, { blurb: e.target.value })} /></label>
+          <div className="chk">{d.repos.filter((r) => r.status === "live").map((r) => <label key={r.slug}><input type="checkbox" checked={x.slugs.includes(r.slug)} onChange={(e) => up(i, { slugs: e.target.checked ? [...x.slugs, r.slug] : x.slugs.filter((s) => s !== r.slug) })} /> {r.name}</label>)}</div>
+          <button className="btn sm g" style={{ justifySelf: "start" }} onClick={() => setC(c.filter((_, n) => n !== i))}>Remove collection</button>
+        </div>))}</div>
+      <div className="acts" style={{ marginTop: 12 }}><button className="btn g" onClick={() => setC([...c, { id: "", title: "New collection", blurb: "", slugs: [] }])}>Add collection</button><button className="btn" onClick={() => post("/api/admin/collections", { collections: c }).then(() => { flash("Collections saved"); reload(); })}>Save</button></div>
+    </div>
+  );
+}
+
+function Sets({ d, reload, flash }: { d: Data; reload: () => void; flash: (m: string) => void }) {
+  const [s, setS] = useState(d.settings);
+  return (
+    <div className="panel fm" style={{ maxWidth: 560 }}>
+      <div className="toggle" style={{ borderTop: 0 }}><span><b>Site is live</b><br /><small className="mut">Off = home shows the launch teaser + waitlist</small></span><button className="sw" aria-pressed={s.mode === "live"} aria-label="Live" onClick={() => setS({ ...s, mode: s.mode === "live" ? "teaser" : "live" })} /></div>
+      <label htmlFor="sLaunch">Launch countdown ends<input id="sLaunch" type="datetime-local" value={toLocal(s.launchAt)} onChange={(e) => setS({ ...s, launchAt: new Date(e.target.value).toISOString() })} /></label>
+      <label htmlFor="sOffer">Launch price ends<input id="sOffer" type="datetime-local" value={toLocal(s.offerEndsAt)} onChange={(e) => setS({ ...s, offerEndsAt: new Date(e.target.value).toISOString() })} /></label>
+      <label htmlFor="sPrice">Price now ($)<input id="sPrice" type="number" min={0} value={s.price} onChange={(e) => setS({ ...s, price: +e.target.value })} /></label>
+      <label htmlFor="sReg">Regular price ($) <small>shown crossed out</small><input id="sReg" type="number" min={0} value={s.regular} onChange={(e) => setS({ ...s, regular: +e.target.value })} /></label>
+      <div className="toggle"><span><b>Buy 1, get 1 free</b><br /><small className="mut">Submit form asks for a 2nd repo</small></span><button className="sw" aria-pressed={s.bogo} aria-label="Buy one get one" onClick={() => setS({ ...s, bogo: !s.bogo })} /></div>
+      <label htmlFor="sPay">Payment link <small>PayPal.me / Gumroad / Razorpay, starts with https://</small><input id="sPay" value={s.payLink} onChange={(e) => setS({ ...s, payLink: e.target.value })} placeholder="https://paypal.me/…" /></label>
+      <label htmlFor="sIg">Instagram handle<input id="sIg" value={s.instagram} onChange={(e) => setS({ ...s, instagram: e.target.value })} /></label>
+      <button className="btn" onClick={() => post("/api/admin/settings", s).then(() => { flash("Settings saved"); reload(); }).catch((e) => flash(e.message))}>Save settings</button>
+    </div>
+  );
+}

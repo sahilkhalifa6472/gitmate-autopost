@@ -1,0 +1,49 @@
+export type GH = {
+  stars: number; forks: number; issues: number; prs: number; commits: number; contributors: number;
+  releases: number; version: string; license: string; languages: [string, number][];
+  pushedAt: string; createdAt: string; avatar: string; homepage: string; topics: string[]; description: string; branch: string;
+};
+export type Repo = {
+  slug: string;            // url id, e.g. "hatchzip"
+  repo: string;            // "owner/name"
+  name: string;
+  hook: string;            // short line on the card, like the reel hook
+  about: string;           // one-sentence description
+  problem: string;         // the pain the app fixes ("Why we picked it")
+  category: string;
+  platforms: string[];     // Windows, Mac, Linux, Android, iOS, Android TV, Web, CLI
+  ease: number;            // 1 hard .. 5 one-click
+  features: string[];
+  images: string[];        // screenshot urls (README / our own)
+  cover: string;
+  icon?: string;
+  featured: boolean;       // paid listing
+  fromDm: boolean;         // sent to us by DM
+  reelUrl?: string;
+  reelViews?: string;
+  status: "live" | "draft" | "hidden";
+  addedAt: string;
+  gh?: GH;
+  ghAt?: string;           // last metrics sync
+};
+export type OrderRepo = { url: string; name?: string; stars?: number; image?: string; free?: boolean };
+export type Order = {
+  id: string; repos: OrderRepo[]; email: string; ig: string; note: string;
+  status: "unpaid" | "paid" | "approved" | "live" | "rejected";
+  amount: number; createdAt: string; updatedAt: string; log: string[];
+};
+export type Settings = {
+  mode: "teaser" | "live";
+  launchAt: string;        // ISO time for the countdown
+  offerEndsAt: string;     // ISO time the launch price ends
+  price: number; regular: number; bogo: boolean;
+  payLink: string;         // PayPal.me / Gumroad / Razorpay link the buyer is sent to
+  instagram: string;
+};
+export type Collection = { id: string; title: string; blurb: string; slugs: string[] };
+export const DEFAULT_SETTINGS: Settings = {
+  mode: "teaser", launchAt: "2026-12-27T14:30:00.000Z", offerEndsAt: "2027-01-03T18:29:00.000Z",
+  price: 9, regular: 19, bogo: true, payLink: "", instagram: "git.mate",
+};
+export const CATEGORIES = ["Files", "Sharing", "TV & media", "Downloads", "Productivity", "Remote access", "Screenshots", "Sync", "Cleanup", "Audio", "AI tools", "Dev tools", "Security", "Design", "Other"];
+export const PLATFORMS = ["Windows", "Mac", "Linux", "Android", "iOS", "Android TV", "Web", "CLI"];
