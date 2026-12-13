@@ -10,6 +10,10 @@ const b64 = (t: Template) => btoa(unescape(encodeURIComponent(JSON.stringify(t))
 const label = (i: Item) => `${WIDGETS[i.w]?.label || i.w} · ${WIDGETS[i.w]?.variants[i.v] || i.v}`;
 const ALL_ITEMS: Item[] = Object.entries(WIDGETS).flatMap(([w, d]) => Object.keys(d.variants).map((v) => ({ w, v })));
 
+function WThumb({ i, theme, slug, big }: { i: Item; theme: Theme; slug: string; big?: boolean }) {
+  return <div className={`wth th-${theme}${big ? " big" : ""}`}><iframe title={label(i)} loading="lazy" tabIndex={-1} src={`/admin/preview?slug=${slug}&w=${i.w}&v=${i.v}&theme=${theme}`} /></div>;
+}
+
 export default function TemplatesAdmin({ settings, custom, repos, reload, flash }: { settings: Settings; custom: Template[]; repos: Repo[]; reload: () => void; flash: (m: string) => void }) {
   const all = useMemo(() => [...PRESETS, ...custom], [custom]);
   const [pc, setPc] = useState(settings.tplDesktop || "classic"); const [ph, setPh] = useState(settings.tplPhone || "classic");
@@ -51,7 +55,7 @@ export default function TemplatesAdmin({ settings, custom, repos, reload, flash 
 
 function Builder({ init, slug, setSlug, repos, onClose, onSaved, flash }: { init: Template; slug: string; setSlug: (s: string) => void; repos: Repo[]; onClose: () => void; onSaved: (t: Template) => void; flash: (m: string) => void }) {
   const [t, setT] = useState<Template>(init); const [dev, setDev] = useState<"pc" | "phone">("pc"); const [src, setSrc] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false); const [pk, setPk] = useState<{ ri: number; ci: number } | null>(null); const [pw, setPw] = useState("hero");
   useEffect(() => { const h = setTimeout(() => setSrc(`/admin/preview?slug=${slug}&t=${b64(t)}`), 350); return () => clearTimeout(h); }, [t, slug]);
   const up = (f: (rows: Row[]) => void) => setT((x) => { const rows = JSON.parse(JSON.stringify(x.rows)) as Row[]; f(rows); return { ...x, rows }; });
   const mv = <T,>(a: T[], i: number, d: number) => { const j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; };
@@ -76,26 +80,32 @@ function Builder({ init, slug, setSlug, repos, onClose, onSaved, flash }: { init
                 <div key={ci} className="tpl-col">
                   {col.items.map((it, ii) => (
                     <div key={ii} className="tpl-it">
+                      <WThumb i={it} theme={t.theme} slug={slug} />
                       <select aria-label="Widget" value={it.w + "|" + it.v} onChange={(e) => { const [w, v] = e.target.value.split("|"); up((r) => { r[ri].cols[ci].items[ii] = { w, v }; }); }}>{Object.entries(WIDGETS).map(([w, d]) => <optgroup key={w} label={d.label}>{Object.entries(d.variants).map(([v, l]) => <option key={v} value={w + "|" + v}>{d.label} · {l}</option>)}</optgroup>)}</select>
                       <span><button onClick={() => up((r) => mv(r[ri].cols[ci].items, ii, -1))} aria-label="Up">↑</button><button onClick={() => up((r) => mv(r[ri].cols[ci].items, ii, 1))} aria-label="Down">↓</button>
                         {row.cols.length > 1 && <button onClick={() => up((r) => { const [x] = r[ri].cols[ci].items.splice(ii, 1); r[ri].cols[(ci + 1) % r[ri].cols.length].items.push(x); })} aria-label="Move to other column">⇄</button>}
                         <button onClick={() => up((r) => r[ri].cols[ci].items.splice(ii, 1))} aria-label="Remove">✕</button></span>
                     </div>
                   ))}
-                  <select className="tpl-add" aria-label="Add widget" value="" onChange={(e) => { const [w, v] = e.target.value.split("|"); if (w) up((r) => r[ri].cols[ci].items.push({ w, v })); }}><option value="">+ Add widget</option>{Object.entries(WIDGETS).map(([w, d]) => <optgroup key={w} label={d.label}>{Object.entries(d.variants).map(([v, l]) => <option key={v} value={w + "|" + v}>{l}</option>)}</optgroup>)}</select>
+                  <button className="tpl-add" onClick={() => setPk({ ri, ci })}><Icon n="plus" s={15} /> Add widget</button>
                 </div>
               ))}
             </div>
           </div>
         ))}
         <button className="btn g" onClick={() => up((r) => r.push({ cols: [{ span: 12, items: [] }] }))}><Icon n="plus" s={14} /> Add row</button>
-        <details className="tpl-lib"><summary>Widget library ({ALL_ITEMS.length} styles from all designs)</summary><div>{ALL_ITEMS.map((i) => <button key={i.w + i.v} onClick={() => up((r) => { if (!r.length) r.push({ cols: [{ span: 12, items: [] }] }); r[r.length - 1].cols[0].items.push(i); })}>{label(i)}</button>)}</div></details>
+        <button className="btn g" onClick={() => { if (!t.rows.length) up((r) => r.push({ cols: [{ span: 12, items: [] }] })); setPk({ ri: Math.max(0, t.rows.length - 1), ci: 0 }); }}><Icon n="grid" s={14} /> Widget library ({ALL_ITEMS.length} styles, with preview)</button>
       </div>
       <div className="tpl-prev">
         <div className="sh" style={{ margin: "0 0 8px" }}><div className="tpl-dev"><button aria-pressed={dev === "pc"} onClick={() => setDev("pc")}>PC</button><button aria-pressed={dev === "phone"} onClick={() => setDev("phone")}>Phone</button></div>
           <select aria-label="Preview repo" value={slug} onChange={(e) => setSlug(e.target.value)}>{repos.map((r) => <option key={r.slug} value={r.slug}>{r.name}</option>)}</select></div>
         <div className={`tpl-frame ${dev}`}>{src && <iframe title="Preview" src={src} />}</div>
       </div>
+      {pk && <div className="sheet-bg" onClick={() => setPk(null)}><div className="sheet wpick" onClick={(e) => e.stopPropagation()}><i className="grab" />
+        <div className="sh" style={{ margin: "0 4px 8px" }}><b>Add a widget · row {pk.ri + 1}</b><button className="btn sm g" onClick={() => setPk(null)}>Close</button></div>
+        <div className="chips wpk-tabs">{Object.entries(WIDGETS).map(([w, d]) => <span key={w} role="button" tabIndex={0} className={pw === w ? "on" : ""} onClick={() => setPw(w)}>{d.label}</span>)}</div>
+        <div className="wpk-grid">{Object.entries(WIDGETS[pw].variants).map(([v, l]) => <button key={pw + v} className="wpk" onClick={() => { up((r) => { if (!r[pk.ri]) r.push({ cols: [{ span: 12, items: [] }] }); r[pk.ri].cols[pk.ci].items.push({ w: pw, v }); }); flash(`Added ${WIDGETS[pw].label} · ${l}`); setPk(null); }}><WThumb i={{ w: pw, v }} theme={t.theme} slug={slug} big /><span>{l}</span></button>)}</div>
+      </div></div>}
     </div>
   );
 }
