@@ -45,6 +45,8 @@ export async function POST(req: Request) {
   };
   const links = parseLinks(b.links);
   if (links.length) item.links = links;
+  if (typeof b.yt_title === "string" && b.yt_title.trim()) item.yt_title = b.yt_title.trim().slice(0, 100);
+  if (typeof b.yt_desc === "string" && b.yt_desc.trim()) item.yt_desc = b.yt_desc.slice(0, 4900);
   q.push(item);
   await saveQueue(q);
   await log("info", `Added #${item.id} "${item.title}" to the queue`, item.id);
