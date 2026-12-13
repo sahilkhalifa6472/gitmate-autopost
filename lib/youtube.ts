@@ -77,16 +77,26 @@ export function ytTitle(it: Item) {
   const t = base.length > 90 ? base.slice(0, 89).replace(/\s+\S*$/, "") + "…" : base;
   return `${t} #shorts`.replace(/[<>]/g, "");
 }
+// Owner rule: link the repo's gitmate.site listing page (site slug = slugify(repo name)), never GitHub directly.
+const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+export function siteLink(link?: string) {
+  const m = (link || "").match(/github\.com\/[^/\s]+\/([^/\s#?]+)/i);
+  return m ? `https://www.gitmate.site/r/${slugify(m[1].replace(/\.git$/i, ""))}` : "https://www.gitmate.site";
+}
+const fixLinks = (d: string) => d
+  .replace(/🔗 GitHub repo: (\S+)/g, (_, u) => `🔗 Get the app: ${siteLink(u)}`)
+  .replace(/https?:\/\/github\.com\/[^/\s]+\/[^/\s)]+/gi, (u) => siteLink(u));
+
 export function ytDescription(it: Item) {
-  if (it.yt_desc) return it.yt_desc.replace(/[<>]/g, "").slice(0, 4900);
+  if (it.yt_desc) return fixLinks(it.yt_desc).replace(/[<>]/g, "").slice(0, 4900);
   const cap = it.caption || "";
   const tags = [...new Set(cap.match(/#[\p{L}\p{N}_]+/gu) || [])].filter((t) => t.toLowerCase() !== "#shorts").slice(0, 8);
   const body = cap.replace(/#[\p{L}\p{N}_]+/gu, "").split("\n")
     .filter((l) => !/GITMATE|follow first|no follow|DM (you|us)|link in bio|Comment /i.test(l)).join("\n")
     .replace(/->/g, "→").replace(/[<>]/g, "").replace(/\n{3,}/g, "\n\n").trim();
   return [
-    body, "",
-    `🔗 GitHub repo: ${it.link || "https://www.gitmate.site"}`,
+    fixLinks(body), "",
+    `🔗 Get the app: ${siteLink(it.link)}`,
     "🌐 More free apps: https://www.gitmate.site",
     "📸 Instagram: https://www.instagram.com/git.mate", "",
     "Subscribe for 1 free GitHub app every day 🚀", "",
