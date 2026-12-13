@@ -7,7 +7,7 @@ import { Card, Icon } from "./ui";
 import TemplatesAdmin from "./TemplatesAdmin";
 import { PRESETS, type Template } from "@/lib/tpl";
 
-type Data = { repos: Repo[]; orders: Order[]; waitlist: [string, string][]; settings: Settings; collections: Collection[]; templates: Template[]; storeKind: string; githubToken: boolean };
+type Data = { repos: Repo[]; orders: Order[]; waitlist: [string, string][]; settings: Settings; collections: Collection[]; templates: Template[]; reelsPending?: number; storeKind: string; githubToken: boolean };
 const post = (u: string, b: unknown) => fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Failed"); return j; });
 const toLocal = (iso: string) => { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
 
@@ -61,9 +61,22 @@ function Listings({ d, onEdit, flash, reload }: { d: Data; onEdit: (r: Repo) => 
   const [busy, setBusy] = useState("");
   const [f, setF] = useState("all"); const [q, setQ] = useState("");
   if (!d.repos.length) return <div className="panel"><h3>No listings yet</h3><p className="mut">Import the 14 repos we already made reels for, or add a new one from a GitHub link.</p><button className="btn" onClick={() => post("/api/admin/seed", {}).then((j) => { flash(`Imported ${j.added} repos`); reload(); })}>Import starter repos</button></div>;
+  const [imp, setImp] = useState(""); const [left, setLeft] = useState(d.reelsPending || 0);
+  async function importAll() {
+    let total = 0;
+    for (let i = 0; i < 40; i++) {
+      setImp(`Adding listings from your reels… ${total} added`);
+      let j: any; try { j = await post("/api/admin/reels", {}); } catch (e: any) { setImp(e.message); break; }
+      total += j.added; setLeft(j.pending);
+      if (j.errors?.some((x: string) => /403|429|rate/i.test(x))) { setImp(`${total} added. GitHub limit reached: add a GITHUB_TOKEN in Vercel, or press again in an hour.`); break; }
+      if (!j.pending || (!j.added && !j.errors?.length)) { setImp(`Done: ${total} new listings from your reels.`); break; }
+    }
+    reload();
+  }
   const list = d.repos.filter((r) => (f === "all" || r.status === f || (f === "featured" && r.featured)) && (!q || (r.name + r.repo + r.hook).toLowerCase().includes(q.toLowerCase())));
   return (
     <div>
+      {(left > 0 || imp) && <div className="rimp"><span><b>{left > 0 ? `${left} posted reels are not on the site yet` : "Reels synced"}</b><small>{imp || "Each one becomes a live listing: GitHub numbers, screenshots, reel link and views, by @developer."}</small></span>{left > 0 && <button className="btn sm" disabled={/Adding/.test(imp)} onClick={importAll}>{/Adding/.test(imp) ? "Adding…" : "Add them"}</button>}</div>}
       <div className="lbar"><input className="lsearch" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${d.repos.length} listings`} aria-label="Search listings" /></div>
       <div className="chips lchips">{["all", "live", "draft", "hidden", "featured"].map((x) => <span key={x} role="button" tabIndex={0} className={f === x ? "on" : ""} onClick={() => setF(x)}>{x}</span>)}</div>
       <div className="lgrid">

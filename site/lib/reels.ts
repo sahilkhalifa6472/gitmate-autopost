@@ -1,0 +1,87 @@
+// Posted git.mate reels -> site listings. Reads the dashboard queue (read-only) and builds a live
+// listing for each repo that has a posted reel: GitHub numbers + README screenshots, the reel link,
+// its real view count, and the reel's hook. The developer is the GitHub owner (shown as "by @owner").
+import { allRepos, dashQueue, getReelSkip, saveReelSkip, saveRepo } from "./db";
+import { draftFromLink } from "./build";
+import { parseRepo } from "./github";
+import { CATEGORIES, type Repo } from "./types";
+import { k } from "./format";
+
+export type ReelCand = { repo: string; url: string; name: string; hook: string; problem: string; caption: string; reelUrl: string; views?: number; postedAt: string };
+
+const clean = (s: string) => s.replace(/\s*\([^)]*\)\s*/g, " ").replace(/[\u{1F000}-\u{1FFFF}☀-➿️]/gu, "").replace(/\s+/g, " ").trim();
+const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).replace(/[\s,;:.-]+\S*$/, "") + "…" : s);
+
+export async function reelCandidates(): Promise<ReelCand[]> {
+  const q = await dashQueue();
+  const out = new Map<string, ReelCand>();
+  for (const it of q) {
+    if (it?.status !== "posted" || !it.permalink) continue;
+    const views = typeof it.latest?.views === "number" ? it.latest.views : undefined;
+    const firstLine = clean(String(it.caption || "").split("\n")[0] || "");
+    const add = (url: string, title: string, single: boolean) => {
+      const repo = parseRepo(url); if (!repo) return;
+      const key = repo.toLowerCase(); if (out.has(key)) return;
+      const t = clean(title); const [a, ...b] = t.split(":");
+      out.set(key, {
+        repo, url: "https://github.com/" + repo,
+        name: single && b.length ? a.trim() : (t.split(/[:—-]/)[0] || "").trim(),
+        hook: cut(single && b.length ? b.join(":").trim() : t, 60),
+        problem: single ? cut(firstLine, 140) : "",
+        caption: single ? String(it.caption || "") : t,
+        reelUrl: it.permalink, views: single ? views : undefined, postedAt: it.posted_at || it.added_at || "",
+      });
+    };
+    if (it.link) add(it.link, it.title || "", true);
+    for (const l of it.links || []) if (l?.url) add(l.url, l.title || "", false);
+  }
+  return [...out.values()].sort((a, b) => a.postedAt.localeCompare(b.postedAt));
+}
+
+const PLAT: [RegExp, string][] = [[/\bwindows\b/i, "Windows"], [/\b(mac|macos)\b/i, "Mac"], [/\blinux\b/i, "Linux"], [/\bandroid tv|google tv\b/i, "Android TV"], [/\bandroid\b/i, "Android"], [/\b(ios|iphone)\b/i, "iOS"], [/\b(browser|web app|self-hosted)\b/i, "Web"], [/\b(cli|terminal|npx|pip install|brew install)\b/i, "CLI"]];
+const CAT: [RegExp, string][] = [[/\b(ai|agent|llm|claude|codex|gpt|model)s?\b/i, "AI tools"], [/\b(security|cve|exploit|vulnerab|audit|sandbox)\b/i, "Security"], [/\b(download)/i, "Downloads"], [/\b(screenshot)/i, "Screenshots"], [/\b(tv|video|music|stream|podcast)\b/i, "TV & media"], [/\b(file|zip|archive|explorer)\b/i, "Files"], [/\b(share|airdrop|transfer)\b/i, "Sharing"], [/\b(sync|backup)\b/i, "Sync"], [/\b(remote|kvm|teamviewer)\b/i, "Remote access"], [/\b(audio|sound|mic)\b/i, "Audio"], [/\b(clean|debloat|junk)\b/i, "Cleanup"], [/\b(design|figma|icon|ui)\b/i, "Design"], [/\b(code|developer|github|api|git)\b/i, "Dev tools"]];
+const guessCat = (s: string) => CAT.find(([re]) => re.test(s))?.[1] || "Productivity";
+
+export function applyReel(r: Repo, c: ReelCand): Repo {
+  const txt = c.caption + " " + (r.about || "");
+  return {
+    ...r,
+    name: r.name && r.hook ? r.name : c.name || r.name,
+    hook: r.hook || c.hook,
+    problem: r.problem || c.problem,
+    category: r.category && r.category !== "Other" ? r.category : CATEGORIES.includes(guessCat(txt)) ? guessCat(txt) : "Other",
+    platforms: r.platforms?.length ? r.platforms : PLAT.filter(([re]) => re.test(txt)).map(([, p]) => p),
+    reelUrl: c.reelUrl,
+    reelViews: c.views ? k(c.views) : r.reelViews,
+  };
+}
+
+// Adds up to `max` missing listings (each one costs ~8 GitHub calls) and refreshes reel links/views on the rest.
+export async function importReels(max = 4) {
+  const [cands, repos, skip] = await Promise.all([reelCandidates(), allRepos(), getReelSkip()]);
+  const have = new Map(repos.map((r) => [r.repo.toLowerCase(), r]));
+  let updated = 0, added = 0; const errors: string[] = []; const addedNames: string[] = [];
+  for (const c of cands) {
+    const r = have.get(c.repo.toLowerCase());
+    if (r) { const n = applyReel(r, c); if (n.reelUrl !== r.reelUrl || n.reelViews !== r.reelViews) { await saveRepo(n); updated++; } }
+  }
+  const missing = cands.filter((c) => !have.has(c.repo.toLowerCase()) && !skip.includes(c.repo.toLowerCase())).reverse(); // newest reels first
+  for (const c of missing.slice(0, max)) {
+    try {
+      const d = await draftFromLink(c.url);
+      const r = applyReel({ ...d, status: "live", addedAt: c.postedAt || d.addedAt }, c);
+      await saveRepo(r); added++; addedNames.push(r.name);
+    } catch (e: any) {
+      errors.push(`${c.repo}: ${e.message}`);
+      if (/GitHub 404|not a GitHub/i.test(e.message)) { skip.push(c.repo.toLowerCase()); await saveReelSkip(skip); }
+      if (/rate limit|403/i.test(e.message)) break; // GitHub limit: stop, try again later
+    }
+  }
+  return { added, addedNames, updated, pending: missing.length - added - errors.filter((x) => /404/.test(x)).length, total: cands.length, errors };
+}
+
+export async function pendingReels() {
+  const [cands, repos, skip] = await Promise.all([reelCandidates(), allRepos(), getReelSkip()]);
+  const have = new Set(repos.map((r) => r.repo.toLowerCase()));
+  return cands.filter((c) => !have.has(c.repo.toLowerCase()) && !skip.includes(c.repo.toLowerCase())).length;
+}
