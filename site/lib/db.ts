@@ -12,10 +12,12 @@ const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TO
 const redis = url && token ? new Redis({ url, token }) : null;
 const P = "gmsite:";
 export const storeKind = redis ? "redis" : "file";
+export const dbMissing = !redis && !!process.env.VERCEL;
 
 const FILE = path.join(process.cwd(), ".data", "site.json");
 const fr = (): Record<string, any> => { try { return JSON.parse(fs.readFileSync(FILE, "utf8")); } catch { return {}; } };
-const fw = (d: Record<string, any>) => { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(d)); };
+const fw = (d: Record<string, any>) => {
+  if (process.env.VERCEL) throw new Error("NO_DB"); fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(d)); };
 
 async function hall<T>(key: string): Promise<Record<string, T>> {
   if (redis) return ((await redis.hgetall<Record<string, T>>(P + key)) || {}) as Record<string, T>;

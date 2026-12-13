@@ -1,12 +1,22 @@
-import { getCollections, getSettings, liveRepos, waitlistCount } from "./db";
-import type { Repo } from "./types";
+import fs from "fs";
+import path from "path";
+import { getCollections, getRepo, getSettings, liveRepos, waitlistCount } from "./db";
+import type { Collection, Repo } from "./types";
 
+// Until the owner presses "Import starter repos", show the starter set so the site is never empty.
+let seedCache: { repos: Repo[]; collections: Collection[] } | null = null;
+export function seed() {
+  if (!seedCache) { try { seedCache = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public", "seed", "seed.json"), "utf8")); } catch { seedCache = { repos: [], collections: [] }; } }
+  return seedCache!;
+}
 export async function base() {
-  const [repos, settings] = await Promise.all([liveRepos(), getSettings()]);
+  const [dbRepos, settings] = await Promise.all([liveRepos().catch(() => [] as Repo[]), getSettings()]);
+  const repos = dbRepos.length ? dbRepos : seed().repos.filter((r) => r.status === "live");
   return { repos, settings, totalStars: repos.reduce((a, r) => a + (r.gh?.stars || 0), 0) };
 }
 export async function collections(repos: Repo[]) {
-  const cols = await getCollections();
+  let cols = await getCollections().catch(() => [] as Collection[]);
+  if (!cols.length) cols = seed().collections;
   const by = new Map(repos.map((r) => [r.slug, r]));
   return cols.map((c) => ({ ...c, items: c.slugs.map((s) => by.get(s)).filter(Boolean) as Repo[] })).filter((c) => c.items.length);
 }
@@ -19,3 +29,11 @@ export function topReels(repos: Repo[], n = 3) {
 }
 // people who already DM'd us a repo (dashboard count on 13 Dec 2026), shown on the teaser until real submits pass it
 export const DM_BUILDERS = 96;
+
+// repo page lookup: the database first, the starter set while the database is still empty
+export async function findRepo(slug: string): Promise<Repo | null> {
+  const r = await getRepo(slug).catch(() => null);
+  if (r) return r;
+  if ((await liveRepos().catch(() => [])).length) return null;
+  return seed().repos.find((x) => x.slug === slug && x.status === "live") || null;
+}

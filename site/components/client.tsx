@@ -7,7 +7,7 @@ export function Countdown({ to }: { to: string }) {
   useEffect(() => { setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   const left = Math.max(0, Date.parse(to) - (now ?? Date.parse(to)));
   const parts = [[Math.floor(left / 864e5), "days"], [Math.floor(left / 36e5) % 24, "hours"], [Math.floor(left / 6e4) % 60, "min"], [Math.floor(left / 1e3) % 60, "sec"]] as const;
-  return <div className="cd" role="timer" aria-label="Time left">{parts.map(([v, l]) => <div key={l}><b>{now == null ? "--" : String(v).padStart(2, "0")}</b><small>{l}</small></div>)}</div>;
+  return <div className="cd" role="timer" aria-label="Time left">{parts.map(([v, l]) => <div key={l}><b key={now == null ? "x" : v} className="flip">{now == null ? "--" : String(v).padStart(2, "0")}</b><small>{l}</small></div>)}</div>;
 }
 
 export function Waitlist() {
@@ -20,11 +20,13 @@ export function Waitlist() {
   }
   if (state === "ok") return <p className="msg" style={{ maxWidth: 480, margin: "0 auto" }}><Icon n="check" s={15} w={3} /> {msg}</p>;
   return (
-    <form className="hs" style={{ maxWidth: 480, margin: "0 auto" }} onSubmit={go}>
-      <input id="wl" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email for early access" aria-label="Email" autoComplete="email" />
-      <button className="btn sm" disabled={state === "busy"}>{state === "busy" ? "Saving…" : "Get early access"}</button>
-      {state === "err" && <span className="mut" style={{ fontSize: 13 }}>{msg}</span>}
-    </form>
+    <div style={{ maxWidth: 480, margin: "0 auto" }}>
+      <form className="hs wl" onSubmit={go}>
+        <input id="wl" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email for early access" aria-label="Email" autoComplete="email" />
+        <button className="btn sm" disabled={state === "busy"}>{state === "busy" ? "Saving…" : "Get early access"}</button>
+      </form>
+      {state === "err" && <p className="mut" role="alert" style={{ fontSize: 13, margin: "8px 0 0" }}>{msg}</p>}
+    </div>
   );
 }
 
