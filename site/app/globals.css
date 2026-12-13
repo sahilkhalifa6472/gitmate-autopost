@@ -686,3 +686,9 @@ details p{color:var(--m);margin:8px 0 0}
  .ecard{width:250px;padding:9px}.eph img{height:150px}.em b{font-size:16px}.erows{margin-top:34px}.erow.b{margin-top:20px}
 }
 @media(max-width:899px){.etags a:nth-child(5){display:none}}
+
+/* hero rows v2: full-bleed, soft edge fade, no clipped corners (owner 2026-12-13) */
+.erows{width:100vw;margin-left:calc(50% - 50vw);padding:34px 0 44px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 7%,#000 93%,transparent 100%)}
+.erow{margin:0 -80px}
+.ehero{overflow:visible}
+@media(min-width:900px){.erows{margin-top:20px}}

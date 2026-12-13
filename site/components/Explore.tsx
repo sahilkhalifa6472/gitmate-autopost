@@ -29,7 +29,7 @@ export default function Explore({ repos, settings, totalStars, cols }: { repos: 
           <div className="etags">{topCats.map((c) => <Link key={c} href={`/search?c=${encodeURIComponent(c)}`}>{c}</Link>)}</div>
         </div>
         <div className="erows" aria-label="Apps on git.mate">
-          {[rowA, rowB].map((row, ri) => <div key={ri} className={`erow ${ri ? "b" : "a"}`}><div className="etrack">{[...row, ...row].map((r, i) => (
+          {[rowA, rowB].map((row, ri) => <div key={ri} className={`erow ${ri ? "b" : "a"}`}><div className="etrack" style={{ animationDuration: `${Math.max(60, row.length * (ri ? 9 : 8))}s` }}>{[...row, ...row].map((r, i) => (
             <Link key={r.slug + i} className="ecard" href={`/r/${r.slug}`} tabIndex={i >= row.length ? -1 : undefined} aria-hidden={i >= row.length ? true : undefined}>
               <div className="eph"><img src={r.images[0] || r.cover} alt="" loading={i < 6 ? "eager" : "lazy"} /><i>{r.category}</i></div>
               <div className="em"><b>{r.name}</b><span>★ {k(r.gh?.stars)}</span></div>

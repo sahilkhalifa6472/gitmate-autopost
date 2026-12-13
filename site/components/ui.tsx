@@ -17,7 +17,7 @@ export function Av({ r, round }: { r: Repo; round?: boolean }) {
 export function Ticker({ repos }: { repos: Repo[] }) {
   if (!repos.length) return null;
   const items = [...repos, ...repos];
-  return <div className="tick" aria-hidden="true"><div>{items.map((r, i) => <span key={i}><b>{r.name}</b> · ★ {k(r.gh?.stars)} · updated {ago(r.gh?.pushedAt)}</span>)}</div></div>;
+  return <div className="tick" aria-hidden="true"><div style={{ animationDuration: `${Math.max(40, repos.length * 5)}s` }}>{items.map((r, i) => <span key={i}><b>{r.name}</b> · ★ {k(r.gh?.stars)} · updated {ago(r.gh?.pushedAt)}</span>)}</div></div>;
 }
 
 export function Nav({ on, count, ig }: { on?: string; count?: number; ig: string }) {
