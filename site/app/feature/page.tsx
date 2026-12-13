@@ -35,13 +35,13 @@ export default async function Feature() {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}><span className="mono" style={{ fontSize: 12, fontWeight: 700, opacity: .6 }}>{s.regular > s.price ? "Launch offer" : "Feature pack"}</span>{s.bogo && <span className="pill" style={{ background: "var(--p)", color: "var(--t)" }}>Buy 1, get 1 free</span>}</div>
           <div className="amt">${s.price}{s.regular > s.price && <s>${s.regular}</s>}</div>
           <span style={{ opacity: .75 }}>{s.bogo ? "2 repos featured, one time" : "one time"}</span>
-          <ul><li>Just send the repo link, we do the rest</li><li>Reel on @{s.instagram}</li><li>Listing page with live metrics</li><li>Booked post date, sent by email</li><li>Full refund if we don’t approve it</li></ul>
+          <ul><li>Just send the repo link, we do the rest</li><li>Reel on @{s.instagram}</li><li>Listing page with live metrics</li>{s.bogo && <li>FREE 2nd repo: listing + Instagram story</li>}<li>Booked post date, sent by email</li><li>Full refund if we don’t approve it</li></ul>
           <Link className="btn" href="/submit">Claim launch price</Link>
           <small>{s.regular > s.price ? `Price goes back to $${s.regular} after ${ends}` : "One payment, no subscription"}</small>
         </div>
       </div></section>
       <section className="sec" style={{ paddingTop: 0 }} id="faq"><div className="ftwo">
-        <div><h2>How it works</h2><div className="tl" style={{ marginTop: 18 }}>{[["Paste your link", `Only the GitHub link. Pay $${s.price}${s.bogo ? " for 2 repos" : ""}.`, "30 seconds"], ["We check it", "A human opens your repo and tries it.", "within 48 hours"], ["We make the reel", "Your screenshots, our voice, 3D motion.", "2 to 4 days"], ["Live", "Reel posted, your page goes live the same day.", "booked date"]].map(([t, d, e]) => <div key={t}><span><b>{t}</b><p>{d}</p><em>{e}</em></span></div>)}</div></div>
+        <div><h2>How it works</h2><div className="tl" style={{ marginTop: 18 }}>{[["Paste your link", `Only the GitHub link. Pay $${s.price}${s.bogo ? " (2nd repo free)" : ""}.`, "30 seconds"], ["We check it", "A human opens your repo and tries it.", "within 48 hours"], ["We make the reel", "Your screenshots, our voice, 3D motion.", "2 to 4 days"], ["Live", "Reel posted, your page goes live the same day.", "booked date"]].map(([t, d, e]) => <div key={t}><span><b>{t}</b><p>{d}</p><em>{e}</em></span></div>)}</div></div>
         <div><h2>Questions</h2><div style={{ marginTop: 14 }}>{faq.map(([q, a2], n) => <details key={q} open={n === 0}><summary>{q}</summary><p>{a2}</p></details>)}</div></div>
       </div></section>
       <Footer ig={s.instagram} />

@@ -37,7 +37,7 @@ export default function SubmitForm({ price, regular, bogo, endsIn }: { price: nu
       <div className="fm">
         <label htmlFor="fRepo">Your repo<div className="sbig" style={{ margin: 0 }}><Icon n="gh" s={20} /><input id="fRepo" required value={r1} onChange={(e) => setR1(e.target.value)} placeholder="github.com/you/your-app" inputMode="url" autoComplete="off" />{a.d?.ok && <span className="pill k"><Icon n="check" s={11} w={3} /> found</span>}</div></label>
         <Preview l={a.d} busy={a.busy} />
-        {bogo && <><label htmlFor="fRepo2">Your FREE second repo <small>launch offer, optional</small><div className="sbig" style={{ margin: 0, borderStyle: "dashed" }}><Icon n="plus" s={20} /><input id="fRepo2" value={r2} onChange={(e) => setR2(e.target.value)} placeholder="github.com/you/another-app" inputMode="url" autoComplete="off" /><span className="pill">FREE</span></div></label><Preview l={b.d} busy={b.busy} /></>}
+        {bogo && <><label htmlFor="fRepo2">Your FREE second repo <small>launch offer, optional · gets a site listing + Instagram story</small><div className="sbig" style={{ margin: 0, borderStyle: "dashed" }}><Icon n="plus" s={20} /><input id="fRepo2" value={r2} onChange={(e) => setR2(e.target.value)} placeholder="github.com/you/another-app" inputMode="url" autoComplete="off" /><span className="pill">FREE</span></div></label><Preview l={b.d} busy={b.busy} /></>}
         <div className="panel" style={{ padding: 16 }}><h3>We build this for you</h3><div className="tl" style={{ margin: "8px 0 0" }}>{built.map(([t, d]) => <div key={t}><span><b>{t}</b><p>{d}</p></span></div>)}</div></div>
         <label htmlFor="fMail">Email <small>we send your post date here</small><input id="fMail" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" autoComplete="email" /></label>
         <label htmlFor="fIg">Instagram <small>optional, so we can tag you</small><input id="fIg" value={ig} onChange={(e) => setIg(e.target.value)} placeholder="@yourhandle" /></label>
@@ -46,7 +46,7 @@ export default function SubmitForm({ price, regular, bogo, endsIn }: { price: nu
       <div className="panel sum" style={{ position: "sticky", top: 90 }}>
         <h3>Your order</h3>
         <div><span>{a.d?.name || "Repo 1"} · reel + listing</span><span>{regular > price && <s className="mut">${regular}</s>} <b>${price}</b></span></div>
-        {bogo && <div><span>{b.d?.name || "Repo 2"} · reel + listing</span><b>FREE</b></div>}
+        {bogo && <div><span>{b.d?.name || "Repo 2"} · listing + IG story</span><b>FREE</b></div>}
         <hr /><div><b>Total</b><b style={{ fontSize: 22 }}>${price}</b></div>
         {regular > price && <div className="mut" style={{ fontSize: 13 }}><span>You save</span><span>${regular * (bogo ? 2 : 1) - price}</span></div>}
         {endsIn && <div style={{ margin: "12px 0", padding: "10px 12px", borderRadius: 12, background: "var(--l2)", border: "1px solid var(--l)", fontSize: 13.5, display: "flex", gap: 8, alignItems: "center" }}><Icon n="clock" s={16} /><span>Launch price ends <b>{endsIn}</b></span></div>}
