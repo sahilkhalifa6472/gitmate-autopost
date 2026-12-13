@@ -1,16 +1,22 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { payUrl } from "@/lib/pay";
 import { Footer, Icon, Nav } from "@/components/ui";
 import { getOrder, getSettings } from "@/lib/db";
 import { Copy } from "@/components/client";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Order saved", robots: { index: false } };
-type P = { params: Promise<{ id: string }> };
-export default async function Thanks({ params }: P) {
+type P = { params: Promise<{ id: string }>; searchParams: Promise<{ paid?: string }> };
+export default async function Thanks({ params, searchParams }: P) {
   const { id } = await params;
+  const back = (await searchParams).paid === "1";
   const [o, s] = await Promise.all([getOrder(id), getSettings()]);
   if (!o) notFound();
   const paid = o.status !== "unpaid";
+  const h = await headers();
+  const base = `${h.get("x-forwarded-proto") || "https"}://${h.get("x-forwarded-host") || h.get("host")}`;
+  const pay = paid ? "" : await payUrl(o, s, base);
   return (
     <div className="wrap">
       <Nav on="feature" ig={s.instagram} />
@@ -25,7 +31,8 @@ export default async function Thanks({ params }: P) {
           <hr />
           <div style={{ display: "flex", justifyContent: "space-between" }}><span><small style={{ opacity: .6 }}>Status</small><br /><b>{{ unpaid: "Waiting for payment", paid: "In review", approved: "Approved", live: "Live", rejected: "Refunded" }[o.status]}</b></span><span><small style={{ opacity: .6 }}>Total</small><br /><b>${o.amount}</b></span></div>
         </div>
-        {!paid && (s.payLink ? <a className="btn" href={s.payLink} target="_blank" rel="noreferrer" style={{ minWidth: 260 }}>Pay ${o.amount} now</a> : <p className="msg" style={{ maxWidth: 420, margin: "0 auto" }}>Payment link coming soon. DM @{s.instagram} your code <b>{o.id}</b> and we’ll send it.</p>)}
+        {!paid && back && <p className="msg" style={{ maxWidth: 420, margin: "0 auto 12px" }}>Thanks! We got you back from PayPal. We’ll match your payment to code <b>{o.id}</b> and confirm within 24 hours.</p>}
+        {!paid && !back && (pay ? <a className="btn" href={pay} style={{ minWidth: 260 }}>Pay ${o.amount} now</a> : <p className="msg" style={{ maxWidth: 420, margin: "0 auto" }}>Payment link coming soon. DM @{s.instagram} your code <b>{o.id}</b> and we’ll send it.</p>)}
         <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 14, alignItems: "center" }}><span className="mono mut" style={{ fontSize: 13 }}>Order code {o.id}</span><Copy text={o.id} /></div>
         <div className="tl" style={{ maxWidth: 360, margin: "24px auto 0", textAlign: "left" }}>{[["Order saved", "just now"], ["Payment", paid ? "done" : "now"], ["Review", "within 48 hours"], ["Reel + page live", "booked date"]].map(([a, b], n) => <div key={a}><span><b style={{ opacity: n < (paid ? 2 : 1) ? 1 : .55 }}>{a}</b><em>{b}</em></span></div>)}</div>
         <Link className="btn g" href="/" style={{ marginTop: 8 }}>Back to git.mate</Link>

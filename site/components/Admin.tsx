@@ -7,7 +7,7 @@ import { Card, Icon } from "./ui";
 import TemplatesAdmin from "./TemplatesAdmin";
 import { PRESETS, type Template } from "@/lib/tpl";
 
-type Data = { repos: Repo[]; orders: Order[]; waitlist: [string, string][]; settings: Settings; collections: Collection[]; templates: Template[]; reelsPending?: number; storeKind: string; githubToken: boolean };
+type Data = { repos: Repo[]; orders: Order[]; waitlist: [string, string][]; settings: Settings; collections: Collection[]; templates: Template[]; reelsPending?: number; paypal?: string; storeKind: string; githubToken: boolean };
 const post = (u: string, b: unknown) => fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Failed"); return j; });
 const toLocal = (iso: string) => { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
 
@@ -215,7 +215,8 @@ function Sets({ d, reload, flash }: { d: Data; reload: () => void; flash: (m: st
       <label htmlFor="sPrice">Price now ($)<input id="sPrice" type="number" min={0} value={s.price} onChange={(e) => setS({ ...s, price: +e.target.value })} /></label>
       <label htmlFor="sReg">Regular price ($) <small>shown crossed out</small><input id="sReg" type="number" min={0} value={s.regular} onChange={(e) => setS({ ...s, regular: +e.target.value })} /></label>
       <div className="toggle"><span><b>Buy 1, get 1 free</b><br /><small className="mut">Submit form asks for a 2nd repo</small></span><button className="sw" aria-pressed={s.bogo} aria-label="Buy one get one" onClick={() => setS({ ...s, bogo: !s.bogo })} /></div>
-      <label htmlFor="sPay">Payment link <small>PayPal.me / Gumroad / Razorpay, starts with https://</small><input id="sPay" value={s.payLink} onChange={(e) => setS({ ...s, payLink: e.target.value })} placeholder="https://paypal.me/…" /></label>
+      <label htmlFor="sPP">PayPal email <small>Pay button opens PayPal with the exact amount + order code. Empty = uses the PayPal saved on your dashboard{d.paypal ? ` (${d.paypal})` : ""}</small><input id="sPP" type="email" value={s.paypalEmail || ""} onChange={(e) => setS({ ...s, paypalEmail: e.target.value })} placeholder={d.paypal || "you@email.com"} /></label>
+      <label htmlFor="sPay">Other payment link <small>Optional. Overrides PayPal email (PayPal.me / Gumroad / Razorpay, https://)</small><input id="sPay" value={s.payLink} onChange={(e) => setS({ ...s, payLink: e.target.value })} placeholder="leave empty to use PayPal" /></label>
       <label htmlFor="sIg">Instagram handle<input id="sIg" value={s.instagram} onChange={(e) => setS({ ...s, instagram: e.target.value })} /></label>
       <div className="acts abar"><button className="btn" onClick={() => post("/api/admin/settings", s).then(() => { flash("Settings saved"); reload(); }).catch((e) => flash(e.message))}>Save settings</button></div>
     </div>
