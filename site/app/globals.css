@@ -647,3 +647,6 @@ details p{color:var(--m);margin:8px 0 0}
 .tpl-row .tpl-add span{display:grid!important;width:auto;height:auto}
 .rimp{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;margin-bottom:12px;border-radius:18px;background:var(--t);color:var(--p)}
 .rimp span{display:grid;gap:2px}.rimp small{opacity:.7;font-size:12.5px}.rimp .btn{background:var(--p);color:var(--t);flex:none}
+/* chips row: links must not shrink (phone bug: chips squeezed into overlapping circles) */
+.chips>a{flex:none;display:inline-flex}
+.chips span{white-space:nowrap}
