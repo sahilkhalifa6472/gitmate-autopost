@@ -48,12 +48,13 @@ export function Footer({ ig }: { ig: string }) {
         <Link className="logo" href="/"><span className="bead">&gt;_</span>git.mate</Link>
         <p style={{ margin: "10px 0 14px", maxWidth: 340 }}>Hand-picked open-source apps from the @{ig} reels. A human opens every repo before it goes live here.</p>
         <a className="btn sm" href={`https://instagram.com/${ig}`} target="_blank" rel="noreferrer"><Icon n="ig" s={16} /> Follow @{ig}</a>
+        <a className="btn sm" style={{ marginLeft: 8 }} href="https://www.youtube.com/@gitmatedev" target="_blank" rel="noreferrer" aria-label="git.mate on YouTube"><svg width="20" height="14" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000" /><path d="M11 5.5v9l7.5-4.5z" fill="#fff" /></svg> YouTube</a>
       </div>
       <div className="fcols">
         <div><b>Explore</b><Link href="/">Trending</Link><Link href="/search?sort=new">New this week</Link><Link href="/search?sort=stars">Most starred</Link><Link href="/collections">Collections</Link></div>
         <div><b>Apps for</b><Link href="/search?p=Windows">Windows</Link><Link href="/search?p=Mac">Mac</Link><Link href="/search?p=Android">Android</Link><Link href="/search?p=Linux">Linux</Link></div>
         <div><b>Builders</b><Link href="/feature">Get featured</Link><Link href="/submit">Submit a repo</Link></div>
-        <div><b>git.mate</b><a href={`https://instagram.com/${ig}`}>Instagram</a><Link href="/feature#faq">Questions</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></div>
+        <div><b>git.mate</b><a href={`https://instagram.com/${ig}`}>Instagram</a><a href="https://www.youtube.com/@gitmatedev">YouTube</a><Link href="/feature#faq">Questions</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></div>
       </div>
       <div className="big" aria-hidden="true">git.mate</div>
     </footer>
