@@ -1,6 +1,6 @@
 "use client";
 // Admin → Templates: pick the PC / phone template, and build custom ones from widgets.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Repo, Settings } from "@/lib/types";
 import { LAYOUTS, PRESETS, THEMES, WIDGETS, type Item, type Row, type Template, type Theme } from "@/lib/tpl";
 import { Icon } from "./ui";
@@ -11,7 +11,11 @@ const label = (i: Item) => `${WIDGETS[i.w]?.label || i.w} · ${WIDGETS[i.w]?.var
 const ALL_ITEMS: Item[] = Object.entries(WIDGETS).flatMap(([w, d]) => Object.keys(d.variants).map((v) => ({ w, v })));
 
 function WThumb({ i, theme, slug, big }: { i: Item; theme: Theme; slug: string; big?: boolean }) {
-  return <div className={`wth th-${theme}${big ? " big" : ""}`}><iframe title={label(i)} loading="lazy" tabIndex={-1} src={`/admin/preview?slug=${slug}&w=${i.w}&v=${i.v}&theme=${theme}`} /></div>;
+  // the iframe renders the widget at desktop width, scaled to 0.3; its height follows the content so nothing is cut
+  const ref = useRef<HTMLIFrameElement>(null); const [h, setH] = useState(0);
+  const fit = () => { try { const d = ref.current?.contentDocument; const el = d?.querySelector(".x-tpl") as HTMLElement | null; const H = el ? el.getBoundingClientRect().height : d?.documentElement.scrollHeight || 0; if (H > 20) setH(Math.ceil(H * 0.3) + 2); } catch {} };
+  useEffect(() => { setH(0); }, [i.w, i.v, theme, slug]);
+  return <div className={`wth th-${theme}${big ? " wth-l" : ""}`} style={h ? { height: h } : undefined}><iframe ref={ref} title={label(i)} loading="lazy" tabIndex={-1} scrolling="no" onLoad={() => { fit(); setTimeout(fit, 700); setTimeout(fit, 2000); }} src={`/admin/preview?slug=${slug}&w=${i.w}&v=${i.v}&theme=${theme}`} /></div>;
 }
 
 export default function TemplatesAdmin({ settings, custom, repos, reload, flash }: { settings: Settings; custom: Template[]; repos: Repo[]; reload: () => void; flash: (m: string) => void }) {
@@ -87,7 +91,12 @@ function Builder({ init, slug, setSlug, repos, onClose, onSaved, flash }: { init
                         <button onClick={() => up((r) => r[ri].cols[ci].items.splice(ii, 1))} aria-label="Remove">✕</button></span>
                     </div>
                   ))}
-                  <button className="tpl-add" onClick={() => setPk({ ri, ci })}><Icon n="plus" s={15} /> Add widget</button>
+                  {pk && pk.ri === ri && pk.ci === ci && <div className="wpick" ref={(el) => { if (el && !el.dataset.s) { el.dataset.s = "1"; el.scrollIntoView({ behavior: "smooth", block: "start" }); } }}>
+                    <div className="sh" style={{ margin: "0 0 8px" }}><b>Pick a widget</b><button className="btn sm g" onClick={() => setPk(null)}>Close</button></div>
+                    <div className="chips wpk-tabs">{Object.entries(WIDGETS).map(([w, d]) => <span key={w} role="button" tabIndex={0} className={pw === w ? "on" : ""} onClick={() => setPw(w)}>{d.label}</span>)}</div>
+                    <div className="wpk-grid">{Object.entries(WIDGETS[pw].variants).map(([v, l]) => <div key={pw + v} role="button" tabIndex={0} className="wpk" onClick={() => { up((r) => { r[ri].cols[ci].items.push({ w: pw, v }); }); flash(`Added ${WIDGETS[pw].label} · ${l}`); setPk(null); }}><WThumb i={{ w: pw, v }} theme={t.theme} slug={slug} big /><span>{l}</span></div>)}</div>
+                  </div>}
+                  <button className="tpl-add" onClick={() => setPk(pk && pk.ri === ri && pk.ci === ci ? null : { ri, ci })}><Icon n="plus" s={15} /> Add widget</button>
                 </div>
               ))}
             </div>
@@ -101,11 +110,6 @@ function Builder({ init, slug, setSlug, repos, onClose, onSaved, flash }: { init
           <select aria-label="Preview repo" value={slug} onChange={(e) => setSlug(e.target.value)}>{repos.map((r) => <option key={r.slug} value={r.slug}>{r.name}</option>)}</select></div>
         <div className={`tpl-frame ${dev}`}>{src && <iframe title="Preview" src={src} />}</div>
       </div>
-      {pk && <div className="sheet-bg" onClick={() => setPk(null)}><div className="sheet wpick" onClick={(e) => e.stopPropagation()}><i className="grab" />
-        <div className="sh" style={{ margin: "0 4px 8px" }}><b>Add a widget · row {pk.ri + 1}</b><button className="btn sm g" onClick={() => setPk(null)}>Close</button></div>
-        <div className="chips wpk-tabs">{Object.entries(WIDGETS).map(([w, d]) => <span key={w} role="button" tabIndex={0} className={pw === w ? "on" : ""} onClick={() => setPw(w)}>{d.label}</span>)}</div>
-        <div className="wpk-grid">{Object.entries(WIDGETS[pw].variants).map(([v, l]) => <button key={pw + v} className="wpk" onClick={() => { up((r) => { if (!r[pk.ri]) r.push({ cols: [{ span: 12, items: [] }] }); r[pk.ri].cols[pk.ci].items.push({ w: pw, v }); }); flash(`Added ${WIDGETS[pw].label} · ${l}`); setPk(null); }}><WThumb i={{ w: pw, v }} theme={t.theme} slug={slug} big /><span>{l}</span></button>)}</div>
-      </div></div>}
     </div>
   );
 }
