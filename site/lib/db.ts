@@ -93,3 +93,12 @@ export async function limited(key: string, max: number, seconds: number) {
   if (n === 1) await redis.expire(k, seconds);
   return n > max;
 }
+
+// READ-ONLY look at the dashboard's reel queue ("gm:queue") so every posted repo reel gets a listing.
+// The site never writes any "gm:" key.
+export async function dashQueue(): Promise<any[]> {
+  if (redis) return ((await redis.get<any[]>("gm:queue")) || []) as any[];
+  return fr().dashQueue || [];
+}
+export const getReelSkip = () => kget<string[]>("reelSkip", []);
+export const saveReelSkip = (s: string[]) => kset("reelSkip", s);
