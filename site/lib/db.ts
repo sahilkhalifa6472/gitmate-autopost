@@ -1,0 +1,88 @@
+// Storage: the SAME Upstash Redis as the git.mate dashboard, but every key starts with "gmsite:"
+// (the dashboard uses "gm:"), so the two never touch each other's data.
+// Without Redis env vars (local dev) it falls back to a JSON file.
+import { Redis } from "@upstash/redis";
+import fs from "fs";
+import path from "path";
+import type { Collection, Order, Repo, Settings } from "./types";
+import { DEFAULT_SETTINGS } from "./types";
+
+const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const redis = url && token ? new Redis({ url, token }) : null;
+const P = "gmsite:";
+export const storeKind = redis ? "redis" : "file";
+
+const FILE = path.join(process.cwd(), ".data", "site.json");
+const fr = (): Record<string, any> => { try { return JSON.parse(fs.readFileSync(FILE, "utf8")); } catch { return {}; } };
+const fw = (d: Record<string, any>) => { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(d)); };
+
+async function hall<T>(key: string): Promise<Record<string, T>> {
+  if (redis) return ((await redis.hgetall<Record<string, T>>(P + key)) || {}) as Record<string, T>;
+  return fr()[key] || {};
+}
+async function hget<T>(key: string, f: string): Promise<T | null> {
+  if (redis) return (await redis.hget<T>(P + key, f)) ?? null;
+  return (fr()[key] || {})[f] ?? null;
+}
+async function hset(key: string, f: string, v: unknown) {
+  if (redis) { await redis.hset(P + key, { [f]: v }); return; }
+  const d = fr(); d[key] = { ...(d[key] || {}), [f]: v }; fw(d);
+}
+async function hdel(key: string, f: string) {
+  if (redis) { await redis.hdel(P + key, f); return; }
+  const d = fr(); if (d[key]) delete d[key][f]; fw(d);
+}
+async function kget<T>(key: string, fb: T): Promise<T> {
+  if (redis) return ((await redis.get<T>(P + key)) ?? fb) as T;
+  return (fr()[key] ?? fb) as T;
+}
+async function kset(key: string, v: unknown) {
+  if (redis) { await redis.set(P + key, v); return; }
+  const d = fr(); d[key] = v; fw(d);
+}
+
+// repos
+export async function allRepos(): Promise<Repo[]> {
+  return Object.values(await hall<Repo>("repos")).sort((a, b) => b.addedAt.localeCompare(a.addedAt));
+}
+export async function liveRepos() { return (await allRepos()).filter((r) => r.status === "live"); }
+export const getRepo = (slug: string) => hget<Repo>("repos", slug);
+export const saveRepo = (r: Repo) => hset("repos", r.slug, r);
+export const deleteRepo = (slug: string) => hdel("repos", slug);
+
+// orders
+export async function allOrders(): Promise<Order[]> {
+  return Object.values(await hall<Order>("orders")).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+export const getOrder = (id: string) => hget<Order>("orders", id);
+export const saveOrder = (o: Order) => hset("orders", o.id, o);
+
+// waitlist: email -> joined at
+export async function addWaitlist(email: string) {
+  const at = new Date().toISOString();
+  if (redis) { await redis.hsetnx(P + "waitlist", email, at); return; }
+  const d = fr(); d.waitlist = d.waitlist || {}; d.waitlist[email] = d.waitlist[email] || at; fw(d);
+}
+export async function waitlist(): Promise<[string, string][]> {
+  return Object.entries(await hall<string>("waitlist")).sort((a, b) => b[1].localeCompare(a[1]));
+}
+export async function waitlistCount() {
+  if (redis) return await redis.hlen(P + "waitlist");
+  return Object.keys(fr().waitlist || {}).length;
+}
+
+// settings + collections
+export async function getSettings(): Promise<Settings> { return { ...DEFAULT_SETTINGS, ...(await kget<Partial<Settings>>("settings", {})) }; }
+export const saveSettings = (s: Settings) => kset("settings", s);
+export const getCollections = () => kget<Collection[]>("collections", []);
+export const saveCollections = (c: Collection[]) => kset("collections", c);
+
+// simple fixed-window rate limit (per ip + action)
+export async function limited(key: string, max: number, seconds: number) {
+  if (!redis) return false;
+  const k = P + "rl:" + key;
+  const n = await redis.incr(k);
+  if (n === 1) await redis.expire(k, seconds);
+  return n > max;
+}
