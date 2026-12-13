@@ -1,0 +1,308 @@
+[
+{
+"i": 0,
+"slug": "hatchzip",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/068_hatchzip-P5aIgloGn0YDE0UTmDef61EwzhjXi3.mp4",
+"title": "Unzip a HUGE file without doubling disk space 🤯 #shorts",
+"desc": "\"Not enough space on the disk\"... while unzipping a game? 😤\n\nHatchZip is a free, open-source extractor for Windows, Mac and Linux, made by Yash Bavadiya:\n📦 Extracts ZIP, 7z, RAR, tar and split archives IN PLACE\n✂️ It unpacks from the end and cuts each finished part off the archive, so the archive shrinks as your files hatch\n💾 A 180 GB download that unpacks to 200 GB needs ~380 GB free with WinRAR or 7-Zip, and a little over 200 GB with HatchZip\n🛟 Checks it will fit before touching anything; crash or power cut? It resumes where it left off\n🖱️ Right-click the archive › HatchZip › Extract here\n\n(By default the archive is used up as it extracts; there's a \"keep archive\" option.)\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/xevrion/hatchzip\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #opensource #windows #pcgaming #winrar #7zip #techtips #freesoftware",
+"date": "14 Dec 2026",
+"time": "20:00"
+},
+{
+"i": 1,
+"slug": "phonebox",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/reels/phonebox-bL1iVCjknzFw0nxmARKDBDFQGnwYiM.mp4",
+"title": "Turn your old Android phone into a desk display 📱 #shorts",
+"desc": "That old Android phone sitting in your drawer? Give it a job. 📱\n\nPhoneBox is a free, open-source (MIT) app that turns an old Android phone into a desk panel for your PC:\n📊 Live CPU, GPU, RAM, disk and network stats\n🎵 Now Playing + music controls, clocks, weather, calendar, timers\n🎛️ Touch buttons for shortcuts, key combos, macros and OBS\n🧩 150 widgets and 31 templates in a drag-and-drop browser editor\n🔌 Works over USB or Wi-Fi, on Windows, macOS and Linux (Android 5+)\n✅ No root, no account, no cloud needed\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/ersinkoc/phonebox\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #opensource #android #desksetup #pcsetup #controldeck #battlestation #freesoftware",
+"date": "15 Dec 2026",
+"time": "06:30"
+},
+{
+"i": 2,
+"slug": "arke",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/reels/arke-7cMHpP2dVzAbUCxKnKcHv6tM0pPDKB.mp4",
+"title": "A Windows file explorer that NEVER freezes #shorts",
+"desc": "47 seconds just to delete a folder?! 😤\n\nArke is a free, open-source (AGPL-3.0) file explorer for Windows 10/11 that never freezes:\n🗑️ 20,000 files to the Recycle Bin in 0.2s (vs 47s in File Explorer, same PC + SSD, from the dev's own test)\n🔎 Searches your whole C: drive as you type (NTFS index)\n🪟 Split any tab into two panes, vertical tabs, saved workspaces\n👀 Quick Look: tap Space to peek at images, PDFs, Office files, Markdown, code\n⚡ GPU-rendered, written in Rust, one small exe, no telemetry\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/Koimsurai/Arke\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #opensource #windows #windows11 #fileexplorer #rust #productivity #pctips",
+"date": "15 Dec 2026",
+"time": "20:00"
+},
+{
+"i": 3,
+"slug": "out-of-windows",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/050_out-of-windows-LMrIrhCr9FXuRI1T5HaCCdtbEViclo.mp4",
+"title": "Clean your slow Windows PC for free 🧹 #shorts",
+"desc": "C: drive full… again? 😩\n\nOut of Windows (oow) is a free, open-source cleanup toolkit for Windows, built by @ity_rathodharshul:\n→ Cleans temp files, browser + app caches, logs and the Recycle Bin\n→ Shows everything first (dry-run preview), deletes only after you confirm\n→ Uninstalls apps completely, then finds the leftovers they left behind\n→ Disk map of what's filling your drive + live CPU/RAM/GPU/disk status\n→ Health checks + PATH and startup fixes\n→ One small .exe, no admin rights needed, MIT license\n\nInstall: one line in PowerShell (or Scoop / Chocolatey), Windows 10 1809+ and 11.\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/Harshul1484/out-of-windows\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #windows #windows11 #pc #pctips #cleanup #diskspace #freeapps #opensource",
+"date": "16 Dec 2026",
+"time": "06:30"
+},
+{
+"i": 4,
+"slug": "oink",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/reels/oink-ipNE9z0CfgdMLiR1NyJtqfwNaqoveT.mp4",
+"title": "One keyboard + mouse for Mac AND Windows (free) #shorts",
+"desc": "Two computers on your desk... and two keyboards, two mice? ⌨️🖱️ Stop switching.\n\nOink is a free, open-source (GPL-3.0) software KVM for Mac + Windows:\n🖱️ One keyboard, mouse and trackpad control every computer nearby\n➡️ Slide the cursor off the screen edge and you're on the other machine\n📋 Shared clipboard: copy on your Mac, paste on your PC\n📂 Drag and drop files (and text, images) straight across\n🎧 Hear the audio of both computers through one pair of headphones\n🔒 Peer-to-peer, encrypted by default, auto-finds devices on your network\n💸 No license to buy, personal or work use. Installers on GitHub Releases. Built by a solo dev.\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/oinkvm/oink\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #opensource #mac #windows #desksetup #productivity #kvm #wfh",
+"date": "16 Dec 2026",
+"time": "20:00"
+},
+{
+"i": 5,
+"slug": "cleanyourtv",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/065_cleanyourtv-B5YDSrn0K1gRFIFwiyEpvIYWOMxhhB.mp4",
+"title": "Remove bloat from your Android TV (free) #shorts",
+"desc": "Why is your smart TV showing you ads... on a home screen you paid for? 😤\n\nCleanYourTV is a free, open-source (MIT) project for any Android TV or Google TV:\n📺 Paste one prompt into your AI coding assistant (Claude Code, Codex, Gemini CLI...)\n📡 Over Wi-Fi it switches off the ad services, tracking and preloaded junk\n🍏 Then it installs a clean home screen that looks like an Apple TV\n✅ No root, no cable, nothing uninstalled, and one line restores everything\n🔍 529 TV models from 145 brands already have tested lists\n\n(Samsung, LG, Roku and Vizio TVs aren't supported, the site shows how to turn off tracking there.)\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/Gathin23/cleanyourtv\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #opensource #androidtv #googletv #smarttv #adblock #privacy #techtips",
+"date": "17 Dec 2026",
+"time": "06:30"
+},
+{
+"i": 6,
+"slug": "scrapify",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/064_scrapify-M42twTTlgyXOo4U453ByDQUhHSJwql.mp4",
+"title": "Sync Spotify playlists without Premium 🎵 #shorts",
+"desc": "Switched from Spotify to Anghami... and lost every playlist you built? 😩\n\nScrapify is a free, open-source Windows app (built by @z6.gg_) that keeps your playlists in sync between Spotify and Anghami:\n🔁 One-way sync in either direction, as many playlist pairs as you want\n💸 No Spotify Premium needed, it uses your own logins on your own PC\n🎶 Matches the same song across Arabic, Franco and English names\n⏱️ Syncs on a timer or in the background, plus a Manage tab to edit both accounts\n⚠️ Unofficial tool: use it on your own account, at your own risk (see the README)\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/z6gg/Scrapify\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #opensource #spotify #anghami #playlist #music #windows #freesoftware",
+"date": "17 Dec 2026",
+"time": "20:00"
+},
+{
+"i": 7,
+"slug": "sharedash",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/058_sharedash-uO7m7izipFpI1przNZYOaqCGQLLSyt.mp4",
+"title": "Phone to PC file transfer, no cloud, super fast #shorts",
+"desc": "Still emailing yourself photos just to get them off your phone? 😅\n\nShareDash moves files between your Android phone and your Windows PC, directly:\n→ No cloud account, no router needed (phone-hosted Wi-Fi Direct or USB)\n→ Multipath: sends over USB and Wi-Fi at the same time\n→ Builder's own test: a 2.8 GB video in about 27 seconds\n→ Phone to PC, PC to PC, and whole folders\n→ Shows speed, time left and each connection's share live\n\nFree & open source (MIT). Windows .exe and Android .apk in the repo. Early development, so expect rough edges.\n\nBuilt by @sam__sunny_ 🙌 (repo: SamSunny4/ShareDash)\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/SamSunny4/ShareDash\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #android #windows #filetransfer #opensource #rust #productivity #techtips",
+"date": "18 Dec 2026",
+"time": "06:30"
+},
+{
+"i": 8,
+"slug": "crossdesk",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/reels/crossdesk-YisK2t7VXKfC0x8o9aePO19iVIXRUi.mp4",
+"title": "Free TeamViewer alternative (open-source) #shorts",
+"desc": "Fixing your mom's PC... and the remote app flags you for \"commercial use\"? 😤\n\nCrossDesk is a free, open-source (GPL-3.0) remote desktop:\n🖥️ Control Windows, macOS and Linux PCs\n📱 From another computer, your phone (iOS / Android) or just a browser tab\n📂 Dual-pane file transfer, drag and drop, both ways\n🧱 DeskHub: watch and control a whole wall of desktops at once\n🏠 Self-host your own server (Docker Compose), P2P + SRTP encryption\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/kunkundi/crossdesk\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #opensource #remotedesktop #teamviewer #techsupport #windows #macos #linux",
+"date": "18 Dec 2026",
+"time": "20:00"
+},
+{
+"i": 9,
+"slug": "flambo",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/reels/flambo-3AMTAe0zCofc6dr3Vuj82bsCXZ7wHm.mp4",
+"title": "Free voice recorder with offline transcription #shorts",
+"desc": "Paying every month... just to turn a voice note into text? 😩\n\nFlambo is a free, open-source (GPL-3.0) voice recorder for Android, built by @hama.ben.hamma:\n🎙️ One-tap recording with a live waveform, pause/resume, and a notification so it keeps going with the screen off\n🔊 Record the mic, or your phone's own sound (music, videos, apps) on Android 10+\n📝 Offline transcription with Vosk: recordings and transcripts stay on your device\n✨ One-tap noise cleanup, 0.5x-2x playback, tags, favorites and full-text search\n📲 Get the APK from the GitHub releases (or Orion Store / Komi Store)\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/MoHamed-B-M/flambo\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #opensource #android #voicerecorder #transcription #privacy #offline #freesoftware",
+"date": "19 Dec 2026",
+"time": "06:30"
+},
+{
+"i": 10,
+"slug": "cp3",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/067_cp3-9l3OKbIWbd92l6vxoc4pg7GpuZcqmF.mp4",
+"title": "TypeScript-style code to one native .exe #shorts",
+"desc": "Your Node server is using ONE core out of sixteen? 😤\n\nCP3 is a free, open-source (Apache-2.0) language built by @krishneshm, a dev from our DMs:\n🧠 Looks like TypeScript: const, classes, async/await, static types\n⚡ Compiles ahead of time (via C++ and Clang) to one native .exe, no runtime to install\n🧵 Change one line, createServer({ threads: os.cpus() }), and the same server runs on every core\n📊 In the dev's own single-core health-server benchmark: ~18.9k req/s vs Go ~13.1k and Node ~10.3k (one machine, a snapshot, not a law)\n\nIt's young (v0.3, Windows-first), so try it on side projects first.\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/Krishnesh-Mishra/cp3\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #opensource #typescript #programming #compiler #webdev #backend #nodejs",
+"date": "19 Dec 2026",
+"time": "20:00"
+},
+{
+"i": 11,
+"slug": "organize-for-me",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/reels/organize-for-me-3LbKY55BS7IolvaN8n6qzwoAfz3XOE.mp4",
+"title": "This app cleans your messy Downloads folder #shorts",
+"desc": "Your Downloads folder... a total mess again? 😩\n\nOrganize for Me is a free, open-source (MIT) Windows app, built by @8koxe:\n📂 Sorts every NEW download into folders by type (pdf, doc, image, video, sound, zip, exe)\n🧾 Prints every move on a little receipt, and one click voids it and puts the file back\n🛡️ Holds disguised programs like invoice.pdf.exe until you decide\n⏳ Waits until a download is finished before moving it\n🚫 Never deletes or overwrites a file, works offline, no account\n💻 Windows 10/11, installer from GitHub releases, no admin rights needed\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/TR4IS/organize-for-me\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #opensource #windows #windows11 #downloads #organize #productivity #freesoftware",
+"date": "20 Dec 2026",
+"time": "06:30"
+},
+{
+"i": 12,
+"slug": "cap",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/060_cap-qrPZJnfdo9cf4bzcP4SD2HmZTxoC4e.mp4",
+"title": "Python-style code that compiles to native Linux apps #shorts",
+"desc": "Love Python, but wish it compiled to a real native binary? 🐍⚙️\n\nCAP is a new programming language with Python-style syntax that compiles straight into a native Linux program:\n→ Direct machine code into ELF executables, no LLVM, no C runtime\n→ The whole compiler is written in pure NASM assembly (~21k lines in src/)\n→ Inline asm: blocks right inside your code\n→ Freestanding mode builds bootable kernel images (runs in QEMU)\n→ Structs, f-strings, loops, ternaries, lists and dicts\n\nFree & open source (Apache-2.0). Alpha (v0.1.2), Linux x86-64 for now.\n\nBuilt by @_hideyukiakaza_ 🙌 (repo: Hideyukiakaza/CAP)\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://www.gitmate.site\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #programming #python #assembly #compiler #opensource #linux #developer",
+"date": "20 Dec 2026",
+"time": "20:00"
+},
+{
+"i": 13,
+"slug": "filee",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/063_filee-mgdbsx4gb8VIzv5grxHYoEWfNqja7K.mp4",
+"title": "Convert 270 file formats right at your cursor #shorts",
+"desc": "Still uploading your private files to some sketchy converter website? 😬\n\nFilee is a free, open-source file converter that lives right at your cursor:\n→ Hold Ctrl, drag any file, and a ring of formats pops up. Drop it, done.\n→ Images, PDFs, Word, Excel, e-books, even 3D models: 270 formats, no Office needed\n→ Works offline. Nothing gets uploaded, the result is saved next to the original\n→ Free on the Microsoft Store (or winget install KnifeLemon.Filee). Windows 10/11 + Linux, macOS preview. MIT licence.\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://www.gitmate.site\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #opensource #windows #fileconverter #productivity #privacy #freesoftware #techtips",
+"date": "21 Dec 2026",
+"time": "06:30"
+},
+{
+"i": 14,
+"slug": "usb-shield-pro",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/062_usb-shield-pro-ljDvkIlYjl0ZHyJUZRw7LMipMTGHTa.mp4",
+"title": "Block unknown USB drives on Windows (free) #shorts",
+"desc": "Someone plugs a random USB stick into your PC... and walks off with your files? 😳\n\nUSB Shield Pro is a free, open-source Windows app (built by @0xudia) that locks your USB ports against unknown drives:\n🔒 Stranger's stick? Blocked and safely ejected\n✅ Your own drives work: trusted list by hardware serial number\n📱 Stops phones from copying files (MTP) + turns off AutoPlay\n🔑 All behind an admin password, Windows 10/11, MIT licence\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://www.gitmate.site\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #opensource #windows #cybersecurity #usb #privacy #devtools #programming",
+"date": "21 Dec 2026",
+"time": "20:00"
+},
+{
+"i": 15,
+"slug": "minimind",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/049_minimind-UswOIgFfiMLqQFsnPuslkLnYfYWhjO.mp4",
+"title": "Train your own tiny ChatGPT for under $0.50 #shorts",
+"desc": "Think building your own ChatGPT costs millions? 🤯\n\nMiniMind is a free, open-source project that trains a tiny ChatGPT-style language model completely from scratch:\n→ ~64M parameters, about 1/2700 the size of GPT-3\n→ Trains in about 2 hours on a single RTX 3090 gaming GPU (≈3 RMB, under $0.50 of GPU rent)\n→ Every line in plain PyTorch, so you see exactly how an LLM learns\n→ Full pipeline: pretraining, fine-tuning (SFT, LoRA), RLHF/RLAIF, tool use, distillation\n→ The finished model actually chats back\n→ Apache-2.0, trending on GitHub\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/jingyaogong/minimind\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #ai #chatgpt #llm #machinelearning #deeplearning #pytorch #python #opensource",
+"date": "22 Dec 2026",
+"time": "06:30"
+},
+{
+"i": 16,
+"slug": "diagram-design",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/056_diagram-design-MA3SsqLpTTnbhZmSsmaHnrXB0OJHpT.mp4",
+"title": "Free AI skill that draws 52 kinds of diagrams #shorts",
+"desc": "Your architecture diagram still looks like grey boxes and arrows going everywhere? 😅\n\nDiagram Design is a free agent skill that draws editorial diagrams your designer won't hate:\n→ Ask your AI agent in plain words (\"architecture diagram of my app: frontend, backend, DB, Redis\")\n→ 52 diagram types: architecture, sequence, quadrant, timeline, swimlane, waterfall and more\n→ One self-contained HTML + SVG file. Double-click and it opens, even offline\n→ Point it at your website and every diagram matches your brand colors and fonts\n→ Works with Claude Code, Cursor, Codex, Copilot, Gemini CLI and other Agent Skills hosts\n\nFree & open source (MIT). One command: npx skills add cathrynlavery/diagram-design\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/cathrynlavery/diagram-design\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #diagram #softwarearchitecture #systemdesign #claudecode #cursor #ai #aitools",
+"date": "22 Dec 2026",
+"time": "20:00"
+},
+{
+"i": 17,
+"slug": "magnitude",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/reels/magnitude-73QXdjFMNWU0yMpXoVzHFfkfSFCQOD.mp4",
+"title": "Run giant AI models on your own laptop #shorts",
+"desc": "Run giant AI models on the laptop you already own 🤯\n\nMagnitude (free, open source, Apache 2.0):\n1. Uses your whole machine: GPU, RAM and even your SSD\n2. Tunes itself to your exact chip, no flags, no setup\n3. One click connects Codex, Claude Code, OpenCode and more\n4. Totally private: no token costs, nothing leaves your machine\nMac, Windows, Linux, even just a CPU.\n\nFollow @git.mate for a new list every Sunday 🤝\n\n🔗 GitHub repo: https://github.com/magnitudedev/magnitude\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #opensource #localai #llm #ai #developer #programming #devtools",
+"date": "23 Dec 2026",
+"time": "06:30"
+},
+{
+"i": 18,
+"slug": "sunday-2026-12-08",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/reels/sunday-2026-12-08-s8TsogTSaXs4A18O8j3U7SCOsFsJow.mp4",
+"title": "5 fastest-growing GitHub repos this week #shorts",
+"desc": "The 5 fastest-growing GitHub repos this week 📈\n\n AutoClip: turn podcasts & streams into ready-to-post clips (free, MIT)\n last30days: your agent researches what Reddit, X & YouTube said this month\n Diagram Design: clean diagrams from your coding agent, in your brand\n Awesome DESIGN.md: drop one file, get UI that looks like Apple, Stripe or Figma\n Orca: run a fleet of Claude Code & Codex bots on your own subscription (+15.9k stars in a week)\n\nNew list every Sunday. Follow @git.mate 🤝\n\n🔗 GitHub repo: https://github.com/stablyai/orca\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #5 #4 #3 #2 #1 #github #opensource #developer",
+"date": "23 Dec 2026",
+"time": "20:00"
+},
+{
+"i": 19,
+"slug": "macshot",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/045_macshot-TxsR9UQhWPNIKiNe5WFHbr8Xd402ii.mp4",
+"title": "Free screenshot + screen recorder for Mac #shorts",
+"desc": "Still paying for a screenshot app on your Mac? 🤔\n\nmacshot is a free, open-source screenshot + recording tool for macOS (\"the screenshot tool Apple forgot to make\"):\n→ One hotkey: select, draw arrows, text, numbered markers, copy\n→ Auto-redacts emails, phone numbers and API keys (pixelate/blur)\n→ Scroll capture: stitches a whole page into one tall image\n→ Screen recording (MP4/GIF) with a built-in editor\n→ OCR + translate, beautify, upload to Drive/S3\n→ Native Swift, lives in your menu bar, no subscription\n→ ~4.3K ⭐ on GitHub, GPL-3.0\n\nGet it: free download from macshot.io or `brew install --cask macshot` (macOS 12.3+)\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/sw33tLie/macshot\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #macos #mac #macbook #screenshot #productivity #freeapps #opensource #github",
+"date": "24 Dec 2026",
+"time": "06:30"
+},
+{
+"i": 20,
+"slug": "autoclip",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/048_autoclip-KCeQsvucCqefpao6XP6x743MqkAk2N.mp4",
+"title": "Turn long videos into Shorts with free AI #shorts",
+"desc": "Still paying every month just to cut long videos into shorts? 🤔\n\nAutoClip is a free, open-source AI clipper that runs on your own computer:\n→ Drop in a podcast, a video link, a local file or a stream replay (OBS, Twitch, YouTube, Kick…)\n→ It finds the best moments by itself\n→ Follows the speaker into 9:16 vertical\n→ Burns in captions and makes the cover + title for you\n→ Exports ready-to-post clips for TikTok, Shorts and Reels\n→ Local-first: no upload queue, no monthly fee (bring your own AI key, or run fully offline with Ollama)\n→ MIT license, 15K+ ⭐ on GitHub\n\nGet it: free desktop download for Mac (Apple Silicon) and Windows from the GitHub Releases page.\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/zhouxiaoka/autoclip\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #contentcreator #podcast #reels #tiktok #youtubeshorts #videoediting #ai #aitools",
+"date": "24 Dec 2026",
+"time": "20:00"
+},
+{
+"i": 21,
+"slug": "ocean",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/reels/ocean-C5m3wI1o03yi0CQ2x6vYzvI5BkVtMN.mp4",
+"title": "One local workspace every AI agent shares #shorts",
+"desc": "Switch from Claude to Codex and your AI forgets everything? 🧠 Not anymore.\n\nOcean is a free, open-source (MIT) workspace that ALL your AI agents share, built by @d1f0_:\n🌊 Claude Code, Codex, Gemini CLI, Qwen, Cursor, OpenCode: same projects, tasks and memory\n🔁 Start a task in Claude, finish it in Codex, nothing explained twice\n📁 Plain files on your own machine: no account, no server, works offline\n🩺 ocean doctor checks every client and tells you the fix\n⚡ npm install --global @amoree-code/ocean, then ocean setup (macOS / Linux)\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/amoree-code/ocean\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #opensource #ai #claudecode #codex #aiagents #developer #programming",
+"date": "25 Dec 2026",
+"time": "06:30"
+},
+{
+"i": 22,
+"slug": "ui-animation-polish",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/047_ui-animation-polish-uh7sFHSlM96xUDjzRj8Vgn6UtP4MW2.mp4",
+"title": "20 animation rules that make UI feel premium #shorts",
+"desc": "Ever wonder why some apps just feel… cheap? 🤔 It's usually the animation.\n\nUI Animation Polish is a free, open-source motion skill for your AI coding agent:\n→ 20 motion rules with real numbers (popovers 150–250ms, list stagger ~30ms, press scale 0.97, start popovers at 0.95)\n→ Your agent (Claude Code, Codex, Gemini CLI…) loads it and writes motion that feels designed, not default\n→ Free zero-dependency linter: node scripts/audit-motion.mjs src/ flags ease-in entrances, slow popovers, scale(0), bouncy springs\n→ Live before/after demo, CSS tokens + Motion presets, MCP server\n→ MIT license\n\nInstall: npx skills add hasanify/ui-animation-polish\n\nBuilt by @hvsvnvli 🙌 (sent to us in DMs)\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/hasanify/ui-animation-polish\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #webdev #uidesign #animation #motiondesign #frontend #react #css #ai",
+"date": "25 Dec 2026",
+"time": "20:00"
+},
+{
+"i": 23,
+"slug": "open-code-review",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/059_open-code-review-dlFwj3mGanZ9g7hjpKfWWjQ0Ocypay.mp4",
+"title": "Alibaba open-sourced its AI code reviewer #shorts",
+"desc": "Alibaba just open-sourced its own AI code reviewer. 👀\n\nEver had your AI review a big pull request... and quietly skip half the files? Open Code Review fixes that:\n→ Ran inside Alibaba for 2 years, 20,000+ internal users\n→ Picks every changed file, bundles related ones, comments on the exact line\n→ In their own benchmark (200 real PRs): higher F1 than Claude Code on the same model, with about 1/9 of the tokens\n→ Bring any model (OpenAI, Anthropic, Gemini, Qwen, DeepSeek...) or run it inside Claude Code, Codex or Cursor\n→ Also scans whole folders, not just diffs\n\nFree & open source (Apache-2.0). One line: npm i -g @alibaba-group/open-code-review\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/alibaba/open-code-review\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #codereview #alibaba #ai #claudecode #codex #cursor #opensource",
+"date": "26 Dec 2026",
+"time": "06:30"
+},
+{
+"i": 24,
+"slug": "taskbarquota",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/055_taskbarquota-ALYCmgYJY92wBrshZPhEUNZxEQs9EC.mp4",
+"title": "See your AI usage limits in the Windows taskbar #shorts",
+"desc": "Deep in a coding session... and boom. Usage limit reached. 😩\n\nTaskbarQuota puts your AI limits right in the Windows taskbar:\n→ Auto-detects the tool you're using (Claude Code, Codex, Cursor, Copilot, Gemini, Grok & more)\n→ Shows session + weekly quota and reset times next to the tray\n→ Cost page: spend and tokens per model for today, 7 and 30 days\n→ Live widget for what your coding agents are doing\n→ Everything stays on your PC. No account, no telemetry\n\nFree & open source (MIT). One click on the Microsoft Store, or grab the installer from GitHub Releases.\n\nBuilt by @ziedkallell 🙌 (repo: zioder/TaskbarQuota)\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/zioder/taskbarquota\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #windows #windows11 #ai #claudecode #codex #cursor #copilot",
+"date": "26 Dec 2026",
+"time": "20:00"
+},
+{
+"i": 25,
+"slug": "chrome-devtools-mcp",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/052_chrome-devtools-mcp-FR8J6byKxtxq3htfMBsPO90EZjX0wu.mp4",
+"title": "Google made AI debug a real Chrome browser #shorts",
+"desc": "Your AI writes the code… but it never actually sees the page. 🙈\n\nChrome DevTools for agents (chrome-devtools-mcp) is Google's Chrome team's free, open-source fix:\n→ Your coding agent opens a real Chrome, navigates, clicks and fills forms\n→ It reads console messages (source-mapped) and network requests\n→ It records performance traces, finds what's slow (like a slow LCP image) and checks its own fix\n→ Screenshots, Lighthouse audits, memory snapshots and more\n→ Works with Claude, Cursor, Copilot, Gemini, Antigravity and any MCP client (MCP server + CLI)\n→ ~2M npm downloads a week, Apache-2.0\n\nAdd it with one line: npx chrome-devtools-mcp@latest as your MCP server (needs Node.js + Chrome).\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/ChromeDevTools/chrome-devtools-mcp\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #webdev #chrome #devtools #javascript #frontend #ai #claudecode #cursor",
+"date": "27 Dec 2026",
+"time": "06:30"
+},
+{
+"i": 26,
+"slug": "openworker",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/reels/openworker-0appWuB6d1taZP3jorfNdEt9HWRLn0.mp4",
+"title": "Andrew Ng's free AI coworker app #shorts",
+"desc": "Andrew Ng just open-sourced an AI coworker 🤯\n\nOpenWorker is a free, open-source (MIT) desktop app for Mac and Windows:\n📝 Point it at a folder of messy notes and get back a finished brief, report or doc\n🔗 Works across Slack, GitHub, email, calendars, Notion and more (25+ connectors, plus MCP)\n✋ Before it sends or changes anything, it stops and asks for your approval, and every action is recorded\n🔑 Bring your own model key (OpenAI, Anthropic, Gemini, OpenRouter...) or run fully local with Ollama\n💻 Runs on your machine (open beta). The Mac build is signed; the Windows build isn't code-signed yet\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/andrewyng/openworker\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #opensource #ai #aiagents #andrewng #productivity #macos #windows",
+"date": "27 Dec 2026",
+"time": "20:00"
+},
+{
+"i": 27,
+"slug": "genesis",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/reels/genesis-ZQNKm4J6IRXlYLP80tlKIgZkl3MfI8.mp4",
+"title": "Free AI research engine for business ideas #shorts",
+"desc": "Got a business idea but no clue if it'll actually work? 💡 Stop opening 37 tabs.\n\nGenesis is a free, open-source (MIT) business research app, built by @oh_amanvicky:\n🔎 Type a company, a website, or just a rough idea → a 13-tab research brief\n📊 Revenue history from SEC filings, real pricing tiers, what users complain about (Reddit/HN)\n💀 Pre-mortems: real failure records of companies like yours\n🔗 Every claim links its source, then a GO / NO-GO verdict\n🔒 No API keys, no account, runs on your own PC (Windows installer)\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/amanvicky/Genesis-Business-Decoding-Engine\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #opensource #startup #businessidea #entrepreneur #marketresearch #founders #sideproject",
+"date": "28 Dec 2026",
+"time": "06:30"
+},
+{
+"i": 28,
+"slug": "kv",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/051_kv-ZlWhdHfh1fgLBF3rEhNAXinQRqX66y.mp4",
+"title": "Let AI use your API keys without seeing them #shorts",
+"desc": "Pasted your API key into an AI chat? It's in the transcript now. 😬\n\nkv is a free, open-source local secrets broker for AI coding agents:\n→ Your keys live in an encrypted vault on your own machine\n→ The agent only gets a handle name like \"github\", never the secret\n→ kv makes the HTTP request / runs the program / queries the DB for it\n→ The secret is replaced by [kv:github] in every reply (even base64 / hex forms)\n→ Ask mode: every request waits for you to Allow or Deny (terminal, menu bar or notification)\n→ Works with Claude Code, Cursor, Codex, Windsurf, VS Code, any MCP client\n→ Touch ID / Windows Hello, macOS · Linux · Windows, MIT or Apache-2.0\n\nInstall: one line (curl … kv-installer.sh | sh), then: claude mcp add kv -- kv mcp\n\nSent to us by @iddhi_7 🙌 (repo: DFanso/key-vault-for-llm)\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/DFanso/key-vault-for-llm\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #ai #claudecode #cursor #security #apikeys #devtools #mcp #opensource",
+"date": "28 Dec 2026",
+"time": "20:00"
+},
+{
+"i": 29,
+"slug": "app-store-compliance",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/061_app-store-compliance-YiH5HTqpjM0e7D6C6CzVh5dCITwMNT.mp4",
+"title": "Stop App Store rejections with one command #shorts",
+"desc": "Apple rejected your app... again? 😩\n\nApp Store Compliance is a free playbook + pre-submission guard that catches App Store and Google Play rejection risks before the reviewer does:\n→ One command scans your iOS or Android project (nothing installed, nothing changed)\n→ Each finding comes with the file, the line and the fix. Critical ones first.\n→ 128 documented rejection patterns, each mapped to the guideline and the fix\n→ Covers two of the top causes first: a broken demo account, and privacy labels that don't match your SDKs\n→ Plugs into Claude Code, Cursor, Codex, Gemini CLI, Copilot and more, so it runs before every submit\n\nFree for individuals and teams under $20M revenue (OpenRoots licence). A clean scan is not an approval, it just catches what code can show.\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://www.gitmate.site\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #appstore #googleplay #iosdev #androiddev #mobiledev #swift #reactnative #flutter",
+"date": "29 Dec 2026",
+"time": "06:30"
+},
+{
+"i": 30,
+"slug": "superclaude",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/046_superclaude-NqmmprdQcHcW6Ku8IfPkzb5bBxCwog.mp4",
+"title": "One-install Claude operator (free) #shorts",
+"desc": "New chat… and Claude forgot everything you told it. Again? 😩\n\nSuper Claude, built by @solid_shashwat, is one free install that makes Claude work like a sharp operator:\n→ Talks before it acts (plan first, waits for your yes)\n→ Checks its work three times before anything goes out\n→ Remembers your decisions across sessions\n→ 19 powers (Video Studio, Writer, YouTube, Research, Sales, Docs and more), loaded only when a task needs them\n→ Sends grunt work to cheap helpers to save usage\n→ Free & open source (MIT), built in public\n\nInstall: paste the repo link into Claude and say \"set me up\", or in Claude Code:\n/plugin marketplace add Shash-Builds/shash.builds\n/plugin install super-mode@shashbuilds\n\nBuilt by @solid_shashwat 🙌\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/Shash-Builds/shash.builds\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #claude #claudeai #claudecode #ai #aitools #productivity #opensource #github",
+"date": "29 Dec 2026",
+"time": "20:00"
+},
+{
+"i": 31,
+"slug": "petwarden",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/reels/petwarden-pYFMMuhRCh5XxI5wiXQrlHLsAtMRil.mp4",
+"title": "Free offline pet care app 🐶 #shorts",
+"desc": "When was your pet's last vaccine? 🐾 No idea? Same.\n\nPetWarden is a free, open-source (MIT) pet care app for Android, built by @vojkicc98:\n✅ Daily care checklist with one-tap check-ins (walks, meals, meds)\n📈 Weight chart, vaccines with due dates, vet visits, medication courses\n⏰ Exact local reminders that still fire after a reboot\n🔒 No account, no tracking, and the release build doesn't even ask for internet permission\n💾 One JSON file backs up everything (photos + documents) and restores it\n🐶🐱🐰 Dogs, cats, rabbits, birds… several pets, one app\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/MrS1mbaa/petwarden\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #opensource #android #petcare #dogsofinstagram #catsofinstagram #reactnative #expo",
+"date": "30 Dec 2026",
+"time": "06:30"
+},
+{
+"i": 32,
+"slug": "zaxion",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/053_zaxion-rgilrw0YuIssbpnv18KYqVlGPSJcAo.mp4",
+"title": "AI that blocks risky code merges #shorts",
+"desc": "Someone merged a PR with a GitHub token hardcoded inside. Nobody caught it. 😬\n\nZaxion is an AI reviewer that guards every pull request:\n→ Reads your code like a senior engineer (AST + LLM), not just regex\n→ Catches leaked secrets, SQL injection and missing tests\n→ Writes the patch for you (git apply)\n→ Write your rules in plain English, checked on every PR\n\nFree tier · install the GitHub App, nothing to run locally.\n\nBuilt by @kandizz1947 🙌 (repo: zaxionhq/Zaxion)\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/zaxionhq/Zaxion\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #github #codereview #devsecops #ai #pullrequest #security #opensource #developer",
+"date": "30 Dec 2026",
+"time": "20:00"
+},
+{
+"i": 33,
+"slug": "nod",
+"url": "https://rvkajzm19mhrucoq.public.blob.vercel-storage.com/yt/054_nod-la8pqFoCL9iJV98oVJ3agGTfCdSJmI.mp4",
+"title": "n8n's free AI agent with its own computer #shorts",
+"desc": "Forgot to cancel a free trial… again? 😩\n\nThe team behind n8n just open-sourced Nod, a personal AI agent with its own computer:\n→ Cancels trials, chases invoices and preps your calls, on real websites\n→ Drafts your replies and only sends them after you say yes\n→ Tell it something once (who handles invoices) and it remembers\n→ Runs on your own machine with the AI model you choose (OpenAI, Anthropic, Gemini, local + more)\n→ Your files, memory and saved logins stay on your machine\n\nFree and open source (Apache-2.0). One-click download for Mac, Windows preview. You bring your own model or ChatGPT plan. Research preview.\n\nFollow @git.mate for 1 useful repo every day.\n\n🔗 GitHub repo: https://github.com/n8n-io/nod\n🌐 More free apps: https://www.gitmate.site\n📸 Instagram: https://www.instagram.com/git.mate\n\nSubscribe for 1 free GitHub app every day 🚀\n\n#shorts #ai #aiagent #n8n #productivity #automation #opensource #github #chatgpt",
+"date": "31 Dec 2026",
+"time": "06:30"
+}
+]

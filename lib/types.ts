@@ -29,6 +29,15 @@ export type Item = {
   images?: string[];          // 2-10 public JPEG urls, in slide order
   post_min?: number;          // carousel: minute of post_on day (audience timezone) to post at
   links?: { title: string; url: string }[]; // carousel / list reel: repos sent as GitHub DM cards to keyword commenters
+  // YouTube Shorts copy (lib/youtube.ts)
+  yt_title?: string;
+  yt_desc?: string;
+  yt_id?: string;
+  yt_publish_at?: string;
+  yt_error?: string;
+  yt_tries?: number;
+  yt_skip?: boolean;
+  yt_force?: boolean;         // upload even if posted before yt_config.since
 };
 
 export const isCarousel = (it: Pick<Item, "kind">) => it.kind === "carousel";
