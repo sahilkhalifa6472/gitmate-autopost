@@ -11,7 +11,7 @@ Public showcase site for @git.mate. Lives in `site/` of this repo, deployed as i
 | name | what |
 |---|---|
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | same Upstash store as the dashboard (connect it in Storage). Site keys use the `gmsite:` prefix, dashboard uses `gm:` |
-| `SITE_ADMIN_PASSWORD` | password for `/admin` |
+| `SITE_ADMIN_PASSWORD` | password for `/sahil-admin` |
 | `CRON_SECRET` | any long random string (daily GitHub refresh) |
 | `GITHUB_TOKEN` | optional, fine-grained token with public read only (5000 req/h instead of 60) |
 | `SITE_URL` | optional, defaults to https://gitmate.site |
@@ -19,7 +19,7 @@ Public showcase site for @git.mate. Lives in `site/` of this repo, deployed as i
 Without Upstash env vars it falls back to `.data/site.json` (local dev only).
 
 ## First run
-1. Open `/admin`, log in.
+1. Open `/sahil-admin`, log in.
 2. Listings → **Import starter repos** (14 reel repos + 8 collections).
 3. Settings → paste the payment link, keep mode `teaser` until launch day, then switch to `live`.
 

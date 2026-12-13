@@ -1,2 +1,12 @@
 /** @type {import('next').NextConfig} */
-export default { poweredByHeader: false };
+const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }];
+export default {
+  poweredByHeader: false,
+  async headers() {
+    return [
+      { source: "/sahil-admin", headers: noindex },
+      { source: "/sahil-admin/:path*", headers: noindex },
+      { source: "/api/:path*", headers: noindex },
+    ];
+  },
+};

@@ -22,13 +22,13 @@ export default function Admin() {
   const unpaid = d.orders.filter((o) => o.status === "unpaid").length, paid = d.orders.filter((o) => o.status === "paid").length;
   const openEdit = (r: Repo, isNew = false) => { setEdit(r); setOldSlug(isNew ? "" : r.slug); setTab("Add repo"); window.scrollTo({ top: 0 }); };
   const go = (t: string) => { setMore(false); if (t === "Add repo" && tab !== "Add repo") setEdit(null); setTab(t); window.scrollTo({ top: 0, behavior: "smooth" }); };
-  const logout = () => post("/api/logout", {}).then(() => (location.href = "/admin/login"));
+  const logout = () => post("/api/logout", {}).then(() => (location.href = "/sahil-admin/login"));
   const MORE: [string, string][] = [["Waitlist", "inbox"], ["Collections", "list"], ["Settings", "gear"]];
   const BAR: [string, string, string][] = [["Listings", "grid", "Home"], ["Templates", "tpl", "Pages"], ["Add repo", "plus", "Add"], ["Orders", "cash", "Orders"], ["More", "more", "More"]];
   const onMore = MORE.some(([t]) => t === tab);
   return (
     <div className="adm wrap">
-      <header className="nav anav"><a className="logo" href="/admin"><span className="bead">&gt;_</span><span className="adt"><b>{tab === "Listings" ? "admin" : tab}</b><small>{d.settings.mode === "live" ? "site is live" : "teaser mode"}</small></span></a><div className="nr" style={{ marginLeft: "auto", gap: 8 }}><a className="btn sm g ib" href="/explore" target="_blank" aria-label="View site"><Icon n="ext" s={16} /><span>View site</span></a><button className="btn sm g ib hide-m" onClick={logout}><Icon n="out" s={16} /><span>Log out</span></button></div></header>
+      <header className="nav anav"><a className="logo" href="/sahil-admin"><span className="bead">&gt;_</span><span className="adt"><b>{tab === "Listings" ? "admin" : tab}</b><small>{d.settings.mode === "live" ? "site is live" : "teaser mode"}</small></span></a><div className="nr" style={{ marginLeft: "auto", gap: 8 }}><a className="btn sm g ib" href="/explore" target="_blank" aria-label="View site"><Icon n="ext" s={16} /><span>View site</span></a><button className="btn sm g ib hide-m" onClick={logout}><Icon n="out" s={16} /><span>Log out</span></button></div></header>
       <main className="sec amain">
         {tab === "Listings" && <div className="kgrid kstrip">
           <div className="kp"><small><Icon n="grid" s={14} /> Live</small><b>{d.repos.filter((r) => r.status === "live").length}</b><em>{d.repos.filter((r) => r.status === "draft").length} drafts</em></div>

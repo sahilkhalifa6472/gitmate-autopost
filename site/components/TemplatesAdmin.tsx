@@ -15,7 +15,7 @@ function WThumb({ i, theme, slug, big }: { i: Item; theme: Theme; slug: string; 
   const ref = useRef<HTMLIFrameElement>(null); const [h, setH] = useState(0);
   const fit = () => { try { const d = ref.current?.contentDocument; const el = d?.querySelector(".x-tpl") as HTMLElement | null; const H = el ? el.getBoundingClientRect().height : d?.documentElement.scrollHeight || 0; if (H > 20) setH(Math.ceil(H * 0.3) + 2); } catch {} };
   useEffect(() => { setH(0); }, [i.w, i.v, theme, slug]);
-  return <div className={`wth th-${theme}${big ? " wth-l" : ""}`} style={h ? { height: h } : undefined}><iframe ref={ref} title={label(i)} loading="lazy" tabIndex={-1} scrolling="no" onLoad={() => { fit(); setTimeout(fit, 700); setTimeout(fit, 2000); }} src={`/admin/preview?slug=${slug}&w=${i.w}&v=${i.v}&theme=${theme}`} /></div>;
+  return <div className={`wth th-${theme}${big ? " wth-l" : ""}`} style={h ? { height: h } : undefined}><iframe ref={ref} title={label(i)} loading="lazy" tabIndex={-1} scrolling="no" onLoad={() => { fit(); setTimeout(fit, 700); setTimeout(fit, 2000); }} src={`/sahil-admin/preview?slug=${slug}&w=${i.w}&v=${i.v}&theme=${theme}`} /></div>;
 }
 
 export default function TemplatesAdmin({ settings, custom, repos, reload, flash }: { settings: Settings; custom: Template[]; repos: Repo[]; reload: () => void; flash: (m: string) => void }) {
@@ -45,7 +45,7 @@ export default function TemplatesAdmin({ settings, custom, repos, reload, flash 
             <div className="tpl-info"><b>{t.name}</b><small>{t.note || THEMES[t.theme]}{t.builtin ? " · built-in" : " · custom"}</small>
               <div className="tpl-tags">{pc === t.id && <span className="pill k">PC</span>}{ph === t.id && <span className="pill k">Phone</span>}</div></div>
             <div className="tpl-acts">
-              <a className="btn sm g" href={`/admin/preview?id=${t.id}&slug=${slug}`} target="_blank" rel="noreferrer">Preview</a>
+              <a className="btn sm g" href={`/sahil-admin/preview?id=${t.id}&slug=${slug}`} target="_blank" rel="noreferrer">Preview</a>
               <button className="btn sm g" onClick={() => setPc(t.id)}>Use on PC</button><button className="btn sm g" onClick={() => setPh(t.id)}>Use on phone</button>
               <button className="btn sm g" onClick={() => dup(t)}>Duplicate & edit</button>
               {!t.builtin && <><button className="btn sm g" onClick={() => setEdit(JSON.parse(JSON.stringify(t)))}>Edit</button><button className="btn sm g" onClick={() => confirm(`Delete “${t.name}”?`) && post("/api/admin/templates", { action: "delete", id: t.id }).then(() => { flash("Deleted"); reload(); })}>Delete</button></>}
@@ -60,7 +60,7 @@ export default function TemplatesAdmin({ settings, custom, repos, reload, flash 
 function Builder({ init, slug, setSlug, repos, onClose, onSaved, flash }: { init: Template; slug: string; setSlug: (s: string) => void; repos: Repo[]; onClose: () => void; onSaved: (t: Template) => void; flash: (m: string) => void }) {
   const [t, setT] = useState<Template>(init); const [dev, setDev] = useState<"pc" | "phone">("pc"); const [src, setSrc] = useState("");
   const [busy, setBusy] = useState(false); const [pk, setPk] = useState<{ ri: number; ci: number } | null>(null); const [pw, setPw] = useState("hero");
-  useEffect(() => { const h = setTimeout(() => setSrc(`/admin/preview?slug=${slug}&t=${b64(t)}`), 350); return () => clearTimeout(h); }, [t, slug]);
+  useEffect(() => { const h = setTimeout(() => setSrc(`/sahil-admin/preview?slug=${slug}&t=${b64(t)}`), 350); return () => clearTimeout(h); }, [t, slug]);
   const up = (f: (rows: Row[]) => void) => setT((x) => { const rows = JSON.parse(JSON.stringify(x.rows)) as Row[]; f(rows); return { ...x, rows }; });
   const mv = <T,>(a: T[], i: number, d: number) => { const j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; };
   const layoutOf = (r: Row) => Object.entries(LAYOUTS).find(([, s]) => s.join() === r.cols.map((c) => c.span).join())?.[0] || "custom";
