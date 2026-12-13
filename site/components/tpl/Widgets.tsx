@@ -224,5 +224,5 @@ const MAP: Record<string, (v: string, c: Ctx) => React.ReactNode> = { hero, gall
 export function Widget({ i, ctx }: { i: Item; ctx: Ctx }) {
   const f = MAP[i.w]; if (!f) return null;
   const out = f(i.v, ctx);
-  return out ? <div className={`x-w x-${i.w} x-${i.w}-${i.v}`}>{out}</div> : null;
+  return out ? <div className={`x-w xw-${i.w} xw-${i.w}-${i.v}`}>{out}</div> : null;
 }
