@@ -42,7 +42,7 @@ export type Settings = {
 };
 export type Collection = { id: string; title: string; blurb: string; slugs: string[] };
 export const DEFAULT_SETTINGS: Settings = {
-  mode: "teaser", launchAt: "2026-12-27T14:30:00.000Z", offerEndsAt: "2027-01-03T18:29:00.000Z",
+  mode: "live", launchAt: "2026-12-27T14:30:00.000Z", offerEndsAt: "2027-01-03T18:29:00.000Z",
   price: 9, regular: 19, bogo: true, payLink: "", instagram: "git.mate",
 };
 export const CATEGORIES = ["Files", "Sharing", "TV & media", "Downloads", "Productivity", "Remote access", "Screenshots", "Sync", "Cleanup", "Audio", "AI tools", "Dev tools", "Security", "Design", "Other"];
