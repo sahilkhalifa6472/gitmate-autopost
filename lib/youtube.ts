@@ -123,14 +123,17 @@ export function nextSlot(c: YtConfig, taken: number[], now = Date.now()) {
 }
 
 // ---- upload one reel (resumable upload, private until publishAt) ----
-export async function uploadReel(it: Item, publishAt: number) {
+export const uploadReel = (it: Item, publishAt: number) => uploadVideo(it.video_url, ytTitle(it), ytDescription(it), publishAt);
+
+// Upload any public mp4 with a given title/description (used by the cron and by POST /api/youtube { upload }).
+export async function uploadVideo(url: string, title: string, description: string, publishAt: number) {
   const c = await getYt();
   const token = await accessToken(c);
-  const vid = await fetch(it.video_url);
+  const vid = await fetch(url);
   if (!vid.ok) throw new Error(`video ${vid.status} (Blob copy deleted?)`);
   const bytes = new Uint8Array(await vid.arrayBuffer());
   const meta = {
-    snippet: { title: ytTitle(it), description: ytDescription(it), categoryId: "28", tags: ["github", "open source", "free apps", "shorts"] },
+    snippet: { title: title.replace(/[<>]/g, "").slice(0, 100), description: fixLinks(description).replace(/[<>]/g, "").slice(0, 4900), categoryId: "28", tags: ["github", "open source", "free apps", "shorts"] },
     status: { privacyStatus: "private", publishAt: new Date(publishAt).toISOString(), selfDeclaredMadeForKids: false, embeddable: true },
   };
   const init = await fetch("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", {
