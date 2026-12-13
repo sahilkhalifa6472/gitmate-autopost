@@ -5,7 +5,7 @@ export default function Login() {
   async function go(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setErr("");
     const r = await fetch("/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: pw }) });
-    if (r.ok) location.href = "/admin"; else { setErr((await r.json().catch(() => ({}))).error || "Failed"); setBusy(false); }
+    if (r.ok) location.href = "/sahil-admin"; else { setErr((await r.json().catch(() => ({}))).error || "Failed"); setBusy(false); }
   }
   return (
     <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 18 }}>

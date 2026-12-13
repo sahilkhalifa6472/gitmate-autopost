@@ -1,5 +1,5 @@
 // Listing-page templates: a template is rows -> columns -> widgets.
-// Built-in presets live here; custom ones (made in /admin → Templates) are stored in Redis.
+// Built-in presets live here; custom ones (made in /sahil-admin → Templates) are stored in Redis.
 export type Theme = "light" | "dark" | "paper" | "term";
 export type Item = { w: string; v: string };                 // widget + variant
 export type Col = { span: number; items: Item[] };           // span out of 12 (phones always stack)

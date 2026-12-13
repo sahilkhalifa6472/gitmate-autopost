@@ -1,4 +1,4 @@
-// Owner login for /admin: cookie holds sha256(password + salt). Works in middleware (Web Crypto).
+// Owner login for /sahil-admin: cookie holds sha256(password + salt). Works in middleware (Web Crypto).
 export const COOKIE = "gms_admin";
 export async function sessionValue() {
   const pw = process.env.SITE_ADMIN_PASSWORD || "";
