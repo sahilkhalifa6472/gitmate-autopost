@@ -9,6 +9,7 @@ export async function POST(req: NextRequest) {
   for (const k of ["price", "regular"] as const) if (b[k] != null && +b[k] >= 0) s[k] = +b[k];
   if (typeof b.bogo === "boolean") s.bogo = b.bogo;
   if (typeof b.payLink === "string") s.payLink = /^https:\/\//.test(b.payLink) || b.payLink === "" ? b.payLink.slice(0, 300) : s.payLink;
+  if (typeof b.paypalEmail === "string") s.paypalEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.paypalEmail.trim()) || b.paypalEmail === "" ? b.paypalEmail.trim().slice(0, 120) : s.paypalEmail;
   if (typeof b.instagram === "string" && b.instagram) s.instagram = b.instagram.replace(/[^\w.]/g, "").slice(0, 30);
   for (const k of ["tplDesktop", "tplPhone"] as const) if (typeof b[k] === "string" && b[k]) s[k] = b[k].replace(/[^a-z0-9-]/g, "").slice(0, 40);
   await saveSettings(s); revalidateAll();

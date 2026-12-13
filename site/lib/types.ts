@@ -42,6 +42,7 @@ export type Settings = {
   offerEndsAt: string;     // ISO time the launch price ends
   price: number; regular: number; bogo: boolean;
   payLink: string;         // PayPal.me / Gumroad / Razorpay link the buyer is sent to
+  paypalEmail?: string;    // PayPal email: pay button is built with amount + order code (empty = dashboard's PayPal)
   instagram: string;
   tplDesktop?: string;     // listing page template on PC
   tplPhone?: string;       // listing page template on phones
