@@ -18,11 +18,12 @@ export const viewport = { width: "device-width", initialScale: 1, themeColor: [{
 export default function RootLayout({ children }: { children: ReactNode }) {
   after(dripReels); // adds listings for posted reels in the background, at most once an hour
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet" />
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("gm-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}` }} />
       </head>
       <body>{children}<Motion /></body>
     </html>
