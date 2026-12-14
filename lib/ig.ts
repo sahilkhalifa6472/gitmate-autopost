@@ -4,6 +4,10 @@ const IG_ROOT = process.env.IG_API_ROOT || "https://graph.instagram.com";
 const FB = "https://graph.facebook.com/v23.0";
 // "EAA..." tokens come from Facebook/Unified login and only work on graph.facebook.com
 const B = (token: string) => (token.startsWith("EAA") ? FB : IG);
+// Posting token: the newest of the two. A fresh EAA (Unified login) token pasted in Settings also
+// fixes posting when the old IGAA token dies (password change, security check).
+export const postTokenFor = (c: { reply_token?: string; reply_token_at?: number; ig_token?: string; token_refreshed_at?: number }) =>
+  c.reply_token && (c.reply_token_at || 0) > (c.token_refreshed_at || 0) ? c.reply_token : c.ig_token || "";
 export const replyTokenFor = (c: { reply_token?: string; ig_token?: string }) => c.reply_token || c.ig_token || "";
 export async function fbAccount(igUserId: string, token: string) {
   return http(`${FB}/${igUserId}?fields=id,username,followers_count&access_token=${encodeURIComponent(token)}`);
@@ -28,12 +32,13 @@ export async function me(token: string) {
 }
 
 export async function refreshToken(token: string): Promise<string> {
+  if (token.startsWith("EAA")) return token; // Facebook/Unified-login tokens are refreshed by Meta, not here
   const b = await http(`${IG_ROOT}/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(token)}`);
   return b.access_token;
 }
 
 export async function createReel(userId: string, token: string, p: { video_url: string; caption: string; thumb_offset: number }) {
-  return http(`${IG}/${userId}/media`, {
+  return http(`${B(token)}/${userId}/media`, {
     method: "POST",
     body: form({ media_type: "REELS", video_url: p.video_url, caption: p.caption, share_to_feed: "true", thumb_offset: p.thumb_offset, access_token: token }),
   }) as Promise<{ id: string }>;
@@ -43,33 +48,33 @@ export async function createReel(userId: string, token: string, p: { video_url: 
 export async function createCarousel(userId: string, token: string, p: { images: string[]; caption: string }) {
   const children: string[] = [];
   for (const image_url of p.images.slice(0, 10)) {
-    const c = await http(`${IG}/${userId}/media`, { method: "POST", body: form({ image_url, is_carousel_item: "true", access_token: token }) });
+    const c = await http(`${B(token)}/${userId}/media`, { method: "POST", body: form({ image_url, is_carousel_item: "true", access_token: token }) });
     children.push(c.id);
   }
-  return http(`${IG}/${userId}/media`, {
+  return http(`${B(token)}/${userId}/media`, {
     method: "POST",
     body: form({ media_type: "CAROUSEL", children: children.join(","), caption: p.caption, access_token: token }),
   }) as Promise<{ id: string }>;
 }
 
 export async function containerStatus(id: string, token: string) {
-  return http(`${IG}/${id}?fields=status_code,status&access_token=${encodeURIComponent(token)}`) as Promise<{ status_code: string; status?: string }>;
+  return http(`${B(token)}/${id}?fields=status_code,status&access_token=${encodeURIComponent(token)}`) as Promise<{ status_code: string; status?: string }>;
 }
 
 export async function publish(userId: string, token: string, creationId: string) {
-  return http(`${IG}/${userId}/media_publish`, { method: "POST", body: form({ creation_id: creationId, access_token: token }) }) as Promise<{ id: string }>;
+  return http(`${B(token)}/${userId}/media_publish`, { method: "POST", body: form({ creation_id: creationId, access_token: token }) }) as Promise<{ id: string }>;
 }
 
 export async function permalink(mediaId: string, token: string): Promise<string> {
-  try { return (await http(`${IG}/${mediaId}?fields=permalink&access_token=${encodeURIComponent(token)}`)).permalink || ""; } catch { return ""; }
+  try { return (await http(`${B(token)}/${mediaId}?fields=permalink&access_token=${encodeURIComponent(token)}`)).permalink || ""; } catch { return ""; }
 }
 
 export async function insights(mediaId: string, token: string) {
   const t = encodeURIComponent(token);
   const full = "views,reach,likes,comments,shares,saved,total_interactions,ig_reels_avg_watch_time,ig_reels_video_view_total_time";
   let body: any;
-  try { body = await http(`${IG}/${mediaId}/insights?metric=${full}&access_token=${t}`); }
-  catch { body = await http(`${IG}/${mediaId}/insights?metric=views,reach,likes,comments,shares,saved,total_interactions&access_token=${t}`); }
+  try { body = await http(`${B(token)}/${mediaId}/insights?metric=${full}&access_token=${t}`); }
+  catch { body = await http(`${B(token)}/${mediaId}/insights?metric=views,reach,likes,comments,shares,saved,total_interactions&access_token=${t}`); }
   const out: Record<string, number> = {};
   for (const m of body.data || []) out[m.name] = m.values?.[0]?.value ?? 0;
   return out;

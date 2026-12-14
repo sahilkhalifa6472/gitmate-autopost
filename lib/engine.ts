@@ -86,7 +86,7 @@ async function collectInsights(cfg: Config, q: Item[]) {
     const due = STATS_AT_HOURS.filter((h) => ageH >= h && !(it.stats_at || []).includes(h));
     if (!due.length) continue;
     try {
-      const s = await ig.insights(it.media_id, cfg.ig_token!);
+      const s = await ig.insights(it.media_id, ig.postTokenFor(cfg));
       if (!it.snapshot && ageH >= SNAPSHOT_HOURS) it.snapshot = s;
       it.latest = s;
       it.stats_at = [...(it.stats_at || []), ...due];
@@ -120,11 +120,11 @@ function fail(it: Item, msg: string) {
 async function advancePending(cfg: Config, it: Item, plans: Record<string, PlanSlot[]>) {
   const p = it.pending!;
   try {
-    const s = await ig.containerStatus(p.container_id, cfg.ig_token!);
+    const s = await ig.containerStatus(p.container_id, ig.postTokenFor(cfg));
     if (s.status_code === "FINISHED") {
-      const pub = await ig.publish(cfg.ig_user_id!, cfg.ig_token!, p.container_id);
+      const pub = await ig.publish(cfg.ig_user_id!, ig.postTokenFor(cfg), p.container_id);
       it.media_id = pub.id;
-      it.permalink = await ig.permalink(pub.id, cfg.ig_token!);
+      it.permalink = await ig.permalink(pub.id, ig.postTokenFor(cfg));
       it.posted_at = new Date().toISOString();
       it.window = p.window;
       it.status = "posted";
@@ -158,8 +158,8 @@ async function advancePending(cfg: Config, it: Item, plans: Record<string, PlanS
 async function startPost(cfg: Config, it: Item, window: number) {
   try {
     const c = isCarousel(it)
-      ? await ig.createCarousel(cfg.ig_user_id!, cfg.ig_token!, { images: it.images || [], caption: it.caption })
-      : await ig.createReel(cfg.ig_user_id!, cfg.ig_token!, { video_url: it.video_url, caption: it.caption, thumb_offset: it.cover_offset_ms });
+      ? await ig.createCarousel(cfg.ig_user_id!, ig.postTokenFor(cfg), { images: it.images || [], caption: it.caption })
+      : await ig.createReel(cfg.ig_user_id!, ig.postTokenFor(cfg), { video_url: it.video_url, caption: it.caption, thumb_offset: it.cover_offset_ms });
     it.status = "posting";
     it.pending = { container_id: c.id, started_at: new Date().toISOString(), window };
     await log("info", `#${it.id} ${isCarousel(it) ? "carousel " : ""}sent to Instagram, waiting for processing`, it.id);
