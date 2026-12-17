@@ -15,6 +15,8 @@ export type YtConfig = {
   slots: string[];            // "HH:MM" in IST, e.g. ["20:00","06:30"]
   start_after?: string;       // YYYY-MM-DD (IST): no slot before this day (Studio-scheduled backlog runs until then)
   since?: string;             // ISO: only reels posted to Instagram after this get uploaded automatically
+  scope?: string;             // scopes granted at the last Connect (comments need youtube.force-ssl)
+  comments?: boolean;         // comment bot (lib/ytcomments.ts); default on once the scope is there
 };
 export const YT_DEFAULT: YtConfig = { enabled: false, slots: ["20:00", "06:30"] };
 export const getYt = async (): Promise<YtConfig> => ({ ...YT_DEFAULT, ...(await get<Partial<YtConfig>>("yt_config", {})) });
@@ -36,7 +38,8 @@ export async function saveClientJson(raw: unknown) {
 }
 export const ytReady = async () => { const c = await getClient(); return !!(c.id && c.secret); };
 export const redirectUri = (origin: string) => `${origin}/api/youtube/callback`;
-const SCOPES = ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"];
+// force-ssl = comment + reply (link comment on every Short, replies with the repo link)
+const SCOPES = ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly", "https://www.googleapis.com/auth/youtube.force-ssl"];
 
 export async function authUrl(origin: string, state: string) {
   const p = new URLSearchParams({
@@ -54,12 +57,12 @@ async function tokenCall(body: Record<string, string>) {
   });
   const j = await r.json();
   if (!r.ok) throw new Error(`token ${r.status}: ${j.error_description || j.error}`);
-  return j as { access_token: string; refresh_token?: string };
+  return j as { access_token: string; refresh_token?: string; scope?: string };
 }
 export const exchangeCode = (code: string, origin: string) =>
   tokenCall({ code, grant_type: "authorization_code", redirect_uri: redirectUri(origin) });
 
-async function accessToken(c: YtConfig) {
+export async function accessToken(c: YtConfig) {
   if (!c.refresh_token) throw new Error("YouTube not connected");
   return (await tokenCall({ refresh_token: c.refresh_token, grant_type: "refresh_token" })).access_token;
 }

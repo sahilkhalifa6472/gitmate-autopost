@@ -289,7 +289,8 @@ export async function runAutoReply(opts: { force?: boolean } = {}) {
     const counts = await get<Record<string, number>>("ar_ccount", {});
     if (ar.enabled) {
       const all = await ig.listMedia(cfg.ig_user_id, tok, 25);
-      if (ar.pin_comment) sent += await postLinkComments(ctx, all);
+      // link comment: newest 25 every run; once an hour also the older posts (backfill so every posted reel has one)
+      if (ar.pin_comment) sent += await postLinkComments(ctx, (await lock("ar_pin_all", 3600)) ? await ig.listMedia(cfg.ig_user_id, tok, 100).catch(() => all) : all);
       const media = all.filter((m) => Date.parse(m.timestamp) >= sinceMs - 7 * 864e5 && (m.comments_count ?? 1) > 0);
       outer: for (const m of media) {
         if (!timeLeft() || sent >= budget) break;

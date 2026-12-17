@@ -18,6 +18,7 @@ export async function GET(req: Request) {
     const t = await exchangeCode(code, u.origin);
     const c = await getYt();
     if (t.refresh_token) c.refresh_token = t.refresh_token;
+    if (t.scope) c.scope = t.scope;
     const ch = await myChannel(t.access_token);
     if (ch) { c.channel_id = ch.id; c.channel_title = ch.title; }
     if (!c.since) c.since = new Date().toISOString();

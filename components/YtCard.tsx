@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 type Props = { ready: boolean; connected: boolean; channel?: string; enabled: boolean; slots: string; startAfter: string; note?: string;
+  commentsOk?: boolean; commentsOn?: boolean; commentLog?: { at: string; kind: string; author?: string; text?: string; status: string; note?: string }[];
   items: { id: number; title: string; yt_id?: string; publish_at?: string; error?: string }[] };
 
 export default function YtCard(p: Props) {
@@ -16,7 +17,7 @@ export default function YtCard(p: Props) {
     const r = await fetch("/api/youtube", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
     setBusy(false);
-    setMsg(r.ok ? ok + (j.run ? ` ${JSON.stringify(j.run)}` : "") : `Error: ${j.error}`);
+    setMsg(r.ok ? ok + (j.run ? ` ${JSON.stringify(j.run)}` : "") + (j.comments ? ` ${JSON.stringify(j.comments)}` : "") : `Error: ${j.error}`);
     router.refresh();
   }
   return (
@@ -39,6 +40,22 @@ export default function YtCard(p: Props) {
         {p.connected && <button className="btn" disabled={busy} onClick={() => post({ run: true }, "Ran once:")}>Upload next now</button>}
         {p.connected && <button className="btn sm" disabled={busy} onClick={() => post({ disconnect: true }, "Disconnected.")}>Disconnect</button>}
       </div>
+      {p.connected && (
+        <div style={{ marginTop: 14 }}>
+          <h3 style={{ margin: "0 0 6px" }}>Comments bot</h3>
+          <div className="msg">Posts one repo-link comment on every public Short (pin it in YouTube Studio: the API can't pin) and replies to every new comment with the link.</div>
+          <div className="row">
+            {p.commentsOk
+              ? <span className={`pill ${p.commentsOn ? "" : "err"}`}><span className={`dot ${p.commentsOn ? "on" : ""}`} />{p.commentsOn ? "comments ON" : "comments OFF"}</span>
+              : <a className="btn pri" href="/api/youtube/connect">Reconnect YouTube (allow comments)</a>}
+            {p.commentsOk && <button className="btn" disabled={busy} onClick={() => post({ comments: !p.commentsOn }, p.commentsOn ? "Comments off." : "Comments on.")}>{p.commentsOn ? "Turn off" : "Turn on"}</button>}
+            {p.commentsOk && p.commentsOn && <button className="btn" disabled={busy} onClick={() => post({ run_comments: true }, "Comments run done.")}>Run now</button>}
+          </div>
+          {(p.commentLog || []).slice(0, 8).map((e, i) => (
+            <div key={i} className="msg">{e.kind === "pin" ? "📌" : "↩"} {e.author ? e.author + ": " : ""}{(e.text || "").slice(0, 60)} · <span style={{ color: e.status === "sent" ? undefined : "#e66" }}>{e.status}{e.note ? ` (${e.note.slice(0, 80)})` : ""}</span></div>
+          ))}
+        </div>
+      )}
       {msg && <div className="msg">{msg}</div>}
       {p.items.length > 0 && (
         <div style={{ marginTop: 12 }}>
