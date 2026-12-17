@@ -1,5 +1,6 @@
 import { getConfig, getQueue } from "@/lib/data";
 import { allowed, deny } from "@/lib/guard";
+import { mediaUrl, postTokenFor } from "@/lib/ig";
 
 export const dynamic = "force-dynamic";
 
@@ -9,18 +10,15 @@ export async function GET(req: Request) {
   if (!(await allowed(req))) return deny();
   const ids = (new URL(req.url).searchParams.get("ids") || "").split(",").map(Number).filter(Boolean).slice(0, 50);
   const cfg = await getConfig();
-  const token = cfg.ig_token || "";
+  // Same token posting uses (the newest of reply_token / ig_token), so a dead IGAA token is skipped.
+  const token = postTokenFor(cfg);
   if (!token) return Response.json({ error: "no Instagram token" }, { status: 400 });
   const q = await getQueue();
   const out: Record<number, string | null> = {};
   for (const id of ids) {
     const it = q.find((i) => i.id === id);
     if (!it?.media_id) { out[id] = null; continue; }
-    try {
-      const r = await fetch(`https://graph.instagram.com/v23.0/${it.media_id}?fields=media_url&access_token=${encodeURIComponent(token)}`, { cache: "no-store" });
-      const b = await r.json();
-      out[id] = b.media_url || null;
-    } catch { out[id] = null; }
+    out[id] = (await mediaUrl(it.media_id, token)) || null;
   }
   return Response.json({ media: out });
 }

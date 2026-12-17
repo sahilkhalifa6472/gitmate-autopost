@@ -65,6 +65,11 @@ export async function publish(userId: string, token: string, creationId: string)
   return http(`${B(token)}/${userId}/media_publish`, { method: "POST", body: form({ creation_id: creationId, access_token: token }) }) as Promise<{ id: string }>;
 }
 
+// Video file URL of a posted reel (works with IGAA or EAA tokens).
+export async function mediaUrl(mediaId: string, token: string): Promise<string> {
+  try { return (await http(`${B(token)}/${mediaId}?fields=media_url&access_token=${encodeURIComponent(token)}`)).media_url || ""; } catch { return ""; }
+}
+
 export async function permalink(mediaId: string, token: string): Promise<string> {
   try { return (await http(`${B(token)}/${mediaId}?fields=permalink&access_token=${encodeURIComponent(token)}`)).permalink || ""; } catch { return ""; }
 }
