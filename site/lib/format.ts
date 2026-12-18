@@ -25,3 +25,5 @@ export const owner = (repo: string) => repo.split("/")[0];
 export type W = 32 | 64 | 96 | 128 | 256 | 384 | 640 | 828 | 1080;
 export const px = (u: string | undefined, w: W, q = 70) =>
   !u || u.startsWith("/") || u.startsWith("data:") || /\.(svg|mp4|webm|mov)(\?|#|$)/i.test(u) ? u || "" : `/_next/image?url=${encodeURIComponent(u)}&w=${w}&q=${q}`;
+// GIFs can't be resized by the optimizer (some README GIFs are 9 MB): never use one as a cover/thumbnail
+export const isGif = (u?: string) => !!u && /\.gif(\?|#|$)/i.test(u);
