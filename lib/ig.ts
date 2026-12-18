@@ -90,16 +90,18 @@ async function insightsWith(mediaId: string, token: string) {
 export const insightTokens = (c: { reply_token?: string; reply_token_at?: number; ig_token?: string; token_refreshed_at?: number }) =>
   [...new Set([postTokenFor(c), c.ig_token || "", c.reply_token || ""].filter(Boolean))];
 
-export const isPermissionError = (e: any) => /\(#10\)|"code":10\b|\(#200\)|"code":200\b|permission/i.test(String(e?.message || e));
+// refused for good (no permission, or a dead token) as opposed to a passing glitch
+export const isPermissionError = (e: any) => /\(#10\)|"code":(10|190|200)\b|\(#200\)|permission|validating access token/i.test(String(e?.message || e));
 
 // Insights with the first token that works. When every token is refused, the last error is thrown.
 export async function insights(mediaId: string, tokens: string | string[]) {
   const list = Array.isArray(tokens) ? tokens : [tokens];
-  let last: any;
+  const errs: string[] = [];
   for (const t of list) {
-    try { return await insightsWith(mediaId, t); } catch (e) { last = e; }
+    try { return await insightsWith(mediaId, t); } catch (e: any) { errs.push(`${t.slice(0, 4)}: ${e.message}`); }
   }
-  throw last || new Error("no token");
+  // every token refused: say so for each (posting token first)
+  throw new Error(errs.join(" | ") || "no token");
 }
 
 // Likes + comments from the media object itself (no insights permission needed). Views need insights.
