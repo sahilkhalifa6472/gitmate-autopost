@@ -38,7 +38,11 @@ export type Item = {
   yt_error?: string;
   yt_tries?: number;
   yt_skip?: boolean;
-  yt_force?: boolean;         // upload even if posted before yt_config.since
+  yt_force?: boolean;
+  yt_thumb?: boolean;          // custom thumbnail (IG cover) set on the Short
+  yt_thumb_tries?: number;
+  yt_thumb_at?: string;
+  yt_thumb_error?: string;         // upload even if posted before yt_config.since
 };
 
 export const isCarousel = (it: Pick<Item, "kind">) => it.kind === "carousel";

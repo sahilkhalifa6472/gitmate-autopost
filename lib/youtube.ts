@@ -4,7 +4,8 @@
 // Redis "yt_config" holds the refresh token + settings. Every posted Instagram reel gets one YouTube upload,
 // scheduled (private + publishAt) into the next free IST slot. Unaudited Google projects: uploads stay private.
 import { get, set } from "./store";
-import { getQueue, saveQueue, log } from "./data";
+import { getQueue, saveQueue, log, getConfig } from "./data";
+import { mediaThumb, postTokenFor } from "./ig";
 import type { Item } from "./types";
 
 export type YtConfig = {
@@ -168,7 +169,7 @@ export async function ytTick() {
     const id = await uploadReel(it, at);
     const q2 = await getQueue();
     const x = q2.find((i) => i.id === it.id);
-    if (x) { x.yt_id = id; x.yt_publish_at = new Date(at).toISOString(); delete x.yt_error; await saveQueue(q2); }
+    if (x) { x.yt_id = id; x.yt_publish_at = new Date(at).toISOString(); x.yt_thumb_at = new Date().toISOString(); delete x.yt_error; await saveQueue(q2); }
     await log("ok", `YouTube: #${it.id} uploaded (${id}), goes public ${new Date(at + IST_MS).toISOString().slice(0, 16).replace("T", " ")} IST`, it.id);
     return { uploaded: it.id, yt_id: id };
   } catch (e: any) {
@@ -178,4 +179,77 @@ export async function ytTick() {
     await log("error", `YouTube: #${it.id} failed: ${String(e?.message || e).slice(0, 200)}`, it.id);
     return { error: String(e?.message || e) };
   }
+}
+
+// ---- custom thumbnails ----
+// YouTube picks a Short's thumbnail itself, and our reels open on a dark fade-in, so many Shorts showed a
+// black/blank tile. We set the Instagram cover instead (IG renders it at cover_offset_ms = hook text + visual).
+// thumbnails.set only sticks once YouTube finished processing the video, so the cron retries a few times.
+export async function setThumbnail(ytId: string, img: Uint8Array, type = "image/jpeg", token?: string) {
+  token = token || (await accessToken(await getYt()));
+  if (img.length < 1000) throw new Error("thumbnail image empty");
+  if (img.length > 2_000_000) throw new Error("thumbnail over 2 MB");
+  const r = await fetch(`https://www.googleapis.com/upload/youtube/v3/thumbnails/set?videoId=${encodeURIComponent(ytId)}&uploadType=media`, {
+    method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": type }, body: img,
+  });
+  if (!r.ok) throw new Error(`thumbnail ${r.status}: ${(await r.text()).slice(0, 300)}`);
+  return true;
+}
+export async function fetchImage(url: string) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`image ${r.status}`);
+  return { bytes: new Uint8Array(await r.arrayBuffer()), type: (r.headers.get("content-type") || "image/jpeg").split(";")[0] };
+}
+// The Instagram cover of a posted reel (thumbnail_url of its media).
+export async function igCover(it: Item) {
+  if (!it.media_id) throw new Error("no Instagram media id");
+  const cfg = await getConfig();
+  const url = await mediaThumb(it.media_id, postTokenFor(cfg));
+  if (!url) throw new Error("no Instagram thumbnail");
+  return fetchImage(url);
+}
+
+// Cron: set the IG cover as thumbnail on Shorts the dashboard uploaded (one try per item per run, max 3 per run).
+export async function ytThumbTick(max = 3) {
+  const c = await getYt();
+  if (!c.refresh_token || !(await ytReady())) return { skipped: "off" };
+  const q = await getQueue();
+  const due = q.filter((i) => i.yt_id && !i.yt_thumb && (i.yt_thumb_tries || 0) < 6 && i.media_id
+    && (!i.yt_thumb_at || Date.now() - Date.parse(i.yt_thumb_at) > 20 * 60000)).slice(0, max);
+  if (!due.length) return { idle: true };
+  const token = await accessToken(c);
+  const out: Record<number, string> = {};
+  for (const it of due) {
+    let ok = false, err = "";
+    try { const im = await igCover(it); await setThumbnail(it.yt_id!, im.bytes, im.type, token); ok = true; }
+    catch (e: any) { err = String(e?.message || e).slice(0, 300); }
+    const q2 = await getQueue();
+    const x = q2.find((i) => i.id === it.id);
+    if (x) {
+      x.yt_thumb_at = new Date().toISOString();
+      if (ok) { x.yt_thumb = true; delete x.yt_thumb_error; } else { x.yt_thumb_tries = (x.yt_thumb_tries || 0) + 1; x.yt_thumb_error = err; }
+      await saveQueue(q2);
+    }
+    out[it.id] = ok ? "ok" : err;
+    if (!ok && x && (x.yt_thumb_tries || 0) >= 6) await log("error", `YouTube: thumbnail for #${it.id} failed: ${err.slice(0, 200)}`, it.id);
+  }
+  return out;
+}
+
+// All uploads of the connected channel (private/scheduled included), newest first: id, title, thumbnail.
+export async function myUploads(max = 300) {
+  const token = await accessToken(await getYt());
+  const h = { headers: { authorization: `Bearer ${token}` } };
+  const ch = await (await fetch("https://www.googleapis.com/youtube/v3/channels?part=contentDetails&mine=true", h)).json();
+  const pl = ch.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+  if (!pl) throw new Error("no uploads playlist");
+  const out: { id: string; title: string; thumb?: string; published?: string }[] = [];
+  let page = "";
+  while (out.length < max) {
+    const j = await (await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${pl}${page ? `&pageToken=${page}` : ""}`, h)).json();
+    for (const v of j.items || []) out.push({ id: v.snippet?.resourceId?.videoId, title: v.snippet?.title, thumb: v.snippet?.thumbnails?.high?.url, published: v.snippet?.publishedAt });
+    if (!j.nextPageToken) break;
+    page = j.nextPageToken;
+  }
+  return out;
 }
