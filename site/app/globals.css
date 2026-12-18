@@ -119,9 +119,12 @@ h3{font-size:18px;margin:0 0 10px;font-weight:800;letter-spacing:-.015em}
 .cv .hk{position:absolute;left:12px;right:12px;bottom:10px;color:#fff;font-weight:900;font-size:17px;line-height:1.08;letter-spacing:-.02em}
 .cv .tl{position:absolute;top:9px;left:9px;display:flex;gap:5px;flex-wrap:wrap;right:52px;z-index:1}
 .cv .svb{position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.92);color:#000;display:grid;place-items:center;box-shadow:0 4px 10px rgba(0,0,0,.25)}
-.cv .dots{position:absolute;top:18px;left:50%;transform:translateX(-50%);display:flex;gap:4px}
+.cv .dots{position:absolute;z-index:1;top:18px;left:50%;transform:translateX(-50%);display:flex;gap:4px}
 .cv .dots i{width:6px;height:6px;border-radius:9px;background:rgba(255,255,255,.5)}
-.cv .dots i:first-child{width:16px;background:#fff}
+.cv .dots i{transition:width .4s,background .4s}.cv .dots i.on{width:16px;background:#fff}
+.cv .sl{position:relative;overflow:hidden;width:100%}
+.cv .slt{display:flex;height:100%;will-change:transform}
+.cv .slt>img,.cv .slt>video{flex:0 0 100%;width:100%;height:100%;object-fit:cover;object-position:top;display:block}
 .card.ft .cv{box-shadow:0 0 0 2px var(--t),0 0 0 5px var(--p),0 0 0 6.5px var(--t),0 14px 26px -18px rgba(0,0,0,.55)}
 .ci{display:grid;grid-template-columns:auto 1fr;gap:4px 9px;padding:10px 3px 0;align-items:center}
 .ci b{font-size:15.5px;letter-spacing:-.01em;line-height:1.15;display:block}
