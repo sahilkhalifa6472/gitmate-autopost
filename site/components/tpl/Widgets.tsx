@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Copy, Gallery, Install } from "@/components/client";
 import { Av, Card, Icon, PI } from "@/components/ui";
-import { ago, EASE, k, n0, owner } from "@/lib/format";
+import { ago, EASE, k, n0, owner, px } from "@/lib/format";
 import { STEPS } from "@/lib/steps";
 import type { Repo, Settings } from "@/lib/types";
 import type { Item } from "@/lib/tpl";
@@ -183,7 +183,7 @@ function reel(v: string, { r, s }: Ctx) {
   switch (v) {
     case "phone": return <a className="x-reel" href={r.reelUrl} target="_blank" rel="noreferrer"><div className="x-rbg" style={{ backgroundImage: `url(${r.cover})` }} /><div className="x-rui"><div className="x-rtop mono"><span>@{s.instagram} · Reel</span>{r.reelViews && <span>{r.reelViews} ▶</span>}</div><span className="x-pl"><Icon n="play" s={26} /></span><div>{r.problem && <span className="pill x-rp">{quote(r.problem).slice(0, 48)}</span>}<h2>{r.hook || r.name}</h2><div className="x-rcm"><b>Comment GITMATE</b> for the link</div></div></div></a>;
     case "card": return <a className="x-rc" href={r.reelUrl} target="_blank" rel="noreferrer"><span className="x-rth" style={{ backgroundImage: `url(${r.cover})` }}><i><Icon n="play" s={14} /></i></span><div><span className="x-eye mono">As seen on @{s.instagram}</span><b>{r.reelViews ? r.reelViews + " views" : "Watch the reel"}</b><small>Comment GITMATE on the reel for the link</small></div></a>;
-    default: return <div className="panel"><div className="sh" style={{ marginBottom: 12 }}><h3 style={{ margin: 0 }}>Watch the reel</h3><span className="pill"><Icon n="ig" s={12} /> @{s.instagram}</span></div><a className="reel" href={r.reelUrl} target="_blank" rel="noreferrer" style={{ display: "block" }}><img src={r.cover} alt="" /><div className="ov"><span className="mono" style={{ fontSize: 11, fontWeight: 700 }}>@{s.instagram}</span><b>{r.hook}</b></div><span className="pl"><Icon n="play" s={26} /></span></a><p className="mut" style={{ fontSize: 13.5, margin: "12px 0 0", textAlign: "center" }}>Comment <b style={{ color: "var(--t)" }}>GITMATE</b> on the reel to get the link in your DM</p></div>;
+    default: return <div className="panel"><div className="sh" style={{ marginBottom: 12 }}><h3 style={{ margin: 0 }}>Watch the reel</h3><span className="pill"><Icon n="ig" s={12} /> @{s.instagram}</span></div><a className="reel" href={r.reelUrl} target="_blank" rel="noreferrer" style={{ display: "block" }}><img src={px(r.cover, 640)} alt="" loading="lazy" /><div className="ov"><span className="mono" style={{ fontSize: 11, fontWeight: 700 }}>@{s.instagram}</span><b>{r.hook}</b></div><span className="pl"><Icon n="play" s={26} /></span></a><p className="mut" style={{ fontSize: 13.5, margin: "12px 0 0", textAlign: "center" }}>Comment <b style={{ color: "var(--t)" }}>GITMATE</b> on the reel to get the link in your DM</p></div>;
   }
 }
 

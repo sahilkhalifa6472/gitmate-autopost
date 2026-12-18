@@ -33,7 +33,7 @@ h3{font-size:18px;margin:0 0 10px;font-weight:800;letter-spacing:-.015em}
 .pill{display:inline-flex;align-items:center;gap:5px;font:700 11px "JetBrains Mono";padding:5px 9px;border-radius:99px;background:var(--l);white-space:nowrap}
 .pill.k{background:var(--t);color:var(--p)}
 .pill.w{background:rgba(255,255,255,.92);color:#000}
-.pill.b{background:rgba(0,0,0,.72);color:#fff;backdrop-filter:blur(6px)}
+.pill.b{background:rgba(0,0,0,.8);color:#fff}
 .av{flex:none;width:28px;height:28px;border-radius:9px;overflow:hidden;background:var(--l);display:grid;place-items:center;font-weight:800;font-size:12px}
 .av img{width:100%;height:100%;object-fit:cover}
 .bead{flex:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0,#e6e6e6 30%,#9a9a9a 70%,#5a5a5a);display:grid;place-items:center;font:700 11px "JetBrains Mono";color:#111;box-shadow:inset 0 -3px 6px rgba(0,0,0,.35),0 3px 8px rgba(0,0,0,.3)}
@@ -126,8 +126,8 @@ h3{font-size:18px;margin:0 0 10px;font-weight:800;letter-spacing:-.015em}
 .cv .slt{display:flex;height:100%;will-change:transform}
 .cv .slt>.fit{flex:0 0 100%;position:relative;overflow:hidden;background:#111}
 .cv .slt .fit img{position:absolute;inset:0;width:100%;height:100%}
-.cv .fit-b{object-fit:cover;filter:blur(18px) saturate(1.5) brightness(.8);transform:scale(1.25)}
-.cv .fit .fit-f{object-fit:contain;object-position:50% 38%;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+.cv .fit-b{object-fit:cover;opacity:.7;transform:scale(1.15)}
+.cv .fit .fit-f{object-fit:contain;object-position:50% 38%}
 .cv .slt>img,.cv .slt>video{flex:0 0 100%;width:100%;height:100%;object-fit:cover;object-position:top;display:block}
 .card.ft .cv{box-shadow:0 0 0 2px var(--t),0 0 0 5px var(--p),0 0 0 6.5px var(--t),0 14px 26px -18px rgba(0,0,0,.55)}
 .ci{display:grid;grid-template-columns:auto 1fr;gap:4px 9px;padding:10px 3px 0;align-items:center}
@@ -474,9 +474,9 @@ details p{color:var(--m);margin:8px 0 0}
 @media (prefers-reduced-motion:no-preference){
 .mo h1 .mw{display:inline-block;animation:mw .9s cubic-bezier(.2,.7,.2,1) both}
 @keyframes mw{from{opacity:0;filter:blur(12px);transform:translateY(.25em) scale(.96)}to{opacity:1;filter:none;transform:none}}
-.mo .rv{opacity:0;transform:translateY(22px) scale(.985);filter:blur(6px);transition:opacity .8s cubic-bezier(.2,.7,.2,1) var(--d,0s),transform .8s cubic-bezier(.2,.7,.2,1) var(--d,0s),filter .8s var(--d,0s)}
-.mo .rv.in{opacity:1;transform:none;filter:none}
-.mo .card.rv{transform:perspective(900px) rotateX(14deg) translateY(30px)}
+.mo .rv{opacity:0;transform:translateY(18px);transition:opacity .5s cubic-bezier(.2,.7,.2,1) var(--d,0s),transform .5s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
+.mo .rv.in{opacity:1;transform:none}
+.mo .card.rv{transform:translateY(24px)}
 .mo .card.rv.in{transform:none}
 .tilt{transform:perspective(800px) rotateX(var(--rx,0)) rotateY(var(--ry,0));transition:transform .25s ease-out}
 .cd div.tilt{transform:perspective(500px) rotateX(calc(10deg + var(--rx,0))) rotateY(var(--ry,0))}
@@ -684,8 +684,8 @@ details p{color:var(--m);margin:8px 0 0}
 .eph img{width:100%;height:100px;object-fit:cover;object-position:top;display:block}
 .eph .fit{position:relative;display:block;height:100px;overflow:hidden;background:#111}
 .eph .fit img{position:absolute;inset:0;height:100%}
-.eph .fit-b{object-fit:cover;filter:blur(14px) saturate(1.5) brightness(.85);transform:scale(1.25)}
-.eph .fit .fit-f{object-fit:contain;object-position:center;filter:drop-shadow(0 6px 12px rgba(0,0,0,.35))}
+.eph .fit-b{object-fit:cover;opacity:.75;transform:scale(1.15)}
+.eph .fit .fit-f{object-fit:contain;object-position:center}
 .eph i{position:absolute;left:7px;top:7px;font:700 10px "JetBrains Mono",monospace;font-style:normal;background:rgba(255,255,255,.93);color:#0b0b0c;border-radius:7px;padding:3px 7px}
 .em{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:8px 3px 1px}
 .em b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -734,3 +734,7 @@ details p{color:var(--m);margin:8px 0 0}
 .tick:before{left:0;background:linear-gradient(90deg,var(--t) 25%,transparent);border-bottom-left-radius:18px}
 .tick:after{right:0;background:linear-gradient(270deg,var(--t) 25%,transparent);border-bottom-right-radius:18px}
 @media(max-width:899px){.tick{margin:0 6px;border-radius:0 0 14px 14px}.tick:before,.tick:after{width:36px}}
+
+/* speed: skip layout/paint of feed cards far off screen; marquee on its own layer */
+.feed .card{content-visibility:auto;contain-intrinsic-size:auto 360px}
+.etrack{will-change:transform}

@@ -2,7 +2,7 @@ import Link from "next/link";
 import Slides from "./Slides";
 import type { Repo } from "@/lib/types";
 import { I } from "./icons";
-import { ago, k, owner } from "@/lib/format";
+import { ago, k, owner, px } from "@/lib/format";
 
 import { ThemeToggle } from "./Theme";
 export function Icon({ n, s = 20, w = 2 }: { n: string; s?: number; w?: number }) {
@@ -12,7 +12,7 @@ export const PI: Record<string, string> = { Windows: "win", Mac: "mac", Android:
 
 export function Av({ r, round }: { r: Repo; round?: boolean }) {
   const src = r.icon || r.gh?.avatar;
-  return <span className="av" style={round ? { borderRadius: "50%" } : undefined}>{src ? <img src={src} alt="" /> : r.name[0]}</span>;
+  return <span className="av" style={round ? { borderRadius: "50%" } : undefined}>{src ? <img src={px(src, 96)} alt="" loading="lazy" /> : r.name[0]}</span>;
 }
 
 export function Ticker({ repos }: { repos: Repo[] }) {
@@ -65,8 +65,8 @@ export function Footer({ ig }: { ig: string }) {
 // whole picture visible: blurred copy fills the box, sharp copy fits inside (auto covers just fill)
 export function Fit({ src, eager }: { src: string; eager?: boolean }) {
   const ld = eager ? "eager" : "lazy";
-  if (src.startsWith("/cv/")) return <img className="fit-f" src={src} alt="" loading={ld} />;
-  return <span className="fit"><img className="fit-b" src={src} alt="" aria-hidden loading={ld} /><img className="fit-f" src={src} alt="" loading={ld} /></span>;
+  if (src.startsWith("/cv/")) return <img className="fit-f" src={src} alt="" loading={ld} decoding="async" />;
+  return <span className="fit"><img className="fit-b" src={px(src, 32, 40)} alt="" aria-hidden loading={ld} /><img className="fit-f" src={px(src, 384)} alt="" loading={ld} decoding="async" /></span>;
 }
 // cover first, then every other screenshot / GIF / video (max 6)
 const media = (r: Repo) => [...new Set([r.cover, ...r.images].filter(Boolean))].slice(0, 6);

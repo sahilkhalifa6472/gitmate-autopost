@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { RepoView } from "@/components/tpl/RepoView";
 import { pick } from "@/lib/tpl";
 import { allTemplates, base, findRepo } from "@/lib/site";
+// built on first visit, then cached (ISR) instead of rendering on every request
+export const generateStaticParams = async () => [];
 export const revalidate = 300;
 
 type P = { params: Promise<{ slug: string }> };

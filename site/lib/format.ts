@@ -19,3 +19,9 @@ export function ago(t?: string) {
 export const EASE = ["", "Needs coding skills", "Terminal needed", "Some setup", "Easy install", "1-click install"];
 export const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 export const owner = (repo: string) => repo.split("/")[0];
+
+// resized WebP through Vercel's image optimizer (cached): screenshots are often 1-3 MB PNGs.
+// Local paths, SVGs and videos go as they are. w must be one of Next's image sizes.
+export type W = 32 | 64 | 96 | 128 | 256 | 384 | 640 | 828 | 1080;
+export const px = (u: string | undefined, w: W, q = 70) =>
+  !u || u.startsWith("/") || u.startsWith("data:") || /\.(svg|mp4|webm|mov)(\?|#|$)/i.test(u) ? u || "" : `/_next/image?url=${encodeURIComponent(u)}&w=${w}&q=${q}`;
