@@ -4,8 +4,8 @@ import Act from "@/components/Act";
 import AutoRefresh from "@/components/AutoRefresh";
 import Thumb from "@/components/Thumb";
 import { getConfig, getQueue, getPlans } from "@/lib/data";
-import { getLogs, storeKind } from "@/lib/store";
-import { windowScores } from "@/lib/engine";
+import { getLogs, storeKind, get } from "@/lib/store";
+import { windowScores, InsightsState } from "@/lib/engine";
 import { tzParts, tzToUtc, t12, d12 } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ const IST = "Asia/Kolkata";
 const n = (v?: number) => (v == null ? "–" : v >= 10000 ? `${(v / 1000).toFixed(1)}k` : String(v));
 
 export default async function Dashboard() {
-  const [cfg, q, plans, logs] = await Promise.all([getConfig(), getQueue(), getPlans(), getLogs(6)]);
+  const [cfg, q, plans, logs, ins] = await Promise.all([getConfig(), getQueue(), getPlans(), getLogs(6), get<InsightsState | null>("insights_state", null)]);
   const { day, min } = tzParts(cfg.timezone);
   const today = plans[day] || [];
   const next = today.find((t) => !t.id && !t.skipped && t.min + 120 >= min);
@@ -42,6 +42,7 @@ export default async function Dashboard() {
           <span className="pill">{cfg.posts_per_day}/day · {cfg.timezone}</span>
           <span className="pill">Now {t12(cfg.timezone, Date.now())} NY · {t12(IST, Date.now())} IST</span>
         </div>
+        {ins?.status === "no_permission" && <div className="warnbox">Views/reach can't be read: the Instagram token has no insights permission. Likes and comments still update. Fix: in the Meta app, add the <b>instagram_business_manage_insights</b> (or instagram_manage_insights) permission, generate a new token and paste it in <Link href="/settings">Settings</Link>. Insights load within 5 minutes after that.</div>}
         {storeKind === "file" && <div className="warnbox">No Upstash Redis connected. Data is only kept locally. Add Upstash Redis in Vercel → Storage.</div>}
 
         <div className="grid g2" style={{ marginTop: 14 }}>

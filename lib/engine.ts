@@ -7,7 +7,7 @@ import { notifyLive } from "./orders";
 import { del } from "@vercel/blob";
 import * as ig from "./ig";
 import { getConfig, saveConfig, getQueue, saveQueue, getPlans, savePlans, log } from "./data";
-import { lock, unlock } from "./store";
+import { lock, unlock, get, set } from "./store";
 import { tzParts, hhmm } from "./time";
 import { Config, Item, PlanSlot, isCarousel } from "./types";
 
@@ -78,21 +78,49 @@ async function refreshIfNeeded(cfg: Config) {
   } catch (e: any) { await log("warn", `Token refresh failed, will retry: ${e.message}`); }
 }
 
+// Insights status shown on the dashboard: "ok", or "no_permission" when every token is refused (#10)
+export type InsightsState = { status: "ok" | "no_permission"; at: string; error?: string; retry_at?: number };
+const INSIGHTS_RETRY_MS = 3 * 3600e3; // a refused token is tried again every 3h, not every 5 min
+
 async function collectInsights(cfg: Config, q: Item[]) {
   let changed = false;
+  const st = await get<InsightsState | null>("insights_state", null);
+  // a newly saved token (Settings) is tried at once
+  const newToken = Math.max(cfg.reply_token_at || 0, cfg.token_refreshed_at || 0) > Date.parse(st?.at || "0");
+  const blocked = st?.status === "no_permission" && Date.now() < (st.retry_at || 0) && !newToken;
+  const tokens = ig.insightTokens(cfg);
+  let refused = 0, worked = 0, firstErr = "";
   for (const it of q) {
     if (!it.media_id || !it.posted_at) continue;
     const ageH = (Date.now() - Date.parse(it.posted_at)) / 3600e3;
     const due = STATS_AT_HOURS.filter((h) => ageH >= h && !(it.stats_at || []).includes(h));
     if (!due.length) continue;
+    if (blocked) {
+      // no views without the permission: keep likes/comments fresh (once per due step) and retry views later
+      const key = due.join(",");
+      if (it.counts_at === key) continue;
+      try { it.latest = { ...(it.latest || {}), ...(await ig.mediaCounts(it.media_id, ig.postTokenFor(cfg))) }; it.counts_at = key; changed = true; } catch {}
+      continue;
+    }
     try {
-      const s = await ig.insights(it.media_id, ig.postTokenFor(cfg));
+      const s = await ig.insights(it.media_id, tokens);
       if (!it.snapshot && ageH >= SNAPSHOT_HOURS) it.snapshot = s;
       it.latest = s;
       it.stats_at = [...(it.stats_at || []), ...due];
-      changed = true;
+      it.counts_at = undefined;
+      changed = true; worked++;
       await log("info", `Insights #${it.id} @${Math.round(ageH)}h: ${s.views ?? 0} views, ${s.reach ?? 0} reach, ${s.shares ?? 0} shares`, it.id);
-    } catch (e: any) { await log("warn", `Insights #${it.id} failed: ${e.message}`, it.id); }
+    } catch (e: any) {
+      if (ig.isPermissionError(e)) { refused++; firstErr ||= e.message; if (refused >= 2 && !worked) break; continue; }
+      await log("warn", `Insights #${it.id} failed: ${e.message}`, it.id);
+    }
+  }
+  if (!blocked && refused && !worked) {
+    await set("insights_state", { status: "no_permission", at: new Date().toISOString(), error: firstErr.slice(0, 300), retry_at: Date.now() + INSIGHTS_RETRY_MS } as InsightsState);
+    await log("warn", `Insights blocked: the Instagram token has no insights permission (views can't be read). Likes/comments still update. Will retry in 3h. ${firstErr.slice(0, 200)}`);
+  } else if (worked && st?.status !== "ok") {
+    await set("insights_state", { status: "ok", at: new Date().toISOString() } as InsightsState);
+    if (st) await log("ok", "Insights working again");
   }
   return changed;
 }

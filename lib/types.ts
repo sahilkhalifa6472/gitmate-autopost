@@ -23,6 +23,7 @@ export type Item = {
   snapshot?: Stats;           // numbers at 12h, used to learn the best time
   latest?: Stats;
   stats_at?: number[];
+  counts_at?: string; // due steps whose likes/comments were read while insights were blocked
   blob_deleted?: boolean;
   // weekly carousel post (photos, 4:5). video_url then holds the first image (for previews).
   kind?: "reel" | "carousel";
