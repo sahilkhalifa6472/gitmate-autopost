@@ -2,6 +2,7 @@
 import { STEPS } from "@/lib/steps";
 import { useEffect, useState } from "react";
 import { Icon } from "./ui";
+import { px } from "@/lib/format";
 
 export function Countdown({ to }: { to: string }) {
   const [now, setNow] = useState<number | null>(null);
@@ -36,8 +37,8 @@ export function Gallery({ images, name }: { images: string[]; name: string }) {
   if (!images.length) return null;
   return (
     <div className="gal">
-      <div className="gmain"><img src={images[i]} alt={`${name} screenshot ${i + 1}`} /><span className="pill b cnt">{i + 1} / {images.length}</span></div>
-      {images.length > 1 && <div className="thumbs">{images.map((x, n) => <button key={x} aria-pressed={n === i} aria-label={`Screenshot ${n + 1}`} onClick={() => setI(n)}><img src={x} alt="" loading="lazy" /></button>)}</div>}
+      <div className="gmain"><img src={px(images[i], 1080, 80)} alt={`${name} screenshot ${i + 1}`} /><span className="pill b cnt">{i + 1} / {images.length}</span></div>
+      {images.length > 1 && <div className="thumbs">{images.map((x, n) => <button key={x} aria-pressed={n === i} aria-label={`Screenshot ${n + 1}`} onClick={() => setI(n)}><img src={px(x, 128)} alt="" loading="lazy" /></button>)}</div>}
     </div>
   );
 }

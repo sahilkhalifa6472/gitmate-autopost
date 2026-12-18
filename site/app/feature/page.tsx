@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Av, Footer, Icon, Nav, Tabs, Ticker } from "@/components/ui";
 import { base, topReels } from "@/lib/site";
+import { px } from "@/lib/format";
 export const revalidate = 300;
 export const metadata = { title: "Get your repo featured", description: "Send your GitHub link. We make a 3D motion reel on @git.mate and a permanent page with live GitHub stats." };
 
@@ -23,8 +24,8 @@ export default async function Feature() {
           <div className="acts"><Link className="btn" href="/submit">Submit my repo · {s.regular > s.price && <s style={{ opacity: .5 }}>${s.regular}</s>} ${s.price}</Link><Link className="btn o" href={a ? `/r/${a.slug}` : "/"}>See an example</Link></div>
         </div>
         {a && b && <div className="stage3d" aria-hidden="true">
-          <div className="lp"><div className="bb"><i /><i /><i /></div><img src={a.images[0] || a.cover} alt="" /><div className="in"><Av r={a} /> {a.name} <span className="pill k" style={{ marginLeft: "auto" }}>★ Featured</span></div></div>
-          <div className="ph"><div><img src={b.cover} alt="" /><b>{b.hook}</b></div></div>
+          <div className="lp"><div className="bb"><i /><i /><i /></div><img src={px(a.images[0] || a.cover, 828)} alt="" /><div className="in"><Av r={a} /> {a.name} <span className="pill k" style={{ marginLeft: "auto" }}>★ Featured</span></div></div>
+          <div className="ph"><div><img src={px(b.cover, 640)} alt="" /><b>{b.hook}</b></div></div>
           <div className="tag"><Icon n="check" s={15} w={3} /> Live on reel + site</div>
         </div>}
       </section>

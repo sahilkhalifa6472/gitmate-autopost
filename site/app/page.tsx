@@ -3,7 +3,7 @@ import Explore from "@/components/Explore";
 import { Countdown, Waitlist } from "@/components/client";
 import { Footer, Icon, Ticker } from "@/components/ui";
 import { base, collections, DM_BUILDERS, topReels, waitlistCount } from "@/lib/site";
-import { k } from "@/lib/format";
+import { k, px } from "@/lib/format";
 export const revalidate = 60;
 
 export default async function Home() {
@@ -24,7 +24,7 @@ export default async function Home() {
         <p className="mut" style={{ fontSize: 14, margin: "12px 0 0" }}><b style={{ color: "var(--t)" }}>{Math.max(DM_BUILDERS, wl)} builders</b> already in line · launch price <s>${settings.regular}</s> <b style={{ color: "var(--t)" }}>${settings.price}</b>{settings.bogo ? " + 1 free" : ""}</p>
       </section>
       <div className="blurgrid" aria-hidden="true">
-        <div className="g">{repos.slice(0, 8).map((r) => <div key={r.slug}><img src={r.cover} alt="" /></div>)}</div>
+        <div className="g">{repos.slice(0, 8).map((r) => <div key={r.slug}><img src={px(r.cover, 384)} alt="" /></div>)}</div>
         <div className="fade" />
         <div className="lk"><Icon n="lock" s={18} /><b>Unlocks on launch day</b></div>
       </div>

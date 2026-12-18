@@ -10,7 +10,9 @@ import { DEFAULT_SETTINGS } from "./types";
 
 const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-export const redis = url && token ? new Redis({ url, token }) : null;
+// cache "default" (not Upstash's "no-store"): no-store made every page render on each visit; pages now
+// rebuild on their revalidate timer / admin revalidate, while Redis reads themselves stay uncached.
+export const redis = url && token ? new Redis({ url, token, cache: "default" }) : null;
 const P = "gmsite:";
 export const storeKind = redis ? "redis" : "file";
 export const dbMissing = !redis && !!process.env.VERCEL;

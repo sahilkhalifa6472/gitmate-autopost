@@ -65,7 +65,7 @@ export default function Motion() {
       document.querySelectorAll<HTMLElement>(REVEAL).forEach((el) => {
         if (seen.has(el)) return; seen.add(el);
         const n = groups.get(el.parentElement) || 0; groups.set(el.parentElement, n + 1);
-        el.classList.add("rv"); el.style.setProperty("--d", `${Math.min(n, 8) * 0.06}s`); io.observe(el);
+        el.classList.add("rv"); el.style.setProperty("--d", el.classList.contains("card") ? "0s" : `${Math.min(n, 8) * 0.06}s`); io.observe(el);
       });
     };
     scan();
