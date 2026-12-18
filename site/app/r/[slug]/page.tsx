@@ -8,7 +8,7 @@ type P = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: P) {
   const r = await findRepo((await params).slug);
   if (!r) return {};
-  return { title: `${r.name}: ${r.hook}`, description: r.about, alternates: { canonical: `/r/${r.slug}` }, openGraph: { images: r.cover ? [r.cover] : [] } };
+  return { title: `${r.name}: ${r.hook}`, description: r.about, alternates: { canonical: `/r/${r.slug}` }, ...(r.cover ? { openGraph: { images: [r.cover] } } : {}) };
 }
 
 export default async function RepoPage({ params }: P) {
