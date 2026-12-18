@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Repo, Settings } from "@/lib/types";
 import { Av, Card, Footer, Icon, Nav, Tabs, Ticker } from "./ui";
-import { k, px } from "@/lib/format";
+import { isGif, k, px } from "@/lib/format";
 import { topReels } from "@/lib/site";
 import { Fit } from "./ui";
 import FeedMore from "./FeedMore";
@@ -14,7 +14,7 @@ export default function Explore({ repos, settings, totalStars, cols }: { repos: 
   const spot = repos.find((r) => r.featured) || top[0];
   const cats: Record<string, number> = {}; repos.forEach((r) => (cats[r.category] = (cats[r.category] || 0) + 1));
   const topCats = Object.entries(cats).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([c]) => c);
-  const withImg = top.filter((r) => r.images[0] || r.cover);
+  const withImg = top.filter((r) => r.cover);
   const half = Math.ceil(Math.min(withImg.length, 20) / 2);
   const rowA = withImg.slice(0, half), rowB = withImg.slice(half, half * 2).length >= 3 ? withImg.slice(half, half * 2) : withImg.slice(0, half).reverse();
   const feed = [...repos.filter((r) => r.featured), ...repos.filter((r) => !r.featured)];
@@ -33,7 +33,7 @@ export default function Explore({ repos, settings, totalStars, cols }: { repos: 
         <div className="erows" aria-label="Apps on git.mate">
           {[rowA, rowB].map((row, ri) => <div key={ri} className={`erow ${ri ? "b" : "a"}`}><div className="etrack" style={{ animationDuration: `${Math.max(60, row.length * (ri ? 9 : 8))}s` }}>{[...row, ...row].map((r, i) => (
             <Link key={r.slug + i} className="ecard" href={`/r/${r.slug}`} tabIndex={i >= row.length ? -1 : undefined} aria-hidden={i >= row.length ? true : undefined}>
-              <div className="eph"><Fit src={r.images[0] || r.cover} eager={i < 6} /><i>{r.category}</i></div>
+              <div className="eph"><Fit src={r.images.find((u) => !isGif(u)) || r.cover} eager={i < 6} /><i>{r.category}</i></div>
               <div className="em"><b>{r.name}</b><span>★ {k(r.gh?.stars)}</span></div>
               <small>{r.hook || r.about}</small>
             </Link>))}</div></div>)}
@@ -51,7 +51,7 @@ export default function Explore({ repos, settings, totalStars, cols }: { repos: 
             <div className="mrow"><div><b>★ {k(spot.gh?.stars)}</b><small>stars</small></div><div><b>{k(spot.gh?.contributors)}</b><small>contributors</small></div><div><b>{(spot.gh?.version || "—").replace(/^.*?(v?\d[\w.]*).*$/, "$1")}</b><small>latest</small></div></div>
             <div className="acts"><Link className="btn" href={`/r/${spot.slug}`}>See the app</Link>{spot.reelUrl && <a className="btn g" href={spot.reelUrl} target="_blank" rel="noreferrer"><Icon n="play" s={14} /> Watch reel</a>}</div>
           </div>
-          <div className="laptop"><div className="lid"><img src={px(spot.images[1] || spot.images[0] || spot.cover, 828)} loading="lazy" alt={`${spot.name} screenshot`} /></div><div className="base" /></div>
+          <div className="laptop"><div className="lid"><img src={px(spot.images.filter((u) => !isGif(u))[1] || spot.cover, 828)} loading="lazy" alt={`${spot.name} screenshot`} /></div><div className="base" /></div>
         </section>
       </>}
       <section className="sec">
@@ -76,7 +76,7 @@ export default function Explore({ repos, settings, totalStars, cols }: { repos: 
       <section className="band">
         <div><span className="pill"><Icon n="ig" s={12} /> @{ig}</span><h2 style={{ marginTop: 12 }}>One useful repo,<br />every day, in 30 seconds.</h2><p className="mut" style={{ margin: "10px 0 18px", maxWidth: 440 }}>Every app here started as a reel. Comment GITMATE under any reel and we send you the link.</p>
           <div className="acts"><a className="btn" href={`https://instagram.com/${ig}`} target="_blank" rel="noreferrer"><Icon n="ig" s={16} /> Follow on Instagram</a><Link className="btn o" href="/feature">Get featured</Link></div></div>
-        {repos[1] && <div style={{ position: "relative", padding: "10px 30px" }}><div className="iphone"><div className="in"><img src={px(repos[1].images[0] || repos[1].cover, 640)} alt="" loading="lazy" /><div className="ov"><b>{repos[1].hook}</b>@{ig} · Follow</div></div></div><div className="cmt">GITMATE 🙏</div><div className="cmt r">Link sent to your DM ✓</div></div>}
+        {repos[1] && <div style={{ position: "relative", padding: "10px 30px" }}><div className="iphone"><div className="in"><img src={px(repos[1].cover, 640)} alt="" loading="lazy" /><div className="ov"><b>{repos[1].hook}</b>@{ig} · Follow</div></div></div><div className="cmt">GITMATE 🙏</div><div className="cmt r">Link sent to your DM ✓</div></div>}
       </section>
       <Footer ig={ig} />
       <Tabs on="home" />

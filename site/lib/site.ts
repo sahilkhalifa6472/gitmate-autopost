@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import { getCollections, getRepo, getSettings, liveRepos, waitlistCount } from "./db";
 import type { Collection, Repo } from "./types";
+import { isGif } from "./format";
 
 // Until the owner presses "Import starter repos", show the starter set so the site is never empty.
 let seedCache: { repos: Repo[]; collections: Collection[] } | null = null;
@@ -10,7 +11,7 @@ export function seed() {
   return seedCache!;
 }
 // a repo with no picture gets the auto cover (/cv/<slug>, colorful git.mate style); first screenshot becomes the cover
-export const withCover = (r: Repo): Repo => (r.cover ? r : { ...r, cover: r.images[0] || `/cv/${r.slug}` });
+export const withCover = (r: Repo): Repo => (r.cover && !isGif(r.cover) ? r : { ...r, cover: r.images.find((u) => !isGif(u)) || `/cv/${r.slug}` });
 export async function base() {
   const [dbRepos, settings] = await Promise.all([liveRepos().catch(() => [] as Repo[]), getSettings()]);
   const repos = dbRepos.length ? dbRepos : seed().repos.filter((r) => r.status === "live");
