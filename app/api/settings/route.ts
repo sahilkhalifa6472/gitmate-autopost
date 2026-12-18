@@ -5,6 +5,13 @@ import { setReplyToken } from "@/lib/replytoken";
 
 export const dynamic = "force-dynamic";
 
+// Phone app: current settings without any token
+export async function GET(req: Request) {
+  if (!(await allowed(req))) return deny();
+  const { ig_token, reply_token, ...c } = await getConfig();
+  return Response.json({ ...c, ig_connected: !!(ig_token || reply_token), reply_token_set: !!reply_token });
+}
+
 export async function POST(req: Request) {
   if (!(await allowed(req))) return deny();
   const b = await req.json().catch(() => ({}));

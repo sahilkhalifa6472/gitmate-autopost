@@ -4,6 +4,7 @@ import { hasCronSecret } from "@/lib/auth";
 import { salesFollowups } from "@/lib/salesai";
 import { ytTick } from "@/lib/youtube";
 import { ytCommentTick } from "@/lib/ytcomments";
+import { statsSnapshot } from "@/lib/stats";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -16,6 +17,8 @@ export async function GET(req: Request) {
   const autoreply = await runAutoReply().catch((e) => ({ ok: false, error: String(e?.message || e) }));
   const sales = await salesFollowups().catch((e) => ({ error: String(e?.message || e) }));
   const youtube = await ytTick().catch((e) => ({ error: String(e?.message || e) }));
+  // views history for the phone app (once an hour)
+  const stats = Date.now() - t0 < 30e3 ? await statsSnapshot().catch((e) => ({ error: String(e?.message || e) })) : { skipped: "no time" };
   const yt_comments = Date.now() - t0 < 35e3 ? await ytCommentTick({ until: t0 + 52e3 }).catch((e) => ({ error: String(e?.message || e) })) : { skipped: "no time" };
-  return Response.json({ ...post, autoreply, sales, youtube, yt_comments });
+  return Response.json({ ...post, autoreply, sales, youtube, stats, yt_comments });
 }
