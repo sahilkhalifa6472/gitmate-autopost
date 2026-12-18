@@ -9,10 +9,12 @@ export function seed() {
   if (!seedCache) { try { seedCache = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public", "seed", "seed.json"), "utf8")); } catch { seedCache = { repos: [], collections: [] }; } }
   return seedCache!;
 }
+// a repo with no picture gets the auto cover (/cv/<slug>, colorful git.mate style); first screenshot becomes the cover
+export const withCover = (r: Repo): Repo => (r.cover ? r : { ...r, cover: r.images[0] || `/cv/${r.slug}` });
 export async function base() {
   const [dbRepos, settings] = await Promise.all([liveRepos().catch(() => [] as Repo[]), getSettings()]);
   const repos = dbRepos.length ? dbRepos : seed().repos.filter((r) => r.status === "live");
-  return { repos, settings, totalStars: repos.reduce((a, r) => a + (r.gh?.stars || 0), 0) };
+  return { repos: repos.map(withCover), settings, totalStars: repos.reduce((a, r) => a + (r.gh?.stars || 0), 0) };
 }
 export async function collections(repos: Repo[]) {
   let cols = await getCollections().catch(() => [] as Collection[]);
@@ -33,9 +35,10 @@ export const DM_BUILDERS = 96;
 // repo page lookup: the database first, the starter set while the database is still empty
 export async function findRepo(slug: string): Promise<Repo | null> {
   const r = await getRepo(slug).catch(() => null);
-  if (r) return r;
+  if (r) return withCover(r);
   if ((await liveRepos().catch(() => [])).length) return null;
-  return seed().repos.find((x) => x.slug === slug && x.status === "live") || null;
+  const s = seed().repos.find((x) => x.slug === slug && x.status === "live");
+  return s ? withCover(s) : null;
 }
 
 // listing-page templates: built-in presets + the owner's custom ones

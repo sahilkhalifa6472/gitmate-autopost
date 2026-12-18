@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Slides from "./Slides";
 import type { Repo } from "@/lib/types";
 import { I } from "./icons";
 import { ago, k, owner } from "@/lib/format";
@@ -61,19 +62,20 @@ export function Footer({ ig }: { ig: string }) {
   );
 }
 
+// cover first, then every other screenshot / GIF / video (max 6)
+const media = (r: Repo) => [...new Set([r.cover, ...r.images].filter(Boolean))].slice(0, 6);
 export function Card({ r, hideAbout }: { r: Repo; hideAbout?: boolean }) {
   const ar = [1.25, 1, 1.4, 1.1, 1.3][[...r.slug].reduce((a, c) => a + c.charCodeAt(0), 0) % 5];
   return (
     <Link className={`card ${r.featured ? "ft" : ""}`} href={`/r/${r.slug}`}>
       <div className="cv">
-        {r.cover ? <img src={r.cover} alt={`${r.name} screenshot`} loading="lazy" style={{ aspectRatio: `1/${ar}`, objectFit: "cover", objectPosition: "top" }} /> : <div style={{ aspectRatio: "1/1" }} />}
+        <Slides srcs={media(r)} alt={`${r.name} screenshot`} ar={ar} />
         <div className="gr" />
         <div className="tl">
           {r.featured && <span className="pill k">★ Featured</span>}
           {r.fromDm && <span className="pill w">From our DMs</span>}
           {!r.featured && !r.fromDm && r.ease === 5 && <span className="pill b">1-click install</span>}
         </div>
-        {r.images.length > 1 && <span className="dots">{r.images.slice(0, 5).map((_, i) => <i key={i} />)}</span>}
         <span className="hk">{r.hook}</span>
       </div>
       <div className="ci">
