@@ -74,7 +74,7 @@ export async function permalink(mediaId: string, token: string): Promise<string>
   try { return (await http(`${B(token)}/${mediaId}?fields=permalink&access_token=${encodeURIComponent(token)}`)).permalink || ""; } catch { return ""; }
 }
 
-export async function insights(mediaId: string, token: string) {
+async function insightsWith(mediaId: string, token: string) {
   const t = encodeURIComponent(token);
   const full = "views,reach,likes,comments,shares,saved,total_interactions,ig_reels_avg_watch_time,ig_reels_video_view_total_time";
   let body: any;
@@ -83,6 +83,41 @@ export async function insights(mediaId: string, token: string) {
   const out: Record<string, number> = {};
   for (const m of body.data || []) out[m.name] = m.values?.[0]?.value ?? 0;
   return out;
+}
+
+// All tokens worth trying for insights: posting token first, then the other one. The EAA
+// (Unified login) token may lack the insights permission while the IGAA one has it, or the reverse.
+export const insightTokens = (c: { reply_token?: string; reply_token_at?: number; ig_token?: string; token_refreshed_at?: number }) =>
+  [...new Set([postTokenFor(c), c.ig_token || "", c.reply_token || ""].filter(Boolean))];
+
+export const isPermissionError = (e: any) => /\(#10\)|"code":10\b|\(#200\)|"code":200\b|permission/i.test(String(e?.message || e));
+
+// Insights with the first token that works. When every token is refused, the last error is thrown.
+export async function insights(mediaId: string, tokens: string | string[]) {
+  const list = Array.isArray(tokens) ? tokens : [tokens];
+  let last: any;
+  for (const t of list) {
+    try { return await insightsWith(mediaId, t); } catch (e) { last = e; }
+  }
+  throw last || new Error("no token");
+}
+
+// Likes + comments from the media object itself (no insights permission needed). Views need insights.
+export async function mediaCounts(mediaId: string, token: string): Promise<Record<string, number>> {
+  const b = await http(`${B(token)}/${mediaId}?fields=like_count,comments_count&access_token=${encodeURIComponent(token)}`);
+  const out: Record<string, number> = {};
+  if (b.like_count != null) out.likes = b.like_count;
+  if (b.comments_count != null) out.comments = b.comments_count;
+  return out;
+}
+
+// Which permissions a token has (Facebook-Graph EAA tokens only)
+export async function tokenScopes(token: string): Promise<string[] | string> {
+  if (!token.startsWith("EAA")) return "IGAA token (scopes not readable)";
+  try {
+    const b = await http(`${FB}/debug_token?input_token=${encodeURIComponent(token)}&access_token=${encodeURIComponent(token)}`);
+    return b.data?.scopes || [];
+  } catch (e: any) { return e.message.slice(0, 200); }
 }
 
 // ---- comments + messages (needs instagram_business_manage_comments + instagram_business_manage_messages)

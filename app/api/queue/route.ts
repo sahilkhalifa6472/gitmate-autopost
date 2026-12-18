@@ -12,6 +12,7 @@ export async function GET(req: Request) {
     const { getPlans } = await import("@/lib/data"); const { getLogs } = await import("@/lib/store");
     return Response.json({ plans: await getPlans(), logs: (await getLogs(300)).filter((l: any) => !/^(Orders|Auto-reply|Webhook)/.test(l.msg || "")).slice(0, 80) });
   }
+  if (new URL(req.url).searchParams.get("insights")) return Response.json(await insightsDiag(q));
   return Response.json({ count: q.length, max_id: Math.max(0, ...q.map((i) => i.id)), items: q.map(({ pending, ...i }) => i) });
 }
 
@@ -129,4 +130,23 @@ export async function PATCH(req: Request) {
   await saveQueue(q);
   await log("info", `Queue: ${b.action} #${it.id}`, it.id);
   return Response.json({ ok: true });
+}
+
+// Read-only check: which token can read insights, and what permissions it has (no token values returned)
+async function insightsDiag(q: Item[]) {
+  const ig = await import("@/lib/ig"); const { getConfig } = await import("@/lib/data"); const { get } = await import("@/lib/store");
+  const cfg = await getConfig();
+  const m = q.filter((i) => i.media_id && i.status === "posted").sort((a, b) => Date.parse(b.posted_at!) - Date.parse(a.posted_at!))[0];
+  const out: any = { state: await get("insights_state", null), media: m ? { id: m.id, media_id: m.media_id } : null, tokens: [] };
+  const named: [string, string | undefined][] = [["ig_token", cfg.ig_token], ["reply_token", cfg.reply_token]];
+  for (const [name, t] of named) {
+    if (!t) continue;
+    const row: any = { name, prefix: t.slice(0, 4), posting: ig.postTokenFor(cfg) === t, scopes: await ig.tokenScopes(t) };
+    if (m?.media_id) {
+      try { row.insights = await ig.insights(m.media_id, t); } catch (e: any) { row.insights = { error: e.message.slice(0, 250) }; }
+      try { row.counts = await ig.mediaCounts(m.media_id, t); } catch (e: any) { row.counts = { error: e.message.slice(0, 250) }; }
+    }
+    out.tokens.push(row);
+  }
+  return out;
 }
