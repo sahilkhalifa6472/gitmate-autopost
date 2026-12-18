@@ -36,8 +36,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Api.init(this)
-        enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
-        setContent { GitmateTheme { Root() } }
+        ThemeState.mode = Api.themeMode
+        setContent {
+            GitmateTheme {
+                val dark = ThemeState.isDark
+                LaunchedEffect(dark) {
+                    val t = android.graphics.Color.TRANSPARENT
+                    val st = if (dark) SystemBarStyle.dark(t) else SystemBarStyle.light(t, t)
+                    enableEdgeToEdge(st, st)
+                }
+                Root()
+            }
+        }
     }
 }
 
@@ -105,14 +115,14 @@ fun Main(onLogout: () -> Unit) {
 fun TabBar(current: Tab, modifier: Modifier, onSelect: (Tab) -> Unit) {
     Row(
         modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp)).background(Color(0xEE141414))
-            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(28.dp)).padding(6.dp),
+            .clip(RoundedCornerShape(28.dp)).background(C.bar)
+            .border(1.dp, C.barLine, RoundedCornerShape(28.dp)).padding(6.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Tab.entries.forEach { t ->
             val on = t == current
-            val bg by androidx.compose.animation.animateColorAsState(if (on) Color.White else Color.Transparent, tween(220), label = "tb")
-            val fg by androidx.compose.animation.animateColorAsState(if (on) Color.Black else C.mut, tween(220), label = "tbf")
+            val bg by androidx.compose.animation.animateColorAsState(if (on) C.fg else Color.Transparent, tween(220), label = "tb")
+            val fg by androidx.compose.animation.animateColorAsState(if (on) C.onFg else C.mut, tween(220), label = "tbf")
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(22.dp)).background(bg)
                     .clickable(remember { MutableInteractionSource() }, null) { onSelect(t) }.padding(vertical = 7.dp),
@@ -131,8 +141,8 @@ fun ToastHost() {
     LaunchedEffect(m) { if (m != null) { kotlinx.coroutines.delay(2600); Toast.msg = null } }
     AnimatedVisibility(m != null, enter = fadeIn() + slideInVertically { -it }, exit = fadeOut() + slideOutVertically { -it },
         modifier = Modifier.statusBarsPadding().padding(12.dp)) {
-        Text(m ?: "", color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).padding(14.dp))
+        Text(m ?: "", color = C.onFg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.fg).padding(14.dp))
     }
 }
 
@@ -165,7 +175,7 @@ fun UpdateGate(loggedIn: Boolean) {
                 if (r.size > 0) Text("${r.size / 1024 / 1024} MB", color = C.mut, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                 progress?.let {
                     Spacer(Modifier.height(12.dp))
-                    LinearProgressIndicator(progress = { it }, color = Color.White, trackColor = C.card2, modifier = Modifier.fillMaxWidth())
+                    LinearProgressIndicator(progress = { it }, color = C.fg, trackColor = C.card2, modifier = Modifier.fillMaxWidth())
                 }
                 err?.let { Spacer(Modifier.height(8.dp)); Text(it, color = C.err, fontSize = 13.sp) }
                 if (!Updater.canInstall(ctx)) Text("First allow git.mate to install updates (one time). The button opens that setting.", color = C.warn, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))

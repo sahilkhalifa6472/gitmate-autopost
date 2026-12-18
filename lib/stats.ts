@@ -148,9 +148,12 @@ export async function statsView(platform: "all" | "ig" | "yt", range: Range, lim
   const before = [...hist].reverse().find((s) => s.t <= from);
   const base = before || hist[0];
   const partial = !before;
+  // the range before this one (for "vs previous 24h"): needs snapshots at both its ends
+  const before2 = [...hist].reverse().find((s) => s.t <= from - RANGE_H[range] * HOUR);
+  const sumOf = (s: Snap, p: "ig" | "yt") => Object.values(s[p]).reduce((a, b) => a + b, 0);
   const ps: ("ig" | "yt")[] = platform === "all" ? ["ig", "yt"] : [platform];
   const rows: any[] = [];
-  const totals: Record<string, { views: number; gained: number; posts: number; new_posts: number }> = {};
+  const totals: Record<string, { views: number; gained: number; posts: number; new_posts: number; prev?: number }> = {};
   for (const p of ps) {
     const t = { views: 0, gained: 0, posts: 0, new_posts: 0 };
     for (const [id, v] of Object.entries(now[p])) {
@@ -162,7 +165,7 @@ export async function statsView(platform: "all" | "ig" | "yt", range: Range, lim
       t.views += v; t.gained += gained; t.posts++; if (isNew) t.new_posts++;
       rows.push({ platform: p, id, title: m?.title || id, thumb: m?.thumb, url: m?.url, posted_at: m?.at, views: v, gained, likes: m?.likes, comments: m?.comments, new: isNew });
     }
-    totals[p] = t;
+    totals[p] = before && before2 ? { ...t, prev: Math.max(0, sumOf(before, p) - sumOf(before2, p)) } : t;
   }
   rows.sort((a, b) => b.gained - a.gained || b.views - a.views);
   // chart: total views per snapshot inside the range (views of the chosen platforms)

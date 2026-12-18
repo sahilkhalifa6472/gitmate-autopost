@@ -50,7 +50,7 @@ fun LoginScreen(onDone: () -> Unit) {
     var err by remember { mutableStateOf<String?>(null) }
     var adv by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(24.dp), verticalArrangement = Arrangement.Center) {
-        Text(">_", fontFamily = Mono, fontSize = 44.sp, color = Color.White, fontWeight = FontWeight.Bold)
+        Text(">_", fontFamily = Mono, fontSize = 44.sp, color = C.fg, fontWeight = FontWeight.Bold)
         Text("git.mate", fontSize = 32.sp, fontWeight = FontWeight.Bold, color = C.text)
         Text("Dashboard · Instagram + YouTube", color = C.mut, fontSize = 14.sp)
         Spacer(Modifier.height(28.dp))
@@ -102,9 +102,9 @@ fun ConvoCard(c: JSONObject, expanded: Boolean, toggle: () -> Unit, sent: () -> 
             msgs.forEach { m ->
                 val me = m.optBoolean("me")
                 Box(Modifier.fillMaxWidth(), contentAlignment = if (me) Alignment.CenterEnd else Alignment.CenterStart) {
-                    Text(m.optString("text"), color = if (me) Color.Black else C.text, fontSize = 14.sp,
+                    Text(m.optString("text"), color = if (me) C.onFg else C.text, fontSize = 14.sp,
                         modifier = Modifier.padding(vertical = 3.dp).widthIn(max = 280.dp).clip(RoundedCornerShape(14.dp))
-                            .background(if (me) Color.White else C.card2).padding(horizontal = 12.dp, vertical = 8.dp))
+                            .background(if (me) C.fg else C.card2).padding(horizontal = 12.dp, vertical = 8.dp))
                 }
             }
             if (c.optBoolean("can_reply") && c.str("user_id") != null) {
@@ -183,6 +183,8 @@ fun MoreScreen(open: (String) -> Unit, onLogout: () -> Unit) {
             Triple("orders", "Orders", "\$9 feature orders + free repos"),
             Triple("logs", "Logs", "Every run, post and error"),
         ).forEach { (k, t, s) -> MenuRow(t, s) { open(k) } }
+        Label("Theme")
+        Segmented(listOf("system" to "Auto", "light" to "Light", "dark" to "Dark"), ThemeState.mode, { ThemeState.mode = it; Api.saveTheme(it) })
         Label("App")
         MenuRow("Check for update", "Installed: v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") { UpdateCheck.trigger++ }
         MenuRow("Open web dashboard", Api.base.removePrefix("https://")) { openUrl(ctx, Api.base) }
