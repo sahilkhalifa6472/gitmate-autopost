@@ -27,7 +27,8 @@ export default function Slides({ srcs, alt, ar }: { srcs: string[]; alt: string;
       <div className="slt" style={{ transform: `translateX(-${i * 100}%)`, transition: anim ? "transform .7s cubic-bezier(.65,0,.25,1)" : "none" }} onTransitionEnd={end}>
         {list.map((s, j) => isVid(s)
           ? <video key={j} src={s} muted loop playsInline autoPlay preload="metadata" aria-hidden />
-          : <img key={j} src={s} alt={j ? "" : alt} loading="lazy" />)}
+          : s.startsWith("/cv/") ? <img key={j} src={s} alt={j ? "" : alt} loading="lazy" />
+          : <span key={j} className="fit"><img className="fit-b" src={s} alt="" aria-hidden loading="lazy" /><img className="fit-f" src={s} alt={j ? "" : alt} loading="lazy" /></span>)}
       </div>
       {n > 1 && <span className="dots">{srcs.slice(0, 6).map((_, j) => <i key={j} className={j === i % n ? "on" : ""} />)}</span>}
     </div>

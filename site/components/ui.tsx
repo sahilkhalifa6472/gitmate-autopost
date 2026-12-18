@@ -62,6 +62,12 @@ export function Footer({ ig }: { ig: string }) {
   );
 }
 
+// whole picture visible: blurred copy fills the box, sharp copy fits inside (auto covers just fill)
+export function Fit({ src, eager }: { src: string; eager?: boolean }) {
+  const ld = eager ? "eager" : "lazy";
+  if (src.startsWith("/cv/")) return <img className="fit-f" src={src} alt="" loading={ld} />;
+  return <span className="fit"><img className="fit-b" src={src} alt="" aria-hidden loading={ld} /><img className="fit-f" src={src} alt="" loading={ld} /></span>;
+}
 // cover first, then every other screenshot / GIF / video (max 6)
 const media = (r: Repo) => [...new Set([r.cover, ...r.images].filter(Boolean))].slice(0, 6);
 export function Card({ r, hideAbout }: { r: Repo; hideAbout?: boolean }) {
