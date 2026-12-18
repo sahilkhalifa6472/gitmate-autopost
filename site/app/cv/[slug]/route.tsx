@@ -20,7 +20,8 @@ const font = (f: string) => readFile(join(process.cwd(), "lib", "fonts", f)); //
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
 export async function GET(req: Request, ctx: { params: Promise<{ slug: string }> }) {
-  try { return await draw(ctx); } catch (e) { return new Response("cover error: " + String(e).slice(0, 300), { status: 500 }); }
+  const hl = new URL(req.url).searchParams.get("f") === "hl";
+  try { return await (hl ? highlight(ctx) : draw(ctx)); } catch (e) { return new Response("cover error: " + String(e).slice(0, 300), { status: 500 }); }
 }
 async function draw({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -82,5 +83,40 @@ async function draw({ params }: { params: Promise<{ slug: string }> }) {
       fonts: [{ name: "Black", data: black, weight: 900 }, { name: "Semi", data: semi, weight: 600 }, { name: "Mono", data: mono, weight: 700 }],
       headers: { "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800" },
     },
+  );
+}
+
+// Instagram-highlight style round cover for "Fresh from the reels": slug colors, glossy ring,
+// the app's icon (or the GitHub owner's avatar) as a big rounded tile, initials when there is none.
+async function pic(url?: string): Promise<string | null> {
+  if (!url) return null;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+    const type = res.headers.get("content-type") || "";
+    if (!res.ok || !/image\/(png|jpe?g|gif|webp)/.test(type)) return null;
+    return `data:${type};base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`;
+  } catch { return null; }
+}
+async function highlight({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const r = await findRepo(slug.replace(/\.png$/, ""));
+  if (!r) return new Response("not found", { status: 404 });
+  const [a, b, c] = PAL[hash(r.slug) % PAL.length];
+  const img = (await pic(r.icon)) || (await pic(r.gh?.avatar));
+  const ini = (r.name || r.slug).replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+|(?=[A-Z][a-z])/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "G";
+  const black = await font("InterDisplay-Black.otf");
+  return new ImageResponse(
+    (
+      <div style={{ width: 320, height: 320, display: "flex", alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden", background: `linear-gradient(140deg, ${a} 0%, ${b} 55%, ${c} 100%)` }}>
+        <div style={{ position: "absolute", width: 260, height: 260, borderRadius: 999, left: -90, top: -90, background: `radial-gradient(circle, ${c} 0%, transparent 70%)`, opacity: 0.8 }} />
+        <div style={{ position: "absolute", width: 150, height: 150, borderRadius: 999, right: -30, bottom: -20, background: "radial-gradient(circle at 34% 28%, #ffffff 0%, rgba(255,255,255,.35) 40%, rgba(255,255,255,0) 72%)" }} />
+        <div style={{ width: 176, height: 176, borderRadius: 48, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", background: img ? "#fff" : "#0d0d10", transform: "rotate(-6deg)", boxShadow: "0 26px 40px -14px rgba(0,0,0,.6), 0 0 0 6px rgba(255,255,255,.35)" }}>
+          {img
+            ? <img src={img} width={176} height={176} style={{ objectFit: "cover" }} />
+            : <div style={{ fontFamily: "Black", fontSize: ini.length > 1 ? 86 : 104, letterSpacing: -4, backgroundImage: `linear-gradient(90deg, ${c}, ${b})`, backgroundClip: "text", color: "transparent" }}>{ini}</div>}
+        </div>
+      </div>
+    ),
+    { width: 320, height: 320, fonts: [{ name: "Black", data: black, weight: 900 }], headers: { "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800" } },
   );
 }

@@ -3,6 +3,7 @@ import type { Repo, Settings } from "@/lib/types";
 import { Av, Card, Footer, Icon, Nav, Tabs, Ticker } from "./ui";
 import { k } from "@/lib/format";
 import { topReels } from "@/lib/site";
+import { Fit } from "./ui";
 
 type Col = { id: string; title: string; items: Repo[] };
 export default function Explore({ repos, settings, totalStars, cols }: { repos: Repo[]; settings: Settings; totalStars: number; cols: Col[] }) {
@@ -31,14 +32,14 @@ export default function Explore({ repos, settings, totalStars, cols }: { repos: 
         <div className="erows" aria-label="Apps on git.mate">
           {[rowA, rowB].map((row, ri) => <div key={ri} className={`erow ${ri ? "b" : "a"}`}><div className="etrack" style={{ animationDuration: `${Math.max(60, row.length * (ri ? 9 : 8))}s` }}>{[...row, ...row].map((r, i) => (
             <Link key={r.slug + i} className="ecard" href={`/r/${r.slug}`} tabIndex={i >= row.length ? -1 : undefined} aria-hidden={i >= row.length ? true : undefined}>
-              <div className="eph"><img src={r.images[0] || r.cover} alt="" loading={i < 6 ? "eager" : "lazy"} /><i>{r.category}</i></div>
+              <div className="eph"><Fit src={r.images[0] || r.cover} eager={i < 6} /><i>{r.category}</i></div>
               <div className="em"><b>{r.name}</b><span>★ {k(r.gh?.stars)}</span></div>
               <small>{r.hook || r.about}</small>
             </Link>))}</div></div>)}
         </div>
       </section>
       <div className="sec" style={{ paddingBottom: 6, paddingTop: 14 }}><div className="sh"><h3 style={{ margin: 0 }}>Fresh from the reels</h3><Link href="/search?sort=new">See all</Link></div></div>
-      <div className="stories">{repos.slice(0, 16).map((r, i) => <Link key={r.slug} className="st" href={`/r/${r.slug}`}><div className="ring"><div><img src={r.icon || r.cover} alt="" /></div></div>{i < 3 && <i className="new">NEW</i>}<span>{r.name}</span></Link>)}</div>
+      <div className="stories">{repos.slice(0, 16).map((r, i) => <Link key={r.slug} className="st" href={`/r/${r.slug}`}><div className="ring"><div><img src={`/cv/${r.slug}?f=hl`} alt="" loading="lazy" /></div></div>{i < 3 && <i className="new">NEW</i>}<span>{r.name}</span></Link>)}</div>
       {spot && <>
         <div className="sec" style={{ paddingBottom: 10 }}><div className="sh"><h2>Repo of the day</h2></div></div>
         <section className="spot">
