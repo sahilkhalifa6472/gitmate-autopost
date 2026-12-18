@@ -3,6 +3,7 @@
 // Used by withCover() in lib/site.ts whenever a repo has no cover and no images.
 import { ImageResponse } from "next/og";
 import { readFile } from "fs/promises";
+import { join } from "path";
 import { findRepo } from "@/lib/site";
 import { k } from "@/lib/format";
 
@@ -15,17 +16,20 @@ const PAL = [
   ["#00a8a8", "#38e0a0", "#c3ff5e"], ["#ff8a00", "#ff3d3d", "#b13dff"],
 ];
 const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-const font = (f: string) => readFile(new URL(`../../../lib/fonts/${f}`, import.meta.url));
+const font = (f: string) => readFile(join(process.cwd(), "lib", "fonts", f)); // traced via outputFileTracingIncludes
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
-export async function GET(_: Request, { params }: { params: Promise<{ slug: string }> }) {
+export async function GET(req: Request, ctx: { params: Promise<{ slug: string }> }) {
+  try { return await draw(ctx); } catch (e) { return new Response("cover error: " + String(e).slice(0, 300), { status: 500 }); }
+}
+async function draw({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const r = await findRepo(slug.replace(/\.png$/, ""));
   if (!r) return new Response("not found", { status: 404 });
   const [a, b, c] = PAL[hash(r.slug) % PAL.length];
   const tilt = hash(r.slug + "t") % 2 ? -7 : 6;
-  const feats = (r.features.length ? r.features : [r.about]).filter(Boolean).slice(0, 3).map((f) => cut(f, 40));
-  const name = cut(r.name, 18);
+  const feats = ((r.features || []).length ? r.features : [r.about || r.hook || ""]).filter(Boolean).slice(0, 3).map((f) => cut(f, 40));
+  const name = cut(r.name || r.slug, 18);
   const [black, semi, mono] = await Promise.all([font("InterDisplay-Black.otf"), font("Inter-SemiBold.otf"), font("JetBrainsMono-Bold.ttf")]);
 
   return new ImageResponse(
@@ -44,7 +48,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ slug: stri
         <div style={{ display: "flex", alignItems: "center", gap: 18, padding: "64px 70px 0" }}>
           <div style={{ width: 74, height: 74, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", background: "radial-gradient(circle at 35% 30%, #fff 0%, #ececec 32%, #a0a0a0 72%, #5e5e5e 100%)", boxShadow: "0 12px 26px rgba(0,0,0,.35)", fontFamily: "Mono", fontSize: 27, color: "#111" }}>&gt;_</div>
           <div style={{ fontFamily: "Black", fontSize: 40, color: "#fff", letterSpacing: -1.5 }}>git.mate</div>
-          <div style={{ marginLeft: "auto", display: "flex", padding: "12px 24px", borderRadius: 999, background: "rgba(0,0,0,.28)", color: "#fff", fontSize: 28 }}>{r.category}</div>
+          <div style={{ marginLeft: "auto", display: "flex", padding: "12px 24px", borderRadius: 999, background: "rgba(0,0,0,.28)", color: "#fff", fontSize: 28 }}>{r.category || "Open source"}</div>
         </div>
 
         {/* tilted 3D app window */}
@@ -54,7 +58,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ slug: stri
               <div style={{ width: 20, height: 20, borderRadius: 99, background: "#ff5f57" }} />
               <div style={{ width: 20, height: 20, borderRadius: 99, background: "#febc2e" }} />
               <div style={{ width: 20, height: 20, borderRadius: 99, background: "#28c840" }} />
-              <div style={{ marginLeft: 20, fontFamily: "Mono", fontSize: 24, color: "#8b8b93" }}>{cut(r.repo, 34)}</div>
+              <div style={{ marginLeft: 20, fontFamily: "Mono", fontSize: 24, color: "#8b8b93" }}>{cut(r.repo || "", 34)}</div>
             </div>
             <div style={{ display: "flex", flexDirection: "column", padding: "40px 44px 48px", gap: 22 }}>
               <div style={{ fontFamily: "Black", fontSize: name.length > 11 ? 92 : 118, lineHeight: 1, letterSpacing: -4, backgroundImage: `linear-gradient(90deg, ${c}, ${b})`, backgroundClip: "text", color: "transparent" }}>{name}</div>
@@ -66,7 +70,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ slug: stri
               ))}
               <div style={{ display: "flex", gap: 16, marginTop: 10 }}>
                 <div style={{ display: "flex", padding: "12px 22px", borderRadius: 16, background: "#1d1d22", color: "#fff", fontFamily: "Mono", fontSize: 26 }}>★ {k(r.gh?.stars)}</div>
-                {r.platforms.slice(0, 3).map((p) => <div key={p} style={{ display: "flex", padding: "12px 22px", borderRadius: 16, background: "#1d1d22", color: "#bdbdc6", fontSize: 26 }}>{p}</div>)}
+                {(r.platforms || []).slice(0, 3).map((p) => <div key={p} style={{ display: "flex", padding: "12px 22px", borderRadius: 16, background: "#1d1d22", color: "#bdbdc6", fontSize: 26 }}>{p}</div>)}
               </div>
             </div>
           </div>
