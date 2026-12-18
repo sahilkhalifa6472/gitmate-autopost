@@ -5,7 +5,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
-const REVEAL = ".sec > *:not(h1), .proofs > div, .card, .box, .stat, .tl > div, .why, .plans > *, .colc, .foot > *:not(.big), .gal, .blurgrid, .rtitle, .plats, .cta, .faq details";
+const REVEAL = ".sec > *:not(h1):not(.feed):not(.sres), .proofs > div, .card, .box, .stat, .tl > div, .why, .plans > *, .colc, .foot > *:not(.big), .gal, .blurgrid, .rtitle, .plats, .cta, .faq details";
 const TILT = ".gmain, .blurgrid .lk, .cd div, .proofs > div, .box.dark, .why";
 
 function words(h: HTMLElement) {
@@ -50,6 +50,7 @@ export default function Motion() {
     const root = document.documentElement; root.classList.add("mo");
     document.querySelectorAll<HTMLElement>("h1").forEach(words);
 
+    // threshold 0: a tall block (the 89-card feed) is never 8% on screen, so it would stay hidden.
     const io = new IntersectionObserver((es) => {
       for (const e of es) {
         if (!e.isIntersecting) continue;
@@ -57,7 +58,7 @@ export default function Motion() {
         el.querySelectorAll<HTMLElement>(":scope > b").forEach(countUp);
         if (el.matches(".stat")) el.querySelectorAll<HTMLElement>("b").forEach(countUp);
       }
-    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0 });
     const seen = new WeakSet<Element>();
     const scan = () => {
       const groups = new Map<Element | null, number>();
