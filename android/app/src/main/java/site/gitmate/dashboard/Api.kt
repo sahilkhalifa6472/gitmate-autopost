@@ -26,6 +26,9 @@ object Api {
         prefs = ctx.getSharedPreferences("gitmate", Context.MODE_PRIVATE)
     }
 
+    val themeMode: String get() = prefs.getString("theme", "system")!!
+    fun saveTheme(m: String) = prefs.edit().putString("theme", m).apply()
+
     fun logout() = prefs.edit().remove("cookie").apply()
 
     fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")

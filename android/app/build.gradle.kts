@@ -7,8 +7,8 @@ plugins {
 }
 
 // Version for OTA updates: bump versionCode for every release (android/release.mjs reads it from here).
-val appVersionCode = 1
-val appVersionName = "1.0.0"
+val appVersionCode = 2
+val appVersionName = "1.1.0"
 
 // Release signing: keystore path + passwords from android/keystore.properties (never committed).
 // Every update MUST be signed with the same keystore, or Android refuses to install it over the old app.
@@ -59,6 +59,10 @@ android {
     }
     buildFeatures { compose = true; buildConfig = true }
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/") }
+    }
     dependenciesInfo { includeInApk = false; includeInBundle = false }
 }
 
@@ -70,4 +74,11 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
+
+    // screenshot tests only (JVM, Robolectric): ./gradlew testDebugUnitTest -Pshots
+    testImplementation(bom)
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

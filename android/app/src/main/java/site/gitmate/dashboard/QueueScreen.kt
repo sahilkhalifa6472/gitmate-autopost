@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-private fun statusColor(s: String) = when (s) { "posted" -> C.ok; "failed" -> C.err; "posting" -> C.warn; "skipped" -> C.mut; else -> Color.White }
+private fun statusColor(s: String) = when (s) { "posted" -> C.ok; "failed" -> C.err; "posting" -> C.warn; "skipped" -> C.mut; else -> C.fg }
 
 @Composable
 fun QueueScreen() {
@@ -57,7 +57,7 @@ fun QueueScreen() {
             }
         }
         FloatingActionButton(
-            onClick = { adding = true }, containerColor = Color.White, contentColor = Color.Black, shape = RoundedCornerShape(20.dp),
+            onClick = { adding = true }, containerColor = C.fg, contentColor = C.onFg, shape = RoundedCornerShape(20.dp),
             modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 20.dp, bottom = 96.dp),
         ) { Icon(Icons.Filled.Add, "Add reel") }
     }
@@ -191,7 +191,7 @@ fun AddReelSheet(onClose: () -> Unit, onAdded: () -> Unit) {
             Field(link, { link = it }, "Repo link (GitHub URL)")
             Spacer(Modifier.height(8.dp))
             Field(postOn, { postOn = it }, "Fixed day YYYY-MM-DD (optional)")
-            progress?.let { Spacer(Modifier.height(12.dp)); LinearProgressIndicator(progress = { it }, color = Color.White, trackColor = C.card2, modifier = Modifier.fillMaxWidth()); Text("Uploading ${(it * 100).toInt()}%", color = C.mut, fontSize = 12.sp) }
+            progress?.let { Spacer(Modifier.height(12.dp)); LinearProgressIndicator(progress = { it }, color = C.fg, trackColor = C.card2, modifier = Modifier.fillMaxWidth()); Text("Uploading ${(it * 100).toInt()}%", color = C.mut, fontSize = 12.sp) }
             err?.let { Spacer(Modifier.height(8.dp)); ErrorBox(it) }
             Spacer(Modifier.height(12.dp))
             Btn("Add to queue", Modifier.fillMaxWidth(), primary = true, enabled = video != null && caption.isNotBlank() && progress == null) {

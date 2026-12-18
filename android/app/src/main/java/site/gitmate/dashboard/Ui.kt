@@ -38,17 +38,30 @@ import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.*
 
-// ---- colours: git.mate black & white ----
+// ---- colours: git.mate black & white, dark + light ----
+/** "system" | "dark" | "light", saved in prefs (More > Theme). */
+object ThemeState {
+    var mode by mutableStateOf("system")
+    var systemDark by mutableStateOf(true)
+    val isDark: Boolean get() = when (mode) { "dark" -> true; "light" -> false; else -> systemDark }
+}
+
 object C {
-    val bg = Color(0xFF050505)
-    val card = Color(0xFF111111)
-    val card2 = Color(0xFF1A1A1A)
-    val line = Color(0xFF262626)
-    val text = Color(0xFFF5F5F5)
-    val mut = Color(0xFF8A8A8A)
-    val ok = Color(0xFF4ADE80)
-    val err = Color(0xFFF87171)
-    val warn = Color(0xFFFBBF24)
+    private val d get() = ThemeState.isDark
+    val bg get() = if (d) Color(0xFF050505) else Color(0xFFF4F4F2)
+    val card get() = if (d) Color(0xFF111111) else Color(0xFFFFFFFF)
+    val card2 get() = if (d) Color(0xFF1C1C1C) else Color(0xFFEDEDEA)
+    val line get() = if (d) Color(0xFF262626) else Color(0xFFE2E2DE)
+    val text get() = if (d) Color(0xFFF5F5F5) else Color(0xFF111111)
+    val mut get() = if (d) Color(0xFF8A8A8A) else Color(0xFF6E6E6A)
+    /** main accent (white on dark, black on light) and the text on it */
+    val fg get() = if (d) Color.White else Color(0xFF111111)
+    val onFg get() = if (d) Color.Black else Color.White
+    val bar get() = if (d) Color(0xEE141414) else Color(0xF2FFFFFF)
+    val barLine get() = if (d) Color(0x33FFFFFF) else Color(0x1A000000)
+    val ok get() = if (d) Color(0xFF4ADE80) else Color(0xFF16A34A)
+    val err get() = if (d) Color(0xFFF87171) else Color(0xFFDC2626)
+    val warn get() = if (d) Color(0xFFFBBF24) else Color(0xFFB45309)
     val ig = Color(0xFFE1306C)
     val yt = Color(0xFFFF3B30)
 }
@@ -57,14 +70,17 @@ val Mono = FontFamily.Monospace
 
 @Composable
 fun GitmateTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            primary = Color.White, onPrimary = Color.Black, background = C.bg, surface = C.card,
-            onSurface = C.text, onBackground = C.text, surfaceVariant = C.card2, outline = C.line,
-            secondaryContainer = C.card2, onSecondaryContainer = C.text, error = C.err,
-        ),
-        content = content,
+    ThemeState.systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val scheme = if (ThemeState.isDark) darkColorScheme(
+        primary = C.fg, onPrimary = C.onFg, background = C.bg, surface = C.card,
+        onSurface = C.text, onBackground = C.text, surfaceVariant = C.card2, outline = C.line,
+        secondaryContainer = C.card2, onSecondaryContainer = C.text, error = C.err, surfaceContainerLow = C.bg,
+    ) else lightColorScheme(
+        primary = C.fg, onPrimary = C.onFg, background = C.bg, surface = C.card,
+        onSurface = C.text, onBackground = C.text, surfaceVariant = C.card2, outline = C.line,
+        secondaryContainer = C.card2, onSecondaryContainer = C.text, error = C.err, surfaceContainerLow = C.bg,
     )
+    MaterialTheme(colorScheme = scheme, content = content)
 }
 
 // ---- tiny image loader (memory cache, no library = small APK) ----
@@ -129,8 +145,8 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
     Row(modifier.clip(RoundedCornerShape(50)).background(C.card).border(1.dp, C.line, RoundedCornerShape(50)).padding(4.dp)) {
         options.forEach { (v, label) ->
             val on = v == selected
-            val bg by animateColorAsState(if (on) Color.White else Color.Transparent, tween(200), label = "seg")
-            val fg by animateColorAsState(if (on) Color.Black else C.mut, tween(200), label = "segt")
+            val bg by animateColorAsState(if (on) C.fg else Color.Transparent, tween(200), label = "seg")
+            val fg by animateColorAsState(if (on) C.onFg else C.mut, tween(200), label = "segt")
             Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(50)).background(bg)
                     .clickable(remember { MutableInteractionSource() }, null) { onSelect(v) }
@@ -149,11 +165,11 @@ fun Pill(text: String, color: Color = C.mut) {
 
 @Composable
 fun Btn(text: String, modifier: Modifier = Modifier, primary: Boolean = false, danger: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
-    val bg = when { primary -> Color.White; else -> C.card2 }
-    val fg = when { primary -> Color.Black; danger -> C.err; else -> C.text }
+    val bg = when { primary -> C.fg; else -> C.card2 }
+    val fg = when { primary -> C.onFg; danger -> C.err; else -> C.text }
     Box(
         modifier.clip(RoundedCornerShape(14.dp)).background(if (enabled) bg else bg.copy(alpha = 0.4f))
-            .border(1.dp, if (primary) Color.White else C.line, RoundedCornerShape(14.dp))
+            .border(1.dp, if (primary) C.fg else C.line, RoundedCornerShape(14.dp))
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 14.dp, vertical = 11.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, color = fg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
@@ -174,7 +190,7 @@ fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Mo
         value, onChange, modifier.fillMaxWidth(), label = { Text(label) }, singleLine = lines == 1, minLines = lines,
         visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
         shape = RoundedCornerShape(14.dp),
-        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color.White, unfocusedBorderColor = C.line, focusedLabelColor = Color.White, cursorColor = Color.White),
+        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.fg, unfocusedBorderColor = C.line, focusedLabelColor = C.fg, cursorColor = C.fg),
     )
 }
 
@@ -185,7 +201,7 @@ fun SwitchRow(title: String, sub: String?, checked: Boolean, onChange: (Boolean)
             Text(title, fontSize = 15.sp, color = C.text)
             if (sub != null) Text(sub, fontSize = 12.sp, color = C.mut)
         }
-        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = Color.White, checkedThumbColor = Color.Black, uncheckedTrackColor = C.card2, uncheckedBorderColor = C.line))
+        Switch(checked, onChange, colors = SwitchDefaults.colors(checkedTrackColor = C.fg, checkedThumbColor = C.onFg, uncheckedTrackColor = C.card2, uncheckedBorderColor = C.line))
     }
 }
 
@@ -200,7 +216,7 @@ fun ErrorBox(text: String) {
 
 /** Smooth area line chart of total views. */
 @Composable
-fun LineChart(points: List<Pair<Long, Long>>, modifier: Modifier = Modifier, color: Color = Color.White) {
+fun LineChart(points: List<Pair<Long, Long>>, modifier: Modifier = Modifier, color: Color = C.fg) {
     val anim by animateFloatAsState(1f, tween(700), label = "chart")
     Canvas(modifier) {
         if (points.size < 2) return@Canvas
