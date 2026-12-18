@@ -2,7 +2,7 @@ import { tick } from "@/lib/engine";
 import { runAutoReply } from "@/lib/autoreply";
 import { hasCronSecret } from "@/lib/auth";
 import { salesFollowups } from "@/lib/salesai";
-import { ytTick } from "@/lib/youtube";
+import { ytThumbTick, ytTick } from "@/lib/youtube";
 import { ytCommentTick } from "@/lib/ytcomments";
 import { statsSnapshot } from "@/lib/stats";
 
@@ -20,5 +20,6 @@ export async function GET(req: Request) {
   // views history for the phone app (once an hour)
   const stats = Date.now() - t0 < 30e3 ? await statsSnapshot().catch((e) => ({ error: String(e?.message || e) })) : { skipped: "no time" };
   const yt_comments = Date.now() - t0 < 35e3 ? await ytCommentTick({ until: t0 + 52e3 }).catch((e) => ({ error: String(e?.message || e) })) : { skipped: "no time" };
-  return Response.json({ ...post, autoreply, sales, youtube, stats, yt_comments });
+  const yt_thumbs = Date.now() - t0 < 45e3 ? await ytThumbTick(2).catch((e) => ({ error: String(e?.message || e) })) : { skipped: "no time" };
+  return Response.json({ ...post, autoreply, sales, youtube, stats, yt_comments, yt_thumbs });
 }
