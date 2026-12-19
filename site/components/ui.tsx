@@ -63,10 +63,10 @@ export function Footer({ ig }: { ig: string }) {
 }
 
 // whole picture visible: blurred copy fills the box, sharp copy fits inside (auto covers just fill)
-export function Fit({ src, eager }: { src: string; eager?: boolean }) {
+export function Fit({ src, eager, alt = "" }: { src: string; eager?: boolean; alt?: string }) {
   const ld = eager ? "eager" : "lazy";
-  if (src.startsWith("/cv/") || isGif(src)) return <img className="fit-f" src={src} alt="" loading={ld} decoding="async" />;
-  return <span className="fit"><img className="fit-b" src={px(src, 32, 40)} alt="" aria-hidden loading={ld} /><img className="fit-f" src={px(src, 384)} alt="" loading={ld} decoding="async" /></span>;
+  if (src.startsWith("/cv/") || isGif(src)) return <img className="fit-f" src={src} alt={alt} loading={ld} decoding="async" />;
+  return <span className="fit"><img className="fit-b" src={px(src, 32, 40)} alt="" aria-hidden loading={ld} /><img className="fit-f" src={px(src, 384)} alt={alt} loading={ld} decoding="async" /></span>;
 }
 // cover first, then every other screenshot / GIF / video (max 6)
 const media = (r: Repo) => [...new Set([r.cover, ...r.images].filter(Boolean))].slice(0, 6);

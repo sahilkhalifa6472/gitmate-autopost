@@ -13,8 +13,16 @@ export const metadata = {
   metadataBase: new URL(SITE),
   title: { default: "git.mate · Free open-source apps, picked by hand", template: "%s · git.mate" },
   description: "Hand-picked open-source apps from the @git.mate reels, with real screenshots, live GitHub stats and install steps anyone can follow.",
-  openGraph: { siteName: "git.mate", type: "website" },
-  twitter: { card: "summary_large_image" },
+  applicationName: "git.mate",
+  keywords: ["open source apps", "free apps", "github repos", "best github projects", "free software alternatives", "open source alternatives", "git.mate"],
+  authors: [{ name: "git.mate", url: SITE }],
+  creator: "git.mate",
+  publisher: "git.mate",
+  category: "technology",
+  formatDetection: { telephone: false, email: false, address: false },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
+  openGraph: { siteName: "git.mate", type: "website", locale: "en_US" },
+  twitter: { card: "summary_large_image", site: "@gitmate_site", creator: "@gitmate_site" },
 };
 export const viewport = { width: "device-width", initialScale: 1, themeColor: [{ media: "(prefers-color-scheme: light)", color: "#fbfbf9" }, { media: "(prefers-color-scheme: dark)", color: "#060606" }] };
 

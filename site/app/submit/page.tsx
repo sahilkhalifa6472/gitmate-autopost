@@ -2,7 +2,7 @@ import SubmitForm from "@/components/SubmitForm";
 import { Footer, Icon, Nav, Tabs } from "@/components/ui";
 import { base } from "@/lib/site";
 export const revalidate = 300;
-export const metadata = { title: "Submit your repo" };
+export const metadata = { title: "Submit your repo", description: "Built something open source? Send us the GitHub link and it can be featured in a @git.mate reel and listed here.", alternates: { canonical: "/submit" } };
 export default async function Submit() {
   const { repos, settings: s } = await base();
   const end = Date.parse(s.offerEndsAt);

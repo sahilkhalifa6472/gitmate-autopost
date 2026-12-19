@@ -2,7 +2,7 @@ import { BoardTile } from "@/components/Explore";
 import { Footer, Nav, Tabs, Ticker } from "@/components/ui";
 import { base, collections } from "@/lib/site";
 export const revalidate = 300;
-export const metadata = { title: "Collections" };
+export const metadata = { title: "Collections of free open-source apps", description: "Hand-made boards of free open-source apps that go well together, from the @git.mate reels. Updated as new repos are featured.", alternates: { canonical: "/collections" } };
 export default async function Page() {
   const { repos, settings } = await base();
   const cols = await collections(repos);
