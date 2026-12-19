@@ -49,3 +49,11 @@ export async function allTemplates(): Promise<Template[]> {
   const custom = await getTemplates().catch(() => [] as Template[]);
   return [...PRESETS, ...custom.filter((c) => !PRESETS.some((p) => p.id === c.id))];
 }
+
+// blog: automatic posts (repo guides, weekly tops, roundups) + hand-written ones from Redis
+import { allPostsFrom, storedPosts, type Post } from "./blog";
+export async function blog() {
+  const b = await base();
+  const stored = await storedPosts().catch(() => [] as Post[]);
+  return { ...b, posts: allPostsFrom(b.repos, stored) };
+}
