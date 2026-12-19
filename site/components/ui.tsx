@@ -22,7 +22,7 @@ export function Ticker({ repos }: { repos: Repo[] }) {
 }
 
 export function Nav({ on, count, ig }: { on?: string; count?: number; ig: string }) {
-  const L = [["/", "Explore", "home"], ["/search", "Categories", "search"], ["/collections", "Collections", "boards"], ["/feature", "Get featured", "feature"]];
+  const L = [["/", "Explore", "home"], ["/search", "Categories", "search"], ["/collections", "Collections", "boards"], ["/blog", "Blog", "blog"], ["/feature", "Get featured", "feature"]];
   return (
     <header className="nav">
       <Link className="logo" href="/"><span className="bead">&gt;_</span>git.mate</Link>
@@ -30,6 +30,7 @@ export function Nav({ on, count, ig }: { on?: string; count?: number; ig: string
       <Link className="srch" href="/search"><Icon n="search" s={17} /><span>Search {count ? count + " hand-picked apps" : "apps"}</span><kbd>/</kbd></Link>
       <div className="nr">
         <ThemeToggle />
+        <Link className="ib mob" href="/blog" aria-label="Blog"><Icon n="book" s={21} /></Link>
         <Link className="ib mob" href="/search" aria-label="Search"><Icon n="search" s={21} /></Link>
         <a className="btn sm igb" href={`https://instagram.com/${ig}`} target="_blank" rel="noreferrer"><Icon n="ig" s={16} /> Follow</a>
       </div>
@@ -52,7 +53,7 @@ export function Footer({ ig }: { ig: string }) {
         <a className="btn sm" style={{ marginLeft: 8 }} href="https://www.youtube.com/@gitmatedev" target="_blank" rel="noreferrer" aria-label="git.mate on YouTube"><svg width="20" height="14" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#FF0000" /><path d="M11 5.5v9l7.5-4.5z" fill="#fff" /></svg> YouTube</a>
       </div>
       <div className="fcols">
-        <div><b>Explore</b><Link href="/">Trending</Link><Link href="/search?sort=new">New this week</Link><Link href="/search?sort=stars">Most starred</Link><Link href="/collections">Collections</Link></div>
+        <div><b>Explore</b><Link href="/">Trending</Link><Link href="/search?sort=new">New this week</Link><Link href="/search?sort=stars">Most starred</Link><Link href="/collections">Collections</Link><Link href="/blog">Blog</Link><Link href="/blog?t=weekly">Top repos this week</Link></div>
         <div><b>Apps for</b><Link href="/search?p=Windows">Windows</Link><Link href="/search?p=Mac">Mac</Link><Link href="/search?p=Android">Android</Link><Link href="/search?p=Linux">Linux</Link></div>
         <div><b>Builders</b><Link href="/feature">Get featured</Link><Link href="/submit">Submit a repo</Link></div>
         <div><b>git.mate</b><a href={`https://instagram.com/${ig}`}>Instagram</a><a href="https://www.youtube.com/@gitmatedev">YouTube</a><Link href="/feature#faq">Questions</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></div>
