@@ -21,7 +21,7 @@ export default function SearchClient({ repos, init }: { repos: Repo[]; init: { q
   const sortChips = (cls?: string) => <div className={`chips ${cls || ""}`} style={{ flexWrap: cls ? "nowrap" : "wrap", marginBottom: cls ? 14 : 0 }}>{SORTS.map((s) => <span key={s} role="button" tabIndex={0} className={sort === s ? "on" : ""} onClick={() => setSort(s)}>{s}</span>)}</div>;
   return (
     <section className="sec" style={{ paddingTop: 20 }}>
-      <h2>Find your next app</h2>
+      <h1 className="h2">Find your next app</h1>
       <div className="sbig"><Icon n="search" s={22} /><input id="sq" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search apps, problems, platforms" aria-label="Search apps" autoFocus={!!init.q} />{q && <button className="btn sm g" onClick={() => setQ("")}>Clear</button>}</div>
       <div className="chips" style={{ marginBottom: 6 }}>{["All", "Windows", "Mac", "Android", "Linux"].map((x) => <span key={x} role="button" tabIndex={0} className={p === x ? "on" : ""} onClick={() => setP(x)}>{x !== "All" && <Icon n={PI[x]} s={13} />}{x}</span>)}</div>
       {sortChips("mob")}

@@ -12,7 +12,7 @@ export default async function Submit() {
       <Nav on="feature" count={repos.length} ig={s.instagram} />
       <section className="sec" style={{ paddingTop: 22 }}>
         {s.bogo && <span className="pill k"><Icon n="bolt" s={12} /> Launch offer · buy 1, get 1 free</span>}
-        <h2 style={{ marginTop: 12 }}>Just paste your repo link.</h2>
+        <h1 className="h2" style={{ marginTop: 12 }}>Just paste your repo link.</h1>
         <p className="mut" style={{ margin: "6px 0 0" }}>That’s it. We build everything else, the same way we make our reels.</p>
         <SubmitForm price={s.price} regular={s.regular} bogo={s.bogo} endsIn={endsIn} />
       </section>

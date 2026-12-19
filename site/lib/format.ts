@@ -23,7 +23,10 @@ export const owner = (repo: string) => repo.split("/")[0];
 // resized WebP through Vercel's image optimizer (cached): screenshots are often 1-3 MB PNGs.
 // Local paths, SVGs and videos go as they are. w must be one of Next's image sizes.
 export type W = 32 | 64 | 96 | 128 | 256 | 384 | 640 | 828 | 1080;
+// Our own auto covers (/cv/<slug>, 1080x1350 PNG ~700 KB) and seed JPGs go through the optimizer too.
 export const px = (u: string | undefined, w: W, q = 70) =>
-  !u || u.startsWith("/") || u.startsWith("data:") || /\.(svg|mp4|webm|mov)(\?|#|$)/i.test(u) ? u || "" : `/_next/image?url=${encodeURIComponent(u)}&w=${w}&q=${q}`;
+  !u || (u.startsWith("/") && !/^\/(cv\/[^?]+$|seed\/)/.test(u)) || u.startsWith("data:") || /\.(svg|mp4|webm|mov)(\?|#|$)/i.test(u) ? u || "" : `/_next/image?url=${encodeURIComponent(u)}&w=${w}&q=${q}`;
+// README badges (shields.io, skills.sh, etc.) are SVGs the optimizer refuses (400): never use them as screenshots
+export const isBadge = (u?: string) => !!u && /shields\.io|badge|badgen|skills\.sh\/b\/|star-history|contrib\.rocks|visitor|hits\.|komarev|github-readme-stats|api\.producthunt|\.svg(\?|#|$)/i.test(u);
 // GIFs can't be resized by the optimizer (some README GIFs are 9 MB): never use one as a cover/thumbnail
 export const isGif = (u?: string) => !!u && /\.gif(\?|#|$)/i.test(u);

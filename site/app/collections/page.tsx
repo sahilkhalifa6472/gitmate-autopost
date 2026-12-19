@@ -11,7 +11,7 @@ export default async function Page() {
       <Ticker repos={repos} />
       <Nav on="boards" count={repos.length} ig={settings.instagram} />
       <section className="sec" style={{ paddingTop: 22 }}>
-        <h2>Collections</h2><p className="mut" style={{ margin: "6px 0 22px" }}>Boards of apps that go well together. We keep them updated.</p>
+        <h1 className="h2">Collections</h1><p className="mut" style={{ margin: "6px 0 22px" }}>Boards of apps that go well together. We keep them updated.</p>
         {cols.length ? <div className="boards">{cols.map((c) => <BoardTile key={c.id} c={c} />)}</div> : <p className="mut">No collections yet.</p>}
       </section>
       <Footer ig={settings.instagram} />
