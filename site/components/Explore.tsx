@@ -33,14 +33,14 @@ export default function Explore({ repos, settings, totalStars, cols }: { repos: 
         <div className="erows" aria-label="Apps on git.mate">
           {[rowA, rowB].map((row, ri) => <div key={ri} className={`erow ${ri ? "b" : "a"}`}><div className="etrack" style={{ animationDuration: `${Math.max(60, row.length * (ri ? 9 : 8))}s` }}>{[...row, ...row].map((r, i) => (
             <Link key={r.slug + i} className="ecard" href={`/r/${r.slug}`} tabIndex={i >= row.length ? -1 : undefined} aria-hidden={i >= row.length ? true : undefined}>
-              <div className="eph"><Fit src={r.images.find((u) => !isGif(u)) || r.cover} eager={i < 6} /><i>{r.category}</i></div>
+              <div className="eph"><Fit src={r.images.find((u) => !isGif(u)) || r.cover} eager={i < 6} alt={`${r.name} screenshot`} /><i>{r.category}</i></div>
               <div className="em"><b>{r.name}</b><span>★ {k(r.gh?.stars)}</span></div>
               <small>{r.hook || r.about}</small>
             </Link>))}</div></div>)}
         </div>
       </section>
       <div className="sec" style={{ paddingBottom: 6, paddingTop: 14 }}><div className="sh"><h3 style={{ margin: 0 }}>Fresh from the reels</h3><Link href="/search?sort=new">See all</Link></div></div>
-      <div className="stories">{repos.slice(0, 16).map((r, i) => <Link key={r.slug} className="st" href={`/r/${r.slug}`}><div className="ring"><div><img src={`/cv/${r.slug}?f=hl`} alt="" loading="lazy" /></div></div>{i < 3 && <i className="new">NEW</i>}<span>{r.name}</span></Link>)}</div>
+      <div className="stories">{repos.slice(0, 16).map((r, i) => <Link key={r.slug} className="st" href={`/r/${r.slug}`}><div className="ring"><div><img src={`/cv/${r.slug}?f=hl`} alt={`${r.name} icon`} loading="lazy" /></div></div>{i < 3 && <i className="new">NEW</i>}<span>{r.name}</span></Link>)}</div>
       {spot && <>
         <div className="sec" style={{ paddingBottom: 10 }}><div className="sh"><h2>Repo of the day</h2></div></div>
         <section className="spot">
@@ -86,5 +86,5 @@ export default function Explore({ repos, settings, totalStars, cols }: { repos: 
 // only what a feed card shows, so the page doesn't ship every repo's full data
 const lite = (r: Repo): Repo => ({ slug: r.slug, repo: r.repo, name: r.name, hook: r.hook, about: r.about.length > 140 ? r.about.slice(0, 140) : r.about, problem: "", category: r.category, platforms: (r.platforms || []).slice(0, 3), ease: r.ease, features: [], images: r.images.slice(0, 6), cover: r.cover, icon: r.icon, featured: r.featured, fromDm: r.fromDm, reelViews: r.reelViews, status: r.status, addedAt: "", gh: r.gh ? { ...r.gh, weeks: undefined, languages: [], topics: [], description: "" } : undefined });
 export function BoardTile({ c }: { c: Col }) {
-  return <Link className="board" href={`/c/${c.id}`}><div className="col">{c.items.slice(0, 3).map((r) => <div key={r.slug}><img src={px(r.cover, 384)} alt="" loading="lazy" /></div>)}</div><b>{c.title}</b><small>{c.items.length} apps · by git.mate</small></Link>;
+  return <Link className="board" href={`/c/${c.id}`}><div className="col">{c.items.slice(0, 3).map((r) => <div key={r.slug}><img src={px(r.cover, 384)} alt={r.name} loading="lazy" /></div>)}</div><b>{c.title}</b><small>{c.items.length} apps · by git.mate</small></Link>;
 }

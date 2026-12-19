@@ -13,8 +13,16 @@ export const metadata = {
   metadataBase: new URL(SITE),
   title: { default: "git.mate · Free open-source apps, picked by hand", template: "%s · git.mate" },
   description: "Hand-picked open-source apps from the @git.mate reels, with real screenshots, live GitHub stats and install steps anyone can follow.",
-  openGraph: { siteName: "git.mate", type: "website" },
-  twitter: { card: "summary_large_image" },
+  applicationName: "git.mate",
+  keywords: ["open source apps", "free apps", "github repos", "best github projects", "free software alternatives", "open source alternatives", "git.mate"],
+  authors: [{ name: "git.mate", url: SITE }],
+  creator: "git.mate",
+  publisher: "git.mate",
+  category: "technology",
+  formatDetection: { telephone: false, email: false, address: false },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
+  openGraph: { siteName: "git.mate", type: "website", locale: "en_US" },
+  twitter: { card: "summary_large_image", site: "@gitmate_site", creator: "@gitmate_site" },
 };
 export const viewport = { width: "device-width", initialScale: 1, themeColor: [{ media: "(prefers-color-scheme: light)", color: "#fbfbf9" }, { media: "(prefers-color-scheme: dark)", color: "#060606" }] };
 
@@ -23,9 +31,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet" />
+        {/* fonts are self-hosted in public/fonts (declared at the top of globals.css): preload the main one */}
+        <link rel="preload" href="/fonts/inter-tight-latin-1.woff2" as="font" type="font/woff2" crossOrigin="" />
         {GTM && <script dangerouslySetInnerHTML={{ __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM}');` }} />}
         <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("gm-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}` }} />
       </head>

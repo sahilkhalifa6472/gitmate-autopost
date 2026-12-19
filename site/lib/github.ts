@@ -72,7 +72,7 @@ export async function fetchReadme(repo: string, branch: string) {
   for (const m of md.matchAll(/!\[[^\]]*\]\(([^)\s]+)[^)]*\)/g)) urls.push(m[1]);
   for (const m of md.matchAll(/<img[^>]+src=["']([^"']+)["']/gi)) urls.push(m[1]);
   for (const m of md.matchAll(/^(https:\/\/github\.com\/user-attachments\/assets\/[\w-]+)\s*$/gm)) urls.push(m[1]);
-  const bad = /shields\.io|badge|badgen|img\.shields|\.svg(\?|$)|star-history|contrib\.rocks|buymeacoffee|ko-fi|sponsor|visitor|hits\.|komarev|github-readme-stats|api\.producthunt|discord/i;
+  const bad = /shields\.io|skills\.sh\/b\/|badge|badgen|img\.shields|\.svg(\?|$)|star-history|contrib\.rocks|buymeacoffee|ko-fi|sponsor|visitor|hits\.|komarev|github-readme-stats|api\.producthunt|discord/i;
   const images = [...new Set(urls.map(abs))].filter((u) => !bad.test(u)).slice(0, 8);
   const strip = (s: string) => s.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/<[^>]+>/g, "").replace(/[*_`~]/g, "").replace(/^\W*:\w+:\s*/, "").replace(/^[^\w"(]+/u, "").trim();
   const features: string[] = [];

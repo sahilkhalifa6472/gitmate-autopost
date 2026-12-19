@@ -6,7 +6,7 @@ import { Icon } from "./ui";
 export const okImg = (u?: string) => !!u && !isGif(u);
 
 export function Img({ src, w, eager }: { src: string; w: 384 | 640 | 828; eager?: boolean }) {
-  if (src.startsWith("/cv/")) return <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" />;
+  if (src.startsWith("/cv/")) return <img src={px(src, 640)} alt="" loading={eager ? "eager" : "lazy"} decoding="async" />;
   return <><img className="bk" src={px(src, 32, 40)} alt="" aria-hidden loading={eager ? "eager" : "lazy"} /><img src={px(src, w)} alt="" loading={eager ? "eager" : "lazy"} decoding="async" /></>;
 }
 export function Cover({ c, big, eager }: { c: PostCard; big?: boolean; eager?: boolean }) {

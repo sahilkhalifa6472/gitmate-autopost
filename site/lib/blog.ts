@@ -67,7 +67,11 @@ export function repoPost(r: Repo): Post {
   const lic = safeLicense(g?.license);
   const hook = clean(r.hook || "");
   const about = sentence(r.about || g?.description || `${r.name} is an open-source ${r.category.toLowerCase()} project on GitHub`);
-  const title = trim(`${r.name}: ${hook || lower1(about.replace(/\.$/, ""))}`, 62) + (P2.length && P2.length <= 2 ? ` (${P2.join(" & ")})` : "");
+  // "What is X? ..." so the guide targets "what is X" searches and never shares a title with the /r/X listing page
+  const nameRe = new RegExp("^" + r.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*[:\\-–—]?\\s*", "i");
+  const hk = hook.replace(nameRe, "").trim();
+  const what = hk && hk.toLowerCase() !== r.name.toLowerCase() ? hk : lower1(about.replace(nameRe, "").replace(/^(is|an?|the)\s+/i, "").replace(/\.$/, ""));
+  const title = trim(`What is ${r.name}? ${what ? what.charAt(0).toUpperCase() + what.slice(1) : "Features, install and FAQ"}`, 62) + (P2.length && P2.length <= 2 ? ` (${P2.join(" & ")})` : "");
   const free = `Free and open source${P2.length ? " for " + pl : ""}`;
   const description = trim(`${about.startsWith(r.name) ? about : `${r.name}: ${about}`} ${free}, ★ ${k(g?.stars)} on GitHub. Features, install steps and FAQ.`, 158);
   const B: string[] = [];

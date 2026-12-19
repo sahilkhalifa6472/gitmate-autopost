@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { Copy, Gallery, Install } from "@/components/client";
 import { Av, Card, Icon, PI } from "@/components/ui";
-import { ago, EASE, k, n0, owner, px } from "@/lib/format";
+import { ago, EASE, isGif, k, n0, owner, px } from "@/lib/format";
 import { STEPS } from "@/lib/steps";
 import type { Repo, Settings } from "@/lib/types";
 import type { Item } from "@/lib/tpl";
+// screenshots: resized WebP (GIFs stay as they are, the optimizer can not animate them)
+const pic = (u?: string) => (u && isGif(u) ? u : px(u, 1080));
 
 export type Ctx = { r: Repo; s: Settings; sim: Repo[] };
 const strip = (h: string) => h.replace(/<[^>]+>/g, "");
@@ -45,7 +47,7 @@ function hero(v: string, { r, s }: Ctx) {
     case "bento": return <section className="x-bh"><Ic r={r} /><div><h1>{r.name}</h1><small className="mono">{r.repo} · {r.category}</small></div><div className="x-bhr"><Btns r={r} /></div><p>{r.about}</p></section>;
     case "stage3d": { const im = shots(r); return <section className="x-s3">
       <div><div className="x-path mono">~/explore/{r.category.toLowerCase().replace(/\W+/g, "-")}/<b>{r.slug}</b></div><h1>{r.name}</h1><p className="x-lede">{r.about}</p><Btns r={r} dark /><Plats r={r} /></div>
-      <div className="x-stage"><div className="x-glow" />{im.slice(0, 3).map((u, n) => <img key={u} className={"s" + n} src={u} alt="" />)}</div>
+      <div className="x-stage"><div className="x-glow" />{im.slice(0, 3).map((u, n) => <img key={u} className={"s" + n} src={pic(u)} alt={`${r.name} screenshot`} />)}</div>
     </section>; }
     case "ide": return <section className="x-ide">
       <div className="x-tb"><i /><i /><i /><span>{r.slug} — git.mate</span></div>
@@ -86,13 +88,13 @@ function hero(v: string, { r, s }: Ctx) {
 function gallery(v: string, { r }: Ctx) {
   const im = shots(r); if (!im.length) return null;
   switch (v) {
-    case "grid": return <div className="x-ig">{im.slice(0, 6).map((u) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="" loading="lazy" /></a>)}</div>;
-    case "framed": return <figure className="x-fr"><div><img src={im[0]} alt={`${r.name} screenshot`} /></div><figcaption className="mono">Fig. 1 — {r.name}</figcaption></figure>;
-    case "tilt": return <div className="x-tilt"><span className="pill k">{im.length} screen{im.length > 1 ? "s" : ""}</span><img className="a" src={im[0]} alt="" />{im[1] && <img className="b" src={im[1]} alt="" />}</div>;
+    case "grid": return <div className="x-ig">{im.slice(0, 6).map((u) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={pic(u)} alt={`${r.name} screenshot`} loading="lazy" /></a>)}</div>;
+    case "framed": return <figure className="x-fr"><div><img src={pic(im[0])} alt={`${r.name} screenshot`} /></div><figcaption className="mono">Fig. 1 — {r.name}</figcaption></figure>;
+    case "tilt": return <div className="x-tilt"><span className="pill k">{im.length} screen{im.length > 1 ? "s" : ""}</span><img className="a" src={pic(im[0])} alt={`${r.name} screenshot`} />{im[1] && <img className="b" src={pic(im[1])} alt={`${r.name} screenshot`} />}</div>;
     case "window": return <div className="x-win"><div className="x-wb2"><i /><i /><i /><span>preview · {im.length} screen{im.length > 1 ? "s" : ""}</span></div><Gallery images={im} name={r.name} /></div>;
-    case "stage": return <div className="x-st"><div className="x-sw"><div><div className="x-wb2"><i /><i /><i /><span>{r.name}</span></div><img src={im[0]} alt="" /></div></div>
+    case "stage": return <div className="x-st"><div className="x-sw"><div><div className="x-wb2"><i /><i /><i /><span>{r.name}</span></div><img src={pic(im[0])} alt={`${r.name} screenshot`} /></div></div>
       {r.gh && <div className="x-fl f1"><small className="mono">★ stars</small><b>{k(r.gh.stars)}</b></div>}{r.reelViews && <div className="x-fl f2"><small className="mono">▶ reel views</small><b>{r.reelViews}</b></div>}{r.gh?.commits ? <div className="x-fl f3"><small className="mono">commits</small><b>{n0(r.gh.commits)}</b></div> : null}</div>;
-    case "strip": return <div className="x-strip">{im.slice(0, 3).map((u) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="" loading="lazy" /></a>)}</div>;
+    case "strip": return <div className="x-strip">{im.slice(0, 3).map((u) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={pic(u)} alt={`${r.name} screenshot`} loading="lazy" /></a>)}</div>;
     default: return <Gallery images={im} name={r.name} />;
   }
 }
