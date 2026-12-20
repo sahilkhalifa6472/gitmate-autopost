@@ -28,6 +28,12 @@ export const FREE_CUTOFF = "2026-11-14T00:00:00Z";
 export type OrderCfg = { price: number; paypal: string; usdc: string; per_day: number };
 export const DEFAULT_ORDER_CFG: OrderCfg = { price: 9, paypal: "", usdc: "", per_day: 1 };
 
+// SAFE MODE (owner rule 2026-12-20, after the Nov "prohibited commercial practices" DM ban):
+// no automatic offer, price, payment details or pay buttons are EVER sent in DMs. FEATURE / repo-link DMs are
+// only recorded here and the AI lead chat (salesai.ts) answers them, without any money talk.
+// Only the env var ALLOW_PAY_DMS=1 turns the old paid flow back on.
+export const NO_PAY_DMS = process.env.ALLOW_PAY_DMS !== "1";
+
 export const getOrders = () => get<Order[]>("orders", []);
 export const saveOrders = (o: Order[]) => set("orders", o);
 export const getFree = () => get<FreeRepo[]>("free_repos", []);
@@ -94,6 +100,7 @@ export async function handleOrderDM(m: { igsid: string; mid: string; text: strin
   // payment method picked (button tap, or typed "paypal" / "crypto")
   const pay = m.payload === "GM_PAY_PAYPAL" || /^\W*pay\s*pal\W*$/i.test(t) ? "paypal"
     : m.payload === "GM_PAY_USDC" || /^\W*(crypto|usdc|solana|sol)(\s*\(usdc\))?\W*$/i.test(t) ? "usdc" : "";
+  if (NO_PAY_DMS) return safeOrderDM(m);
   if (pay) return payMethod(m.igsid, m.mid, pay);
   const wantsFeature = /\bfeature\b/i.test(t);
   const tx = TX_RE.exec(t)?.[1];
@@ -158,6 +165,31 @@ export async function handleOrderDM(m: { igsid: string; mid: string; text: strin
     await say(!o.repo ? "Thanks! 🙌 Now send your GitHub repo (or project) link here." : "Thanks! 🙌 Now send the payment screenshot (or the Solana tx link) here.");
   }
   return true;
+}
+
+// Safe mode: remember who asked to be featured (and their link), send nothing ourselves; the AI lead chat answers ("ai").
+async function safeOrderDM(m: { igsid: string; mid: string; text: string; images: string[]; payload?: string }) {
+  const t = m.text || "";
+  const wantsFeature = /\bfeature\b/i.test(t);
+  const anyUrl = /https?:\/\/[^\s]+/i.exec(t)?.[0].replace(/[.,)]+$/, "") || "";
+  const repo = repoOf(t) || (anyUrl && !/solscan|solana\.fm|explorer\.solana|paypal\.(com|me)/i.test(anyUrl) ? anyUrl : "");
+  if (m.payload?.startsWith("GM_PAY_")) return "ai"; // an old pay button tapped: let the AI talk, no payment details
+  if (!wantsFeature && !repo) return false;
+  if (!(await lock("om:" + m.mid, 3600))) return true;
+  const orders = await getOrders();
+  let o = orders.find((x) => x.igsid === m.igsid && ["asked", "proof"].includes(x.status));
+  const now = new Date().toISOString();
+  if (!o) {
+    const free = await getFree();
+    if (!wantsFeature && free.some((f) => f.igsid === m.igsid || f.repo.toLowerCase() === repo.toLowerCase())) return "ai";
+    const cfg = await getConfig();
+    o = { id: m.igsid, igsid: m.igsid, user: (await ig.userName(m.igsid, ig.replyTokenFor(cfg))) || undefined, status: "asked", created_at: now, updated_at: now, proof: [], notes: [] };
+    orders.unshift(o);
+  }
+  if (repo) o.repo = repo;
+  o.updated_at = now;
+  await saveOrders(orders);
+  return "ai";
 }
 
 // a link sent with real words next to it, and the AI salesman is on

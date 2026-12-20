@@ -1,0 +1,136 @@
+// DM / comment anti-block guard. EVERY automated send (private reply, DM, quick reply, card,
+// public comment reply, link comment) passes through before() first, and ok()/fail() after.
+//
+// What it enforces (defaults below, change with PUT /api/guard):
+//  - hourly + daily caps per kind (dm / comment), with a lower "warm-up" cap for new accounts
+//  - a random human-like gap between sends (never two sends back to back)
+//  - per-recipient cap (max N automated messages to one person per 24h)
+//  - no identical text blasted to many people in one hour (duplicate-text cap)
+//  - commercial words (payment, crypto, wallet, price) blocked in automated DMs unless allowed
+//    (git.mate got "prohibited commercial practices" restriction from automated paid offers + crypto address)
+//  - error backoff: rate-limit errors -> cooldown that doubles each time (30m, 1h, 2h... max 24h)
+//  - block/restriction errors -> LOCKDOWN 72h + everything automated stops until a human resets it
+//  - kill switch: paused = true stops every automated send at once
+import { get, set, incr, lock } from "./store";
+import { log } from "./data";
+
+export type Kind = "dm" | "comment";
+export type GuardConfig = {
+  paused: boolean;
+  warmup_until?: number;            // ms; until then the warm-up caps apply
+  dm_per_hour: number; dm_per_day: number;
+  comment_per_hour: number; comment_per_day: number;
+  warm_dm_per_hour: number; warm_dm_per_day: number;
+  warm_comment_per_hour: number; warm_comment_per_day: number;
+  gap_min_s: number; gap_max_s: number;   // random wait between two sends of the same kind
+  per_recipient_day: number;
+  same_text_per_hour: number;
+  allow_commercial: boolean;
+  quiet_hours?: [number, number];   // UTC hours [from, to) with no automated DMs, e.g. [3, 9]
+};
+export type GuardState = { cooldown_until?: number; strikes?: number; last_strike_at?: number; lockdown?: boolean; reason?: string };
+
+export const DEFAULT_GUARD: GuardConfig = {
+  paused: false,
+  // careful numbers: the account had a DM ban (20 Nov - 20 Dec 2026). Raise later with PUT /api/guard.
+  dm_per_hour: 15, dm_per_day: 100,
+  comment_per_hour: 30, comment_per_day: 200,
+  warm_dm_per_hour: 10, warm_dm_per_day: 40,
+  warm_comment_per_hour: 20, warm_comment_per_day: 100,
+  gap_min_s: 8, gap_max_s: 20,
+  per_recipient_day: 10, // a real back-and-forth chat needs a few replies
+  same_text_per_hour: 12,
+  allow_commercial: false,
+};
+
+// money words: an automated DM with any of these is never sent (git.mate rule: no payment talk in DMs at all)
+export const COMMERCIAL = /\b(usdc|usdt|btc|bitcoin|eth|solana|wallet|crypto|paypal|upi|gpay|venmo|cashapp|bank transfer|pay|pays|paying|paid|payment|payments|invoice|discount|buy|buy now|price|prices|pricing|cost|costs|fee|fees|charge|charges|money|dollars?|usd|inr|rupees?|paise|paisa|kharcha|daam|keemat|checkout|refund)\b|[$₹€£]\s?\d|\d\s?(\$|usd|rs|inr)\b|\brs\.?\s?\d/i;
+const RATE_CODES = [4, 17, 32, 613, 80002, 80006];
+const BLOCK_RE = /\b368\b|temporar(il)?y blocked|restricted|action.?block|spam|prohibited|policy|abusive|2534022|2018278/i;
+
+export async function getGuard(): Promise<GuardConfig> { return { ...DEFAULT_GUARD, ...(await get<Partial<GuardConfig>>("guard_cfg", {})) }; }
+export async function saveGuard(c: GuardConfig) { await set("guard_cfg", c); }
+export async function guardState(): Promise<GuardState> { return get<GuardState>("guard_state", {}); }
+async function saveState(s: GuardState) { await set("guard_state", s); }
+
+const hourKey = () => new Date().toISOString().slice(0, 13);
+const dayKey = () => new Date().toISOString().slice(0, 10);
+const hash = (s: string) => [...s.replace(/@\w[\w.]*/g, "@u").toLowerCase()].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export class GuardStop extends Error {
+  constructor(msg: string) { super("GUARD " + msg); }
+}
+
+// Throws GuardStop when the send must not happen now (the caller leaves the item unanswered for a later run).
+export async function before(kind: Kind, p: { recipient?: string; text?: string }) {
+  const c = await getGuard();
+  const s = await guardState();
+  if (c.paused) throw new GuardStop("paused (kill switch on)");
+  if (s.lockdown) throw new GuardStop(`lockdown: ${s.reason || "Instagram block detected"}; reset it by hand after checking the app`);
+  if (s.cooldown_until && Date.now() < s.cooldown_until) throw new GuardStop(`cooling down until ${new Date(s.cooldown_until).toISOString()}`);
+  const h = new Date().getUTCHours();
+  if (kind === "dm" && c.quiet_hours && (c.quiet_hours[0] <= c.quiet_hours[1] ? h >= c.quiet_hours[0] && h < c.quiet_hours[1] : h >= c.quiet_hours[0] || h < c.quiet_hours[1])) throw new GuardStop("quiet hours");
+  if (kind === "dm" && p.text && !c.allow_commercial && COMMERCIAL.test(p.text)) throw new GuardStop("commercial words in an automated DM (payment/crypto/price): send it by hand");
+
+  const warm = !!c.warmup_until && Date.now() < c.warmup_until;
+  const perH = kind === "dm" ? (warm ? c.warm_dm_per_hour : c.dm_per_hour) : (warm ? c.warm_comment_per_hour : c.comment_per_hour);
+  const perD = kind === "dm" ? (warm ? c.warm_dm_per_day : c.dm_per_day) : (warm ? c.warm_comment_per_day : c.comment_per_day);
+  if ((await get<number>(`g:${kind}:h:${hourKey()}`, 0)) >= perH) throw new GuardStop(`${kind} hourly cap ${perH} reached`);
+  if ((await get<number>(`g:${kind}:d:${dayKey()}`, 0)) >= perD) throw new GuardStop(`${kind} daily cap ${perD} reached`);
+  if (p.recipient && (await get<number>(`g:r:${p.recipient}:${dayKey()}`, 0)) >= c.per_recipient_day) throw new GuardStop(`recipient cap ${c.per_recipient_day}/day`);
+  if (p.text && (await get<number>(`g:t:${hash(p.text)}:${hourKey()}`, 0)) >= c.same_text_per_hour) throw new GuardStop("same text sent too often this hour: add more variants");
+
+  // human-like spacing: wait a random gap since the last send of this kind (max 25s inside one run)
+  const gap = (c.gap_min_s + Math.random() * Math.max(0, c.gap_max_s - c.gap_min_s)) * 1000;
+  const last = await get<number>(`g:${kind}:last`, 0);
+  const wait = last + gap - Date.now();
+  if (wait > 25e3) throw new GuardStop("spacing: next send later");
+  if (wait > 0) await sleep(wait);
+  if (!(await lock(`g:${kind}:send`, 5))) throw new GuardStop("another send in progress");
+}
+
+export async function ok(kind: Kind, p: { recipient?: string; text?: string }) {
+  await set(`g:${kind}:last`, Date.now());
+  await incr(`g:${kind}:h:${hourKey()}`, 2 * 3600);
+  await incr(`g:${kind}:d:${dayKey()}`, 2 * 86400);
+  if (p.recipient) await incr(`g:r:${p.recipient}:${dayKey()}`, 2 * 86400);
+  if (p.text) await incr(`g:t:${hash(p.text)}:${hourKey()}`, 2 * 3600);
+  const s = await guardState();
+  if (s.strikes && s.last_strike_at && Date.now() - s.last_strike_at > 24 * 3600e3) { s.strikes = 0; await saveState(s); }
+}
+
+// An Instagram error on a send: rate limit -> doubling cooldown; block/restriction -> lockdown.
+export async function fail(kind: Kind, msg: string) {
+  await set(`g:${kind}:last`, Date.now());
+  const code = Number(/"code":\s*(\d+)/.exec(msg)?.[1] || 0);
+  const sub = Number(/"error_subcode":\s*(\d+)/.exec(msg)?.[1] || 0);
+  const s = await guardState();
+  if (BLOCK_RE.test(msg) || code === 368 || [2534022, 2018278].includes(sub)) {
+    s.lockdown = true; s.reason = `${kind} send blocked by Instagram (code ${code}/${sub})`; await saveState(s);
+    await log("error", `ANTI-BLOCK: Instagram refused a ${kind} as blocked/restricted. ALL automated sends stopped (lockdown). Follow the ban-recovery plan, then PUT /api/guard {reset:true}.`);
+    return;
+  }
+  if (RATE_CODES.includes(code) || /rate|limit|too many/i.test(msg)) {
+    s.strikes = (s.strikes || 0) + 1; s.last_strike_at = Date.now();
+    const mins = Math.min(24 * 60, 30 * 2 ** (s.strikes - 1));
+    s.cooldown_until = Date.now() + mins * 60e3; s.reason = `rate limit (code ${code})`;
+    await saveState(s);
+    await log("warn", `ANTI-BLOCK: rate limit on ${kind} (strike ${s.strikes}), pausing automated sends for ${mins} min`);
+    if (s.strikes >= 4) { s.lockdown = true; s.reason = "4 rate-limit strikes in 24h"; await saveState(s); await log("error", "ANTI-BLOCK: 4 rate-limit strikes in 24h, lockdown until a human resets it"); }
+  }
+}
+
+export async function resetGuard() { await saveState({}); await log("info", "Anti-block guard reset by hand"); }
+
+export async function guardStatus() {
+  const c = await getGuard(), s = await guardState();
+  return {
+    config: c, state: s,
+    warmup: !!c.warmup_until && Date.now() < c.warmup_until,
+    used: {
+      dm_hour: await get<number>(`g:dm:h:${hourKey()}`, 0), dm_day: await get<number>(`g:dm:d:${dayKey()}`, 0),
+      comment_hour: await get<number>(`g:comment:h:${hourKey()}`, 0), comment_day: await get<number>(`g:comment:d:${dayKey()}`, 0),
+    },
+  };
+}

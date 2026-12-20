@@ -74,3 +74,9 @@ export async function unlock(name: string) {
   if (redis) { await redis.del(P + "lock:" + name); return; }
   const d = fileRead(); delete d["lock:" + name]; fileWrite(d);
 }
+
+// counter with expiry (anti-block guard caps)
+export async function incr(key: string, ttlSeconds: number): Promise<number> {
+  if (redis) { const n = await redis.incr(P + key); if (n === 1) await redis.expire(P + key, ttlSeconds); return n; }
+  const d = fileRead(); d[key] = (d[key] || 0) + 1; fileWrite(d); return d[key];
+}
