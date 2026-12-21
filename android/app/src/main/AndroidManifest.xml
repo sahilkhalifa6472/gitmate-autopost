@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- OTA: the app downloads its own new APK and asks Android to install it -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Share -> git.mate: heads-up notification + short background job (WorkManager) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
     <application
         android:allowBackup="false"
@@ -24,23 +29,27 @@
             </intent-filter>
         </activity>
 
-        <!-- Share any link from another app -> "Make a reel of this" -->
+        <!-- Share any link from another app: no window at all, the user stays in Instagram etc.
+             The link is sent by ShareWorker and the result shows as a heads-up notification. -->
         <activity
             android:name=".ShareActivity"
             android:exported="true"
-            android:label="Make a reel"
-            android:theme="@style/Theme.Gitmate.Share"
-            android:windowSoftInputMode="adjustResize"
+            android:label="git.mate"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:taskAffinity=""
             android:excludeFromRecents="true"
-            android:noHistory="true"
-            android:launchMode="singleInstance"
-            android:taskAffinity="">
+            android:noHistory="true">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
