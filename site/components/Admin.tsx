@@ -218,6 +218,8 @@ function Sets({ d, reload, flash }: { d: Data; reload: () => void; flash: (m: st
       <label htmlFor="sPP">PayPal email <small>Pay button opens PayPal with the exact amount + order code. Empty = uses the PayPal saved on your dashboard{d.paypal ? ` (${d.paypal})` : ""}</small><input id="sPP" type="email" value={s.paypalEmail || ""} onChange={(e) => setS({ ...s, paypalEmail: e.target.value })} placeholder={d.paypal || "you@email.com"} /></label>
       <label htmlFor="sPay">Other payment link <small>Optional. Overrides PayPal email (PayPal.me / Gumroad / Razorpay, https://)</small><input id="sPay" value={s.payLink} onChange={(e) => setS({ ...s, payLink: e.target.value })} placeholder="leave empty to use PayPal" /></label>
       <label htmlFor="sIg">Instagram handle<input id="sIg" value={s.instagram} onChange={(e) => setS({ ...s, instagram: e.target.value })} /></label>
+      <label htmlFor="sMail">Contact email <small>Shown on Contact, About and Privacy pages</small><input id="sMail" type="email" value={s.contactEmail || ""} onChange={(e) => setS({ ...s, contactEmail: e.target.value })} placeholder="you@email.com" /></label>
+      <label htmlFor="sAds">AdSense publisher ID <small>From AdSense, like ca-pub-1234567890123456. Adds the AdSense code + /ads.txt to the site. Empty = no ads</small><input id="sAds" value={s.adsense || ""} onChange={(e) => setS({ ...s, adsense: e.target.value })} placeholder="ca-pub-..." /></label>
       <div className="acts abar"><button className="btn" onClick={() => post("/api/admin/settings", s).then(() => { flash("Settings saved"); reload(); }).catch((e) => flash(e.message))}>Save settings</button></div>
     </div>
   );

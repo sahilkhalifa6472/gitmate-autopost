@@ -17,7 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const newestPost = posts.map((p) => t(p.updatedAt || p.publishedAt)).filter(Boolean).sort((a, b) => +b! - +a!)[0] || newest;
   const main: [string, number, "daily" | "weekly" | "monthly"][] = [
     ["", 1, "daily"], ...(settings.mode === "live" ? [] : [["/explore", 0.7, "daily"] as [string, number, "daily"]]),
-    ["/blog", 0.8, "daily"], ["/collections", 0.7, "weekly"], ["/search", 0.6, "daily"], ["/feature", 0.6, "monthly"], ["/submit", 0.5, "monthly"], ["/privacy", 0.2, "monthly"], ["/terms", 0.2, "monthly"],
+    ["/blog", 0.8, "daily"], ["/collections", 0.7, "weekly"], ["/search", 0.6, "daily"], ["/feature", 0.6, "monthly"], ["/submit", 0.5, "monthly"], ["/about", 0.4, "monthly"], ["/contact", 0.3, "monthly"], ["/privacy", 0.2, "monthly"], ["/terms", 0.2, "monthly"], ["/disclaimer", 0.2, "monthly"],
   ];
   const pages = main.map(([p, priority, changeFrequency]) => ({ url: `${SITE}${p}`, lastModified: p === "/blog" ? newestPost : p === "" || p === "/explore" ? newest : undefined, changeFrequency, priority }));
   const repoPages = repos.map((r) => ({

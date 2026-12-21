@@ -1,7 +1,7 @@
 import { Footer, Nav, Tabs } from "@/components/ui";
 import { base } from "@/lib/site";
 
-export const UPDATED = "14 December 2026";
+export const UPDATED = "21 December 2026";
 
 export async function Legal({ title, children }: { title: string; children: React.ReactNode }) {
   const { repos, settings } = await base();
