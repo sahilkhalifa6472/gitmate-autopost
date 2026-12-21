@@ -305,7 +305,10 @@ const SITE = (process.env.SITE_URL || "https://www.gitmate.site").replace(/\/$/,
 export async function siteOrdersTick() {
   const site = Object.values(await siteHash<SiteOrder>("orders")).filter((o) => ["paid", "approved", "live"].includes(o.status));
   if (!site.length) return { new: 0 };
-  const done = await get<string[]>("site_imported", []);
+  const seen = await get<string[] | null>("site_imported", null);
+  // first run: orders already paid before this feature existed are NOT booked again (owner handled them by hand)
+  if (!seen) { await set("site_imported", site.map((o) => o.id)); return { new: 0, baseline: site.length }; }
+  const done = seen;
   const fresh = site.filter((o) => !done.includes(o.id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   if (!fresh.length) return { new: 0 };
   if (!(await lock("site_orders", 60))) return { skipped: "busy" };
