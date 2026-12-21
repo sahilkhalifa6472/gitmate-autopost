@@ -2,6 +2,7 @@ import { tick } from "@/lib/engine";
 import { runAutoReply } from "@/lib/autoreply";
 import { hasCronSecret } from "@/lib/auth";
 import { leadTick } from "@/lib/salesai";
+import { siteOrdersTick } from "@/lib/orders";
 import { ytThumbTick, ytTick } from "@/lib/youtube";
 import { ytCommentTick } from "@/lib/ytcomments";
 import { statsSnapshot } from "@/lib/stats";
@@ -15,11 +16,12 @@ export async function GET(req: Request) {
   const t0 = Date.now();
   const post = await tick({ source: "cron" });
   const autoreply = await runAutoReply().catch((e) => ({ ok: false, error: String(e?.message || e) }));
+  const site_orders = await siteOrdersTick().catch((e) => ({ error: String(e?.message || e) }));
   const sales = Date.now() - t0 < 25e3 ? await leadTick({ until: t0 + 50e3 }).catch((e) => ({ error: String(e?.message || e) })) : { skipped: "no time" };
   const youtube = await ytTick().catch((e) => ({ error: String(e?.message || e) }));
   // views history for the phone app (once an hour)
   const stats = Date.now() - t0 < 30e3 ? await statsSnapshot().catch((e) => ({ error: String(e?.message || e) })) : { skipped: "no time" };
   const yt_comments = Date.now() - t0 < 35e3 ? await ytCommentTick({ until: t0 + 52e3 }).catch((e) => ({ error: String(e?.message || e) })) : { skipped: "no time" };
   const yt_thumbs = Date.now() - t0 < 45e3 ? await ytThumbTick(2).catch((e) => ({ error: String(e?.message || e) })) : { skipped: "no time" };
-  return Response.json({ ...post, autoreply, sales, youtube, stats, yt_comments, yt_thumbs });
+  return Response.json({ ...post, autoreply, site_orders, sales, youtube, stats, yt_comments, yt_thumbs });
 }

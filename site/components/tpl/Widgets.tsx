@@ -181,6 +181,8 @@ function ease(v: string, { r }: Ctx) {
 }
 
 function reel(v: string, { r, s }: Ctx) {
+  // the reel video itself (paid orders: shown here as soon as it's made, before Instagram posts it)
+  if (r.reelVideo) return <div className="panel"><div className="sh" style={{ marginBottom: 12 }}><h3 style={{ margin: 0 }}>Watch the reel</h3><span className="pill"><Icon n="ig" s={12} /> @{s.instagram}</span></div><video src={r.reelVideo} poster={r.cover || undefined} controls playsInline preload="metadata" style={{ width: "100%", maxHeight: 640, borderRadius: 14, background: "#000", display: "block" }} />{r.reelUrl ? <p className="mut" style={{ fontSize: 13.5, margin: "12px 0 0", textAlign: "center" }}><a href={r.reelUrl} target="_blank" rel="noreferrer">Watch it on Instagram</a>{r.reelViews ? ` · ${r.reelViews} views` : ""}</p> : <p className="mut" style={{ fontSize: 13.5, margin: "12px 0 0", textAlign: "center" }}>Coming soon on <b style={{ color: "var(--t)" }}>@{s.instagram}</b></p>}</div>;
   if (!r.reelUrl) return null;
   switch (v) {
     case "phone": return <a className="x-reel" href={r.reelUrl} target="_blank" rel="noreferrer"><div className="x-rbg" style={{ backgroundImage: `url(${r.cover})` }} /><div className="x-rui"><div className="x-rtop mono"><span>@{s.instagram} · Reel</span>{r.reelViews && <span>{r.reelViews} ▶</span>}</div><span className="x-pl"><Icon n="play" s={26} /></span><div>{r.problem && <span className="pill x-rp">{quote(r.problem).slice(0, 48)}</span>}<h2>{r.hook || r.name}</h2><div className="x-rcm"><b>Comment GITMATE</b> for the link</div></div></div></a>;
