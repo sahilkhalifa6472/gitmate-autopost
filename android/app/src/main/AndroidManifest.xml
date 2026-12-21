@@ -24,6 +24,22 @@
             </intent-filter>
         </activity>
 
+        <!-- Share any link from another app -> "Make a reel of this" -->
+        <activity
+            android:name=".ShareActivity"
+            android:exported="true"
+            android:label="Make a reel"
+            android:theme="@style/Theme.Gitmate.Share"
+            android:windowSoftInputMode="adjustResize"
+            android:excludeFromRecents="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

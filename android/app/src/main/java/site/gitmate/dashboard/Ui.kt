@@ -37,6 +37,9 @@ import kotlinx.coroutines.withContext
 import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.*
+import androidx.compose.material.icons.automirrored.filled.*
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.Icons
 
 // ---- colours: git.mate black & white, dark + light ----
 /** "system" | "dark" | "light", saved in prefs (More > Theme). */
@@ -85,31 +88,51 @@ fun GitmateTheme(content: @Composable () -> Unit) {
 
 // ---- tiny image loader (memory cache, no library = small APK) ----
 object Img {
-    private val cache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
+    val cache = object : LruCache<String, Bitmap>(32 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
+    /** Tests put pictures here so screenshots show real thumbnails without network. */
+    var offline = false
     suspend fun load(url: String): Bitmap? {
         cache.get(url)?.let { return it }
+        if (offline) return null
         return withContext(Dispatchers.IO) {
             try {
                 val bytes = URL(url).openStream().use { it.readBytes() }
                 val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
-                var s = 1; while (o.outWidth / (s * 2) >= 360) s *= 2
+                var s = 1; while (o.outWidth / (s * 2) >= 480) s *= 2
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = s })
                     ?.also { cache.put(url, it) }
             } catch (_: Exception) { null }
         }
     }
+    /** One frame of a remote mp4 (queue reels have no picture, only the video). */
+    suspend fun frame(url: String, atMs: Long): Bitmap? {
+        val key = "$url#$atMs"
+        cache.get(key)?.let { return it }
+        if (offline) return null
+        return withContext(Dispatchers.IO) {
+            val r = android.media.MediaMetadataRetriever()
+            try {
+                r.setDataSource(url, HashMap())
+                val b = r.getScaledFrameAtTime(atMs * 1000, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 360, 640)
+                b?.also { cache.put(key, it) }
+            } catch (_: Exception) { null } finally { try { r.release() } catch (_: Exception) {} }
+        }
+    }
 }
 
 @Composable
-fun NetImage(url: String?, modifier: Modifier = Modifier) {
-    var bmp by remember(url) { mutableStateOf<Bitmap?>(null) }
-    LaunchedEffect(url) { if (url != null) bmp = Img.load(url) }
+fun NetImage(url: String?, modifier: Modifier = Modifier, videoUrl: String? = null, atMs: Long = 2500, placeholder: String = ">_") {
+    var bmp by remember(url, videoUrl) { mutableStateOf<Bitmap?>(Img.cache.get(url ?: "") ?: Img.cache.get("$videoUrl#$atMs")) }
+    LaunchedEffect(url, videoUrl) {
+        if (bmp != null) return@LaunchedEffect
+        bmp = url?.let { Img.load(it) } ?: videoUrl?.let { Img.frame(it, atMs) }
+    }
     val a by animateFloatAsState(if (bmp != null) 1f else 0f, tween(250), label = "img")
     Box(modifier.background(C.card2), contentAlignment = Alignment.Center) {
-        if (bmp == null) Text(">_", color = C.mut, fontFamily = Mono, fontSize = 14.sp)
+        if (bmp == null) Text(placeholder, color = C.mut, fontFamily = Mono, fontSize = 14.sp)
         bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = a) }
     }
 }
@@ -263,4 +286,110 @@ fun ago(s: String?): String {
 fun istTime(s: String?): String {
     val t = parseIso(s) ?: return ""
     return SimpleDateFormat("d MMM, h:mm a", Locale.US).apply { timeZone = TimeZone.getTimeZone("Asia/Kolkata") }.format(Date(t))
+}
+
+// ---- v1.2 building blocks: headers, list rows, chips ----
+@Composable
+fun Header(title: String, sub: String? = null, onBack: (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) {
+            Box(Modifier.padding(end = 12.dp).size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(C.card).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = C.text, modifier = Modifier.size(20.dp))
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = if (onBack != null) 22.sp else 30.sp, fontWeight = FontWeight.Bold, color = C.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (sub != null) Text(sub, fontSize = 13.sp, color = C.mut, maxLines = 2)
+        }
+        trailing?.invoke()
+    }
+}
+
+@Composable
+fun Section(text: String, action: String? = null, onAction: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = C.text, modifier = Modifier.weight(1f))
+        if (action != null) Text(action, fontSize = 13.sp, color = C.mut, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { onAction?.invoke() })
+    }
+}
+
+/** Rounded square with an icon, for list rows. */
+@Composable
+fun IconTile(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color = C.text, bg: Color = C.card2, size: Int = 40) {
+    Box(Modifier.size(size.dp).clip(RoundedCornerShape(12.dp)).background(bg), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size((size * 0.5).dp))
+    }
+}
+
+@Composable
+fun RowItem(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String? = null, tint: Color = C.text, trailing: @Composable (() -> Unit)? = null, onClick: (() -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 10.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconTile(icon, tint, tint.copy(alpha = 0.12f))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 15.sp, color = C.text, fontWeight = FontWeight.SemiBold)
+            if (sub != null) Text(sub, fontSize = 12.sp, color = C.mut, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        if (trailing != null) trailing() else if (onClick != null)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = C.mut)
+    }
+}
+
+/** Filled status chip: colour + label. */
+@Composable
+fun Chip(text: String, color: Color, filled: Boolean = true) {
+    Row(Modifier.clip(RoundedCornerShape(50)).background(if (filled) color.copy(alpha = 0.14f) else Color.Transparent)
+        .border(1.dp, color.copy(alpha = if (filled) 0f else 0.5f), RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(color))
+        Spacer(Modifier.width(5.dp))
+        Text(text, fontSize = 11.sp, color = color, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+/** Selectable chip with a count, e.g. "Waiting 24". */
+@Composable
+fun FilterChip(text: String, count: Int?, on: Boolean, onClick: () -> Unit) {
+    val bg by animateColorAsState(if (on) C.fg else C.card, tween(200), label = "fc")
+    val fg by animateColorAsState(if (on) C.onFg else C.text, tween(200), label = "fct")
+    Row(Modifier.clip(RoundedCornerShape(50)).background(bg).border(1.dp, if (on) C.fg else C.line, RoundedCornerShape(50))
+        .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        if (count != null) { Spacer(Modifier.width(6.dp)); Text("$count", color = fg.copy(alpha = 0.6f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+    }
+}
+
+@Composable
+fun Avatar(name: String, size: Int = 46) {
+    val palette = listOf(0xFFE1306C, 0xFF7C3AED, 0xFF2563EB, 0xFF059669, 0xFFD97706, 0xFFDC2626, 0xFF0891B2)
+    val c = Color(palette[(name.hashCode() and 0x7fffffff) % palette.size])
+    Box(Modifier.size(size.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+        Text(name.trimStart('@').take(1).uppercase().ifEmpty { "?" }, color = c, fontWeight = FontWeight.Bold, fontSize = (size * 0.4).sp)
+    }
+}
+
+/** 9:16 reel picture with an optional play badge and corner label. */
+@Composable
+fun ReelThumb(url: String?, videoUrl: String?, atMs: Long, modifier: Modifier, badge: String? = null, play: Boolean = true) {
+    Box(modifier.clip(RoundedCornerShape(12.dp))) {
+        NetImage(url, Modifier.fillMaxSize(), videoUrl, atMs)
+        if (play) Box(Modifier.align(Alignment.Center).size(28.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0x66000000)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(18.dp))
+        }
+        if (badge != null) Text(badge, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.BottomStart).padding(5.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x99000000)).padding(horizontal = 5.dp, vertical = 1.dp))
+    }
+}
+
+fun inTime(s: String?): String {
+    val t = parseIso(s) ?: return ""
+    val m = (t - System.currentTimeMillis()) / 60000
+    return when { m <= 0 -> "any minute"; m < 60 -> "in ${m}m"; m < 1440 -> "in ${m / 60}h ${m % 60}m"; else -> "in ${m / 1440}d" }
+}
+fun istClock(s: String?): String {
+    val t = parseIso(s) ?: return ""
+    return SimpleDateFormat("h:mm a", Locale.US).apply { timeZone = TimeZone.getTimeZone("Asia/Kolkata") }.format(Date(t))
 }

@@ -1,17 +1,24 @@
 package site.gitmate.dashboard
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,46 +27,97 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** Renders the Stats home with sample data to PNGs (build/shots) to check the design. */
+/**
+ * Renders every screen to build/shots/<name>.png to check the design without a phone.
+ * Data: build/fixtures (json) (real dashboard answers) + build/fixtures/img (thumbnails), made by a helper script.
+ */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w400dp-h2000dp-xxhdpi")
+@Config(sdk = [34], qualifiers = "w400dp-h880dp-xxhdpi")
 class Shots {
     @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
+    private val fx = File("build/fixtures")
 
-    private fun sample(): JSONObject {
-        val now = System.currentTimeMillis(); val h = 3600_000L
-        val series = JSONArray()
-        var v = 800_000L
-        for (i in 26 downTo 0) { v += (500 + (i * 137 % 7) * 900 + if (i in 8..12) 6000 else 0).toLong(); series.put(JSONObject().put("t", now - i * h).put("v", v)) }
-        val iso = { ms: Long -> java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'").apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(ms)) }
-        val top = JSONArray()
-        listOf(Triple("ig", "BatteryHub: battery % of your phone, watch and buds in one place", 63501L), Triple("ig", "RealSaves: turn the reels you save into a real library", 1145L),
-            Triple("yt", "Sync Spotify playlists without paying", 320L), Triple("yt", "RealSaves: turn the reels you save", 240L), Triple("ig", "Phone to PC file transfer, no cable", 198L))
-            .forEachIndexed { i, (p, t, g) -> top.put(JSONObject().put("platform", p).put("id", "x$i").put("title", t).put("gained", g).put("views", g * 3 + 900).put("likes", g / 30).put("comments", g / 400).put("posted_at", iso(now - (i + 2) * 7 * h)).put("new", i == 0)) }
-        return JSONObject().put("ready", true).put("updated_at", iso(now - 5 * 60000)).put("partial", false)
-            .put("totals", JSONObject().put("ig", JSONObject().put("views", 824979).put("gained", 64646).put("posts", 89).put("new_posts", 2).put("prev", 41200))
-                .put("yt", JSONObject().put("views", 8261).put("gained", 867).put("posts", 10).put("new_posts", 4).put("prev", 1300)))
-            .put("top", top).put("series", series)
+    private fun json(n: String): JSONObject? = File(fx, "$n.json").takeIf { it.exists() }?.let { JSONObject(it.readText()) }
+
+    @Before fun setup() {
+        Api.init(rule.activity)
+        rule.activity.getSharedPreferences("gitmate", 0).edit().putString("cookie", "gm_session=test").commit()
+        Img.offline = true
+        val idx = File(fx, "img/index.json")
+        if (idx.exists()) JSONObject(idx.readText()).let { o ->
+            o.keys().forEach { k -> BitmapFactory.decodeFile(File(fx, "img/" + o.getString(k)).path)?.let { Img.cache.put(k, it) } }
+        }
     }
 
-    private fun shot(name: String, dark: Boolean) {
-        ThemeState.mode = if (dark) "dark" else "light"
-        rule.setContent {
-            GitmateTheme {
-                LazyColumn(Modifier.fillMaxSize().background(C.bg), contentPadding = PaddingValues(16.dp)) {
-                    statsContent(sample(), "all", "24h", {}, {}, {})
-                }
-            }
-        }
+    private fun capture(name: String) {
         rule.waitForIdle()
+        Thread.sleep(300); rule.mainClock.advanceTimeBy(1000); rule.waitForIdle()
         val v = rule.activity.window.decorView
         val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
         v.draw(android.graphics.Canvas(bmp))
-        val f = File("build/shots/$name.png").apply { parentFile!!.mkdirs() }
-        f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        File("build/shots/$name.png").apply { parentFile!!.mkdirs() }.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun statsDark() = shot("stats-dark", true)
-    @Test fun statsLight() = shot("stats-light", false)
+    private var current by androidx.compose.runtime.mutableStateOf<(@Composable () -> Unit)?>(null)
+    private var started = false
+
+    private fun screen(name: String, dark: Boolean, tab: Tab?, body: @Composable BoxScope.() -> Unit) {
+        ThemeState.mode = if (dark) "dark" else "light"
+        current = null
+        if (!started) { started = true; rule.setContent { GitmateTheme { current?.let { key(it) { it() } } } } }
+        rule.waitForIdle()
+        current = {
+            Box(Modifier.fillMaxSize().background(C.bg)) {
+                Box(Modifier.fillMaxSize().padding(top = 24.dp)) { body() }
+                if (tab != null) TabBar(tab, Modifier.align(Alignment.BottomCenter)) {}
+            }
+        }
+        capture(name)
+    }
+
+    private fun list(name: String, dark: Boolean, tab: Tab?, content: LazyListScope.() -> Unit) = screen(name, dark, tab) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp)) { content() }
+    }
+
+    private val noAct: (suspend () -> Any?, String) -> Unit = { _, _ -> }
+
+    private fun inbox() = JSONObject().put("convos", JSONArray().apply {
+        val now = System.currentTimeMillis()
+        val iso = { ms: Long -> java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'").apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.format(java.util.Date(ms)) }
+        listOf(Triple("rahul.codes", "GITMATE 🙏 link please", 4), Triple("devika.builds", "Bro I made a CLI for screenshots, can you feature it?", 38),
+            Triple("tech_with_ankit", "Thanks for the BatteryHub link!", 120), Triple("the.vibecoder", "Which editor do you use for these reels?", 300),
+            Triple("sam_ships", "GITMATE", 1500), Triple("priya.dev", "Loved the Penpot one 🔥", 3000)).forEachIndexed { i, (u, t, m) ->
+            put(JSONObject().put("id", "c$i").put("user_id", "u$i").put("username", u).put("can_reply", m < 1440)
+                .put("messages", JSONArray().put(JSONObject().put("id", "m1$i").put("text", "Hey! Saw your reel").put("at", iso(now - (m + 6) * 60000L)).put("me", false))
+                    .put(JSONObject().put("id", "m2$i").put("text", "Here you go: gitmate.site/r/batteryhub ✌️").put("at", iso(now - (m + 3) * 60000L)).put("me", true))
+                    .put(JSONObject().put("id", "m3$i").put("text", t).put("at", iso(now - m * 60000L)).put("me", false))))
+        }
+    })
+
+    private fun all(dark: Boolean) {
+        val s = if (dark) "dark" else "light"
+        list("01-home-$s", dark, Tab.Home) { statsContent(json("stats"), "all", "7d", {}, {}, {}) }
+        list("02-queue-$s", dark, Tab.Queue) { queueContent(json("queue"), {}) }
+        val q = json("queue")!!.getJSONArray("items")
+        val waiting = (0 until q.length()).map { q.getJSONObject(it) }.first { it.optString("status") == "queued" }
+        screen("03-reel-waiting-$s", dark, null) { ReelDetail(waiting) {} }
+        val posted = (0 until q.length()).map { q.getJSONObject(it) }.filter { it.optString("status") == "posted" && it.has("latest") && it.has("thumb") }.maxByOrNull { it.optString("posted_at") }
+        if (posted != null) screen("04-reel-posted-$s", dark, null) { ReelDetail(posted) {} }
+        list("05-ideas-$s", dark, Tab.Ideas) { ideasContent(json("ideas"), { _, _ -> }, { _, _ -> }, {}) }
+        screen("06-share-sheet-$s", dark, null) { ShareSheet("https://github.com/localsend/localsend") {} }
+        list("07-inbox-$s", dark, Tab.Inbox) { inboxContent(inbox(), json("autoreply"), {}, {}) }
+        screen("08-chat-$s", dark, null) { ChatScreen(inbox().getJSONArray("convos").getJSONObject(1)) {} }
+        screen("09-more-$s", dark, Tab.More) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 120.dp)) { MoreContent(json("settings"), {}, {}, {}) }
+        }
+        list("10-youtube-$s", dark, null) { youtubeContent(json("youtube"), {}, noAct) }
+        list("11-posting-time-$s", dark, null) { settingsContent(json("settings"), {}, noAct) }
+        list("12-auto-reply-$s", dark, null) { autoReplyContent(json("autoreply"), {}, noAct) }
+        list("13-orders-$s", dark, null) { ordersContent(json("orders"), {}, noAct) }
+        list("14-logs-$s", dark, null) { logsContent(json("logs"), {}) }
+    }
+
+    @Test fun light() = all(false)
+    @Test fun dark() = all(true)
 }
