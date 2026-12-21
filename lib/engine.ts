@@ -70,6 +70,8 @@ export const dueCarousel = (q: Item[], day: string, min: number) =>
 
 async function refreshIfNeeded(cfg: Config) {
   if (!cfg.ig_token || Date.now() - (cfg.token_refreshed_at || 0) < 7 * 864e5) return;
+  // after a failed refresh wait a day (a separate field: token_refreshed_at decides which token posts, see ig.postTokenFor)
+  if (Date.now() - (cfg.token_refresh_failed_at || 0) < 864e5) return;
   try {
     cfg.ig_token = await ig.refreshToken(cfg.ig_token);
     cfg.token_refreshed_at = Date.now();
@@ -79,7 +81,7 @@ async function refreshIfNeeded(cfg: Config) {
     // a dead token (code 190) can't come back; posting uses the newer reply_token (never-expiring EAA) anyway.
     // Retry once a day instead of every 5-min tick, so the log isn't flooded.
     const dead = /"code":190/.test(String(e.message));
-    cfg.token_refreshed_at = Date.now() - 6 * 864e5;
+    cfg.token_refresh_failed_at = Date.now();
     await saveConfig(cfg);
     if (dead && cfg.reply_token) await log("info", "Old Instagram (IGAA) token is dead; posting uses the newer token. Checking again tomorrow.");
     else await log("warn", `Token refresh failed, will retry tomorrow: ${e.message}`);

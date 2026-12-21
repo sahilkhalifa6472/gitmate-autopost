@@ -55,6 +55,7 @@ export type Config = {
   username?: string;
   account_type?: string;
   token_refreshed_at?: number;
+  token_refresh_failed_at?: number; // last failed IGAA refresh (retry after a day)
   timezone: string;
   windows: [number, number][];
   posts_per_day: number;
