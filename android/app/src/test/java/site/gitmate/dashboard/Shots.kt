@@ -105,7 +105,12 @@ class Shots {
         val posted = (0 until q.length()).map { q.getJSONObject(it) }.filter { it.optString("status") == "posted" && it.has("latest") && it.has("thumb") }.maxByOrNull { it.optString("posted_at") }
         if (posted != null) screen("04-reel-posted-$s", dark, null) { ReelDetail(posted) {} }
         list("05-ideas-$s", dark, Tab.Ideas) { ideasContent(json("ideas"), { _, _ -> }, { _, _ -> }, {}) }
-        screen("06-share-sheet-$s", dark, null) { ShareSheet("https://github.com/localsend/localsend") {} }
+        val idea = json("ideas")!!.getJSONArray("ideas").getJSONObject(0)
+        for (st in listOf("sending", "done")) screen("06-share-$st-$s", dark, null) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) { ideasContent(json("ideas"), { _, _ -> }, { _, _ -> }, {}) }
+            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0x22000000)))
+            ShareToast(idea.getString("url"), {}, st to idea)
+        }
         list("07-inbox-$s", dark, Tab.Inbox) { inboxContent(inbox(), json("autoreply"), {}, {}) }
         screen("08-chat-$s", dark, null) { ChatScreen(inbox().getJSONArray("convos").getJSONObject(1)) {} }
         screen("09-more-$s", dark, Tab.More) {

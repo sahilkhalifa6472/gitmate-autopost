@@ -32,6 +32,8 @@
             android:theme="@style/Theme.Gitmate.Share"
             android:windowSoftInputMode="adjustResize"
             android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:launchMode="singleInstance"
             android:taskAffinity="">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
