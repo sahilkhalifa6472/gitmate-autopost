@@ -1,5 +1,5 @@
 import { allowed, deny } from "@/lib/guard";
-import { getSales, saveSales, getPaused, getNeeds, saveNeeds, getSalesLog, hasKey, keyHint, testKey, getLeads, getChat, importChats, leadTick } from "@/lib/salesai";
+import { getSales, saveSales, getPaused, getNeeds, saveNeeds, getSalesLog, hasKey, keyHint, testKey, getLeads, getChat, importChats, leadTick, sortLeads } from "@/lib/salesai";
 import { guardStatus } from "@/lib/dmguard";
 import { set } from "@/lib/store";
 import { getConfig } from "@/lib/data";
@@ -46,6 +46,7 @@ export async function POST(req: Request) {
     await saveSales(c); return Response.json({ ok: true, cfg: c });
   }
   if (b.action === "import") return Response.json(await importChats({ restart: !!b.restart })); // pull every DM thread into the history + schedule slow replies
+  if (b.action === "sort") return Response.json(await sortLeads());       // sort many chats now (no messages sent)
   if (b.action === "tick") return Response.json(await leadTick());        // run the slow reply / sorting step now
   if (b.action === "key") {
     const k = String(b.key || "").trim();

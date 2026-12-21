@@ -80,3 +80,9 @@ export async function incr(key: string, ttlSeconds: number): Promise<number> {
   if (redis) { const n = await redis.incr(P + key); if (n === 1) await redis.expire(P + key, ttlSeconds); return n; }
   const d = fileRead(); d[key] = (d[key] || 0) + 1; fileWrite(d); return d[key];
 }
+
+// read-only peek at the showcase site's data (same Redis, keys "gmsite:..."): never written from here
+export async function siteHash<T>(key: string): Promise<Record<string, T>> {
+  if (!redis) return {};
+  return ((await redis.hgetall<Record<string, T>>("gmsite:" + key)) || {}) as Record<string, T>;
+}
