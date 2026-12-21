@@ -75,7 +75,15 @@ async function refreshIfNeeded(cfg: Config) {
     cfg.token_refreshed_at = Date.now();
     await saveConfig(cfg);
     await log("info", "Instagram token refreshed (valid ~60 more days)");
-  } catch (e: any) { await log("warn", `Token refresh failed, will retry: ${e.message}`); }
+  } catch (e: any) {
+    // a dead token (code 190) can't come back; posting uses the newer reply_token (never-expiring EAA) anyway.
+    // Retry once a day instead of every 5-min tick, so the log isn't flooded.
+    const dead = /"code":190/.test(String(e.message));
+    cfg.token_refreshed_at = Date.now() - 6 * 864e5;
+    await saveConfig(cfg);
+    if (dead && cfg.reply_token) await log("info", "Old Instagram (IGAA) token is dead; posting uses the newer token. Checking again tomorrow.");
+    else await log("warn", `Token refresh failed, will retry tomorrow: ${e.message}`);
+  }
 }
 
 // Insights status shown on the dashboard: "ok", or "no_permission" when every token is refused (#10)
