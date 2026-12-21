@@ -65,6 +65,7 @@ const res = await fetch(`${root}/api/queue`, {
     link,
     links: Array.isArray(meta.links) ? meta.links : undefined, // list reel: one DM card per repo
     post_on: meta.post_on || undefined,
+    trend: meta.trend === true || undefined,
   }),
 });
 const out = await res.json();

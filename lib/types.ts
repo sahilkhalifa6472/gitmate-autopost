@@ -10,6 +10,7 @@ export type Item = {
   slug?: string;
   link?: string;              // repo/link sent in DMs to people who comment the keyword
   post_on?: string;           // YYYY-MM-DD (audience timezone): post only on this day (paid features get a fixed date)
+  trend?: boolean;            // made from an owner-shared trend idea: own extra slot at the day's best time, ahead of the backlog
   added_at: string;
   status: "queued" | "posting" | "posted" | "failed" | "skipped";
   force?: boolean;            // "post now" from the dashboard
@@ -65,7 +66,7 @@ export type Config = {
   keep_video_days: number;
 };
 
-export type PlanSlot = { min: number; window: number; id?: number; skipped?: boolean; note?: string };
+export type PlanSlot = { min: number; window: number; id?: number; skipped?: boolean; note?: string; trend?: boolean };
 
 export const DEFAULT_CONFIG: Config = {
   timezone: "America/New_York",

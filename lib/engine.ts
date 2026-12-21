@@ -55,13 +55,36 @@ export function makePlan(cfg: Config, q: Item[], nowMin: number, count: number):
 
 // a reel with a fixed date (post_on) goes first on its day, waits before it, and is posted asap if its day was missed
 // (carousels never take a reel slot: they post on their own day/time, see dueCarousel)
-export const nextItem = (q: Item[], day: string) => {
+// then trend reels (owner-shared trend ideas, oldest first) jump the backlog; a trend slot only takes a trend reel
+export const nextItem = (q: Item[], day: string, trendSlot = false) => {
   const ok = (it: Item) => it.status === "queued" && !isCarousel(it) && (it.tries || 0) < MAX_TRIES;
+  if (trendSlot) return q.find((it) => ok(it) && it.trend && (!it.post_on || it.post_on <= day));
   return q.find((it) => it.status === "queued" && !isCarousel(it) && it.force)
     || q.find((it) => ok(it) && it.post_on === day)
     || q.find((it) => ok(it) && it.post_on && it.post_on < day)
+    || q.find((it) => ok(it) && it.trend && !it.post_on)
     || q.find((it) => ok(it) && !it.post_on);
 };
+
+// Trend reels get ONE extra slot per day (on top of posts_per_day) in the best-scoring window still open today.
+// A missed trend slot is re-added in the next best window; nothing is added once today's trend slot posted.
+export const TREND_SLOTS_PER_DAY = 1;
+export function addTrendSlot(cfg: Config, q: Item[], slots: PlanSlot[], day: string, nowMin: number): PlanSlot | null {
+  if (!nextItem(q, day, true)) return null;
+  const mine = slots.filter((t) => t.trend);
+  if (mine.filter((t) => t.id).length >= TREND_SLOTS_PER_DAY || mine.some((t) => !t.id && !t.skipped)) return null;
+  const scores = windowScores(cfg, q);
+  const open = cfg.windows.map((_, i) => i).filter((i) => cfg.windows[i][1] * 60 - 20 > nowMin + 5)
+    .sort((a, b) => scores[b].score - scores[a].score);
+  const gap = 45; // keep clear of the regular slots
+  for (const w of open) {
+    const lo = Math.max(cfg.windows[w][0] * 60, nowMin + 5), hi = cfg.windows[w][1] * 60 - 20;
+    const free = [];
+    for (let m = lo; m <= hi; m += 5) if (slots.every((t) => t.skipped || Math.abs(t.min - m) >= gap)) free.push(m);
+    if (free.length) return { window: w, min: free[Math.floor(Math.random() * free.length)], trend: true };
+  }
+  return open.length ? { window: open[0], min: Math.max(cfg.windows[open[0]][0] * 60, nowMin + 5), trend: true } : null;
+}
 
 // a weekly carousel whose day + time has come (or whose day was missed)
 export const dueCarousel = (q: Item[], day: string, min: number) =>
@@ -238,7 +261,7 @@ export async function tick(opts: { source?: string } = {}) {
       await log("info", `Post now requested for #${forced.id}`, forced.id);
       await startPost(cfg, forced, -1);
       // a manual post takes the next open slot of today's plan, so the day's total stays the same
-      const slot = isCarousel(forced) ? undefined : (plans[day] || []).find((t) => !t.id && !t.skipped);
+      const slot = isCarousel(forced) ? undefined : (plans[day] || []).find((t) => !t.id && !t.skipped && (!t.trend || forced.trend));
       if (slot && forced.status === "posting") { slot.id = forced.id; slot.note = "posted manually"; await savePlans(plans); }
       await saveQueue(q);
       return { ok: true, note: "forced post started" };
@@ -254,7 +277,7 @@ export async function tick(opts: { source?: string } = {}) {
 
     // 4) today's plan
     if (!plans[day]) {
-      const doneToday = q.filter((it) => it.posted_at && tzParts(cfg.timezone, Date.parse(it.posted_at)).day === day).length;
+      const doneToday = q.filter((it) => it.posted_at && !it.trend && tzParts(cfg.timezone, Date.parse(it.posted_at)).day === day).length;
       const count = Math.max(0, cfg.posts_per_day - doneToday);
       plans[day] = makePlan(cfg, q, min, count);
       // a reel booked for today (paid, post_on) must go out early in the day (7am-12pm New York = evening IST),
@@ -269,10 +292,19 @@ export async function tick(opts: { source?: string } = {}) {
       await savePlans(plans);
       await log("info", `Plan for ${day}: ${plans[day].map((t) => hhmm(t.min)).join(", ") || "nothing left today"} (${cfg.timezone})`);
     }
+    // an owner-shared trend reel is waiting: give it today's extra slot at the best open time
+    const ts = addTrendSlot(cfg, q, plans[day], day, min);
+    if (ts) {
+      plans[day].push(ts);
+      plans[day].sort((a, b) => a.min - b.min);
+      await savePlans(plans);
+      await log("info", `Trend slot added for ${day}: ${hhmm(ts.min)} (${cfg.timezone}, best open window)`);
+    }
     for (const t of plans[day]) {
       if (t.id || t.skipped || min < t.min) continue;
       if (min > t.min + POST_WINDOW_MIN) { t.skipped = true; t.note = "missed"; await savePlans(plans); continue; }
-      const it = nextItem(q, day);
+      const it = nextItem(q, day, !!t.trend);
+      if (!it && t.trend) { t.skipped = true; t.note = "trend reel already posted"; await savePlans(plans); continue; }
       if (!it) { t.note = "queue empty"; await savePlans(plans); await log("warn", `${hhmm(t.min)}: queue is empty, nothing to post`); break; }
       t.id = it.id;
       await startPost(cfg, it, t.window);
