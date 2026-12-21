@@ -5,6 +5,7 @@ import { payUrl } from "@/lib/pay";
 import { Footer, Icon, Nav } from "@/components/ui";
 import { getOrder, getSettings } from "@/lib/db";
 import { Copy } from "@/components/client";
+import { bookedDate } from "@/lib/paid";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Order saved", robots: { index: false } };
 type P = { params: Promise<{ id: string }>; searchParams: Promise<{ paid?: string }> };
@@ -17,13 +18,15 @@ export default async function Thanks({ params, searchParams }: P) {
   const h = await headers();
   const base = `${h.get("x-forwarded-proto") || "https"}://${h.get("x-forwarded-host") || h.get("host")}`;
   const pay = paid ? "" : await payUrl(o, s, base);
+  const booked = paid ? await bookedDate(o.id) : null;
+  const day = booked?.date ? new Date(booked.date + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long" }) : "";
   return (
     <div className="wrap">
       <Nav on="feature" ig={s.instagram} />
       <section className="done">
         <span className="pill">{paid ? <><Icon n="check" s={12} w={3} /> Payment received</> : "Step 2 of 2"}</span>
         <h2 style={{ marginTop: 12 }}>{paid ? "You’re in the queue." : `Pay $${o.amount} to book your spot.`}</h2>
-        <p className="mut">{paid ? "We’ll open your repo and email you the post date." : `Add your order code ${o.id} in the payment note so we can match it.`}</p>
+        <p className="mut">{paid ? (day ? `Your page is live on git.mate and your reel goes up on @${s.instagram} on ${day}.` : "Your page goes live on git.mate now. We’ll book your Instagram date within minutes, check back here.") : `Add your order code ${o.id} in the payment note so we can match it.`}</p>
         <div className="ticket">
           <span className="mono" style={{ fontSize: 12, opacity: .6, fontWeight: 700 }}>git.mate feature · {o.id}</span>
           {o.repos[0]?.image && <img src={o.repos[0].image} alt="" />}
@@ -34,7 +37,7 @@ export default async function Thanks({ params, searchParams }: P) {
         {!paid && back && <p className="msg" style={{ maxWidth: 420, margin: "0 auto 12px" }}>Thanks! We got you back from PayPal. We’ll match your payment to code <b>{o.id}</b> and confirm within 24 hours.</p>}
         {!paid && !back && (pay ? <a className="btn" href={pay} style={{ minWidth: 260 }}>Pay ${o.amount} now</a> : <p className="msg" style={{ maxWidth: 420, margin: "0 auto" }}>Payment link coming soon. DM @{s.instagram} your code <b>{o.id}</b> and we’ll send it.</p>)}
         <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 14, alignItems: "center" }}><span className="mono mut" style={{ fontSize: 13 }}>Order code {o.id}</span><Copy text={o.id} /></div>
-        <div className="tl" style={{ maxWidth: 360, margin: "24px auto 0", textAlign: "left" }}>{[["Order saved", "just now"], ["Payment", paid ? "done" : "now"], ["Review", "within 48 hours"], ["Reel + page live", "booked date"]].map(([a, b], n) => <div key={a}><span><b style={{ opacity: n < (paid ? 2 : 1) ? 1 : .55 }}>{a}</b><em>{b}</em></span></div>)}</div>
+        <div className="tl" style={{ maxWidth: 360, margin: "24px auto 0", textAlign: "left" }}>{[["Order saved", "just now"], ["Payment", paid ? "done" : "now"], ["Review", "within 48 hours"], ["Page live on git.mate", paid ? "now" : "after payment"], ["Reel on @" + s.instagram, day || "booked date"]].map(([a, b], n) => <div key={a}><span><b style={{ opacity: n < (paid ? 2 : 1) ? 1 : .55 }}>{a}</b><em>{b}</em></span></div>)}</div>
         <Link className="btn g" href="/" style={{ marginTop: 8 }}>Back to git.mate</Link>
       </section>
       <Footer ig={s.instagram} />

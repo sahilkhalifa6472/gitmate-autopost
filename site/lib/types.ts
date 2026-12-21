@@ -21,6 +21,7 @@ export type Repo = {
   featured: boolean;       // paid listing
   fromDm: boolean;         // sent to us by DM
   reelUrl?: string;
+  reelVideo?: string;      // the reel mp4 (dashboard blob) shown on the page as soon as it is made, before Instagram posts it
   reelViews?: string;
   status: "live" | "draft" | "hidden";
   addedAt: string;

@@ -3,7 +3,7 @@
 // -> owner presses Confirm on the Orders page -> next free date is booked and the user gets a DM.
 import { put } from "@vercel/blob";
 import * as ig from "./ig";
-import { get, set, lock } from "./store";
+import { get, set, lock, siteHash } from "./store";
 import { getConfig, getQueue, log } from "./data";
 import { tzParts } from "./time";
 
@@ -17,6 +17,7 @@ export type Order = {
   date?: string;              // YYYY-MM-DD booked post day (dashboard timezone)
   item_id?: number;           // queue item made for it
   notes?: string[];
+  site_order?: string;        // website order code (GM-XXXX) when it came from gitmate.site
   created_at: string;
   updated_at: string;
 };
@@ -291,4 +292,49 @@ export async function importOldRepos() {
   await saveFree(free);
   await log("info", `Orders: imported ${added} old DM repos (${seen} links seen in ${convos.length} chats)`);
   return { ok: true, added, seen, chats: convos.length, waiting: free.filter((f) => f.status === "new").length };
+}
+
+// ---------- website orders (gitmate.site) ----------
+// Owner rule 2026-12-21: when the owner marks a website order paid, the site puts the listing live at once;
+// here (cron) the paid repo becomes a confirmed dashboard order with the next free Instagram date (per_day a day),
+// so the daily reel task makes the reel (video shows on the listing right away) and posts it on that date.
+// The date goes to the buyer by DM when Instagram allows it (24h window), else on their next DM.
+type SiteOrder = { id: string; repos: { url: string; name?: string; free?: boolean }[]; ig: string; email: string; status: string; createdAt: string };
+const SITE = (process.env.SITE_URL || "https://www.gitmate.site").replace(/\/$/, "");
+
+export async function siteOrdersTick() {
+  const site = Object.values(await siteHash<SiteOrder>("orders")).filter((o) => ["paid", "approved", "live"].includes(o.status));
+  if (!site.length) return { new: 0 };
+  const done = await get<string[]>("site_imported", []);
+  const fresh = site.filter((o) => !done.includes(o.id)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  if (!fresh.length) return { new: 0 };
+  if (!(await lock("site_orders", 60))) return { skipped: "busy" };
+  const cfg = await getConfig(); const oc = await getOrderCfg();
+  const { findLeadByUser, queueCard } = await import("./salesai");
+  const { toListing } = await import("./listing");
+  const booked: string[] = [];
+  for (const so of fresh) {
+    const orders = await getOrders();
+    const paid = so.repos.find((r) => !r.free) || so.repos[0];
+    if (!paid) { done.push(so.id); continue; }
+    const user = so.ig.replace(/^@/, "").toLowerCase();
+    const lead = user ? await findLeadByUser(user) : undefined;
+    const now = new Date().toISOString();
+    const o: Order = {
+      id: "site:" + so.id, igsid: lead?.igsid || "", user: user || undefined, repo: paid.url, status: "confirmed",
+      date: await nextFreeDate(cfg.timezone, oc.per_day, orders), site_order: so.id, created_at: now, updated_at: now,
+      notes: [`website order ${so.id} (${so.email})`, ...so.repos.filter((r) => r.free).map((r) => `free 2nd repo (listing only): ${r.url}`)],
+    };
+    // the dashboard's open DM order for the same person is replaced by this paid one
+    const rest = orders.filter((x) => !(lead && x.igsid === lead.igsid && x.status === "asked"));
+    rest.unshift(o); await saveOrders(rest);
+    done.push(so.id); await set("site_imported", done);
+    const page = await toListing(paid.url);
+    const card = { title: `You're in 🎉 Your reel goes live on ${niceDate(o.date!)}`, subtitle: "on @" + (cfg.username || "git.mate") + " · your git.mate page is live now", url: page, button: page === paid.url ? "Open your repo" : "Open your page" };
+    const how = lead ? await queueCard(lead.igsid, card) : "no Instagram match: tell them yourself";
+    o.notes!.push(`date DM: ${how}`); await saveOrders(rest);
+    booked.push(`${so.id} ${paid.name || paid.url} -> ${o.date} (${how})`);
+    await log("ok", `Website order ${so.id}: reel booked for ${o.date}, DM ${how}`);
+  }
+  return { new: booked.length, booked };
 }
