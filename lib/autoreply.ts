@@ -4,6 +4,7 @@
 // 2) someone sends the keyword in a DM -> reply with the latest links (only inside Instagram's 24h window)
 import * as ig from "./ig";
 import { handleOrderDM } from "./orders";
+import { toListing, buttonFor } from "./listing";
 import { noteInbound, salesReply, getSales, hasKey } from "./salesai";
 import { get, set, setAdd, setHas, setRemove, pushList, getList, lock, unlock } from "./store";
 import { getConfig, getQueue, log } from "./data";
@@ -45,21 +46,23 @@ export function linkFor(ar: AutoReplyConfig, q: Item[], mediaId: string) {
 
 const WEEK = "week:";
 // the GitHub cards for a carousel's link marker ("week:<id>"), or null for a normal link
-function weekCards(q: Item[], link: string): ig.CardEl[] | null {
+async function weekCards(q: Item[], link: string): Promise<ig.CardEl[] | null> {
   if (!link.startsWith(WEEK)) return null;
   const it = q.find((i) => i.id === Number(link.slice(WEEK.length)));
   const imgs = it && !it.blob_deleted ? it.images || [] : [];
-  return (it?.links || []).slice(0, 10).map((l, k) => ({
-    title: l.title, subtitle: l.url.replace(/^https?:\/\/(www\.)?/, ""), image_url: imgs[k + 1], url: l.url,
-    button: /github\.com/.test(l.url) ? "Open on GitHub" : "Open link",
-  }));
+  const out: ig.CardEl[] = [];
+  for (const [k, l] of (it?.links || []).slice(0, 10).entries()) {
+    const url = await toListing(l.url); // git.mate listing page, not GitHub (owner rule 2026-12-21)
+    out.push({ title: l.title, subtitle: url.replace(/^https?:\/\/(www\.)?/, ""), image_url: imgs[k + 1], url, button: buttonFor(url) });
+  }
+  return out;
 }
 
 // the link(s) as plain text for a public comment ("week:<id>" = every repo of a carousel)
-function linkText(q: Item[], link: string) {
-  if (!link.startsWith(WEEK)) return link;
+async function linkText(q: Item[], link: string) {
+  if (!link.startsWith(WEEK)) return toListing(link);
   const it = q.find((i) => i.id === Number(link.slice(WEEK.length)));
-  return (it?.links || []).map((l) => l.url).join("\n");
+  return (await Promise.all((it?.links || []).map((l) => toListing(l.url)))).join("\n");
 }
 
 // DMs blocked: answer under the comment itself, with the repo link in the text
@@ -69,7 +72,7 @@ async function publicLinkReply(ctx: Ctx, c: ig.IgComment, m: { id: string }, lin
   const { ar, tok, q } = ctx;
   const user = c.from?.username || c.username || "";
   const texts = ar.link_replies?.length ? ar.link_replies : DEFAULT_AR.link_replies!;
-  const msg = fill(pick(texts, c.id), { username: user ? "@" + user : "", link: linkText(q, link), title: title.split(":")[0] || "the repo" }).trim();
+  const msg = fill(pick(texts, c.id), { username: user ? "@" + user : "", link: await linkText(q, link), title: title.split(":")[0] || "the repo" }).trim();
   try { await ig.replyToComment(c.id, tok, msg); }
   catch (e: any) {
     if (isFatal(e.message)) throw e;
@@ -91,7 +94,7 @@ async function postLinkComments(ctx: Ctx, all: ig.IgMedia[], max = 4) {
     const { link, title } = linkFor(ar, q, m.id);
     if (!link || (await setHas("ar_pinned", m.id))) continue;
     try {
-      const r = await ig.commentOnMedia(m.id, tok, fill(ar.pin_text || DEFAULT_AR.pin_text!, { link: linkText(q, link), title: title.split(":")[0] || "" }));
+      const r = await ig.commentOnMedia(m.id, tok, fill(ar.pin_text || DEFAULT_AR.pin_text!, { link: await linkText(q, link), title: title.split(":")[0] || "" }));
       await setAdd("ar_pinned", m.id); n++;
       await event({ kind: "comment", username: ctx.cfg.username || "git.mate", text: "link comment on post", media_id: m.id, status: "sent", note: `posted link comment ${r?.id || ""}, pin it in the app` });
     } catch (e: any) {
@@ -117,13 +120,14 @@ async function handleGateDM(ctx: Ctx, m: { mid: string; fromId: string; username
   const said = (m.text || m.payload).slice(0, 200);
   try {
     if (await ig.followsUs(m.fromId, tok)) {
-      const cards = weekCards(ctx.q, pend.link);
+      const cards = await weekCards(ctx.q, pend.link);
+      const url = await toListing(pend.link);
       if (cards) await ig.sendCards(cfg.ig_user_id, tok, m.fromId, cards);
       else await ig.sendCard(cfg.ig_user_id, tok, m.fromId, {
         title: `${(pend.title.split(":")[0] || "Your repo").trim()} 🔥`,
         subtitle: "Here's the repo from our reel. Thanks for following! 🙌",
         image_url: pend.thumb,
-        buttons: [{ title: "Open on GitHub", url: pend.link }, { title: "More repos 🔥", url: `https://www.instagram.com/${cfg.username || "git.mate"}/` }],
+        buttons: [{ title: buttonFor(url), url }, { title: "More repos 🔥", url: `https://www.instagram.com/${cfg.username || "git.mate"}/` }],
       });
       const fresh = await get<Record<string, Pending>>("ar_pending", {});
       delete fresh[m.fromId]; delete pending[m.fromId]; await set("ar_pending", fresh);
@@ -144,6 +148,7 @@ async function handleGateDM(ctx: Ctx, m: { mid: string; fromId: string; username
 async function handleComment(ctx: Ctx, c: ig.IgComment, m: { id: string; thumbnail_url?: string }, link: string, title: string): Promise<boolean> {
   const { cfg, ar, tok, pending } = ctx;
   if (ar.link_in_comment) return publicLinkReply(ctx, c, m, link, title);
+  link = await toListing(link); // git.mate listing page, not GitHub
   const gate = ar.enabled && ar.follow_gate !== false;
   const user = c.from?.username || c.username || "";
   let how = "text";
@@ -161,7 +166,7 @@ async function handleComment(ctx: Ctx, c: ig.IgComment, m: { id: string; thumbna
         if (isFatal(e.message)) throw e; // otherwise fall back to sending the link card straight away
       }
     }
-    const cards = gated ? null : weekCards(ctx.q, link);
+    const cards = gated ? null : await weekCards(ctx.q, link);
     if (cards) { how = "card"; await ig.privateReplyCards(cfg.ig_user_id, tok, c.id, cards); }
     else if (!gated) try {
       if (await get<boolean>("ar_card_mode", false)) throw new Error("2534122 card mode");
@@ -174,7 +179,7 @@ async function handleComment(ctx: Ctx, c: ig.IgComment, m: { id: string; thumbna
       await ig.privateReplyCard(cfg.ig_user_id, tok, c.id, {
         title: `Hey ${user ? "@" + user : "there"}! Here's your link 🔗`,
         subtitle: (title.split(":")[0] || "From @git.mate") + " · follow @git.mate for 1 repo a day",
-        url: link, button: "Open on GitHub",
+        url: link, button: buttonFor(link),
       });
     }
   } catch (e: any) {

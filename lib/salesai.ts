@@ -10,6 +10,7 @@ import { get, set, lock, pushList, getList } from "./store";
 import { getConfig, getQueue, log } from "./data";
 import { getOrders, Order } from "./orders";
 import { COMMERCIAL } from "./dmguard";
+import { toListing, buttonFor } from "./listing";
 
 export type SalesCfg = { enabled: boolean; followup: boolean; discount: number; notes: string };
 export const DEFAULT_SALES: SalesCfg = { enabled: false, followup: false, discount: 0, notes: "" };
@@ -142,7 +143,9 @@ async function recentReels() {
     if (i.kind === "carousel") for (const l of i.links || []) out.push({ title: l.title, url: l.url });
     else if (i.link) out.push({ title: (i.title || "").split(":")[0].trim() || i.link, url: i.link });
   }
-  return out.filter((r, k, a) => a.findIndex((x) => x.url === r.url) === k).slice(0, 25);
+  const uniq = out.filter((r, k, a) => a.findIndex((x) => x.url === r.url) === k).slice(0, 25);
+  for (const r of uniq) r.url = await toListing(r.url); // git.mate listing page, not GitHub (owner rule 2026-12-21)
+  return uniq;
 }
 
 async function gemini(system: string, prompt: string) {
@@ -273,7 +276,7 @@ export async function leadTick(opts: { until?: number } = {}) {
       if (out.send_repos?.length) {
         const reels = await recentReels();
         await ig.sendCards(cfg.ig_user_id!, tok, l.igsid, out.send_repos.map((u) => ({
-          title: reels.find((r) => r.url === u)?.title || "Repo", subtitle: u.replace(/^https?:\/\/(www\.)?/, ""), url: u, button: /github\.com/.test(u) ? "Open on GitHub" : "Open link",
+          title: reels.find((r) => r.url === u)?.title || "Repo", subtitle: u.replace(/^https?:\/\/(www\.)?/, ""), url: u, button: buttonFor(u),
         })));
       }
       await pushList("sales_log", { at: new Date().toISOString(), igsid: l.igsid, user, said: said.slice(0, 300), reply: out.reply, kind: "reply", interest: out.interest, needs: out.needs_owner ? out.owner_note : undefined } satisfies SalesLog, 300);
@@ -330,6 +333,24 @@ export async function importChats(opts: { restart?: boolean } = {}) {
   await set("lead_import", done ? { pages: 0, people: 0, replies: 0 } : { ...st, next });
   if (done) await log("info", `AI chat: imported ${st.people} DM threads, ${st.replies} unanswered ones get a slow reply`);
   return { done, pages: st.pages, people: st.people, replies_scheduled: st.replies };
+}
+
+// Sort many chats at once (no message is sent), 4 at a time for ~40s; call again until left = 0.
+export async function sortLeads() {
+  if (!(await hasKey())) return { error: "no key" };
+  const t0 = Date.now(); let sorted = 0;
+  while (Date.now() - t0 < 38e3) {
+    const batch = Object.values(await getLeads()).filter((x) => x.check && !x.due_at).slice(0, 4);
+    if (!batch.length) break;
+    // ask Gemini in parallel, but save one by one (the leads map is one Redis key)
+    const res = await Promise.all(batch.map((l) => think(l.igsid, "sort").catch(() => null)));
+    for (const [k, r] of res.entries()) {
+      if (r) { await learn(batch[k].igsid, r.user, r.out, [...r.chat].reverse().find((c) => c.from === "them")?.text || ""); sorted++; }
+      else await patchLead(batch[k].igsid, (x) => { x.check = false; });
+    }
+  }
+  const left = Object.values(await getLeads()).filter((x) => x.check && !x.due_at).length;
+  return { sorted, left };
 }
 
 // Old follow-up nudges are off for good in safe mode (unasked messages look like spam).
