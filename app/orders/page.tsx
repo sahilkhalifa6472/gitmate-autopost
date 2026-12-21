@@ -4,7 +4,8 @@ import OrderCfgForm from "@/components/OrderCfgForm";
 import { getOrders, getFree, getOrderCfg, niceDate, shareText, Order } from "@/lib/orders";
 import Copy from "@/components/Copy";
 import SalesForm from "@/components/SalesForm";
-import { getSales, getPaused, getNeeds, getSalesLog, hasKey, keyHint } from "@/lib/salesai";
+import { getSales, getPaused, getNeeds, getSalesLog, hasKey, keyHint, getLeads, Lead } from "@/lib/salesai";
+import { guardStatus } from "@/lib/dmguard";
 import GeminiKeyForm from "@/components/GeminiKeyForm";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +33,10 @@ function OrderCard({ o }: { o: Order }) {
 }
 
 export default async function OrdersPage() {
-  const [orders, free, cfg, sc, paused, needs, slog] = await Promise.all([getOrders(), getFree(), getOrderCfg(), getSales(), getPaused(), getNeeds(), getSalesLog(30)]);
+  const [orders, free, cfg, sc, paused, needs, slog, leadMap, gs] = await Promise.all([getOrders(), getFree(), getOrderCfg(), getSales(), getPaused(), getNeeds(), getSalesLog(30), getLeads(), guardStatus()]);
+  const leads = Object.values(leadMap).sort((a, b) => (b.last_in || b.first_at).localeCompare(a.last_in || a.first_at));
+  const by = (i: Lead["interest"]) => leads.filter((l) => l.interest === i);
+  const yes = by("yes"), maybe = by("maybe"), waiting = leads.filter((l) => l.due_at).length;
   const key = await hasKey(), hint = await keyHint(), need = Object.values(needs).sort((a, b) => b.at.localeCompare(a.at));
   const todo = orders.filter((o) => o.status === "proof"), open = orders.filter((o) => o.status === "asked"),
     booked = orders.filter((o) => o.status === "confirmed" || o.status === "made"), done = orders.filter((o) => o.status === "live" || o.status === "rejected");
@@ -42,21 +46,36 @@ export default async function OrdersPage() {
       <Nav />
       <div className="wrap">
         <div className="ph"><h1>Orders</h1><span className="pill solid">{todo.length} to confirm</span></div>
-        <div className="sub">People who DM "FEATURE" get the offer automatically. When they send their repo + payment proof it shows up here. Press Confirm and they get the next free date by DM. New repo links sent without FEATURE also get the paid offer. Old repos (DM'd before 14 Nov) are made free, one a day.</div>
-        {!cfg.paypal && !cfg.usdc && <div className="warnbox">Add your PayPal / USDC below so the offer DM has payment details.</div>}
+        <div className="sub">SAFE MODE: no offer, price or payment details are ever sent in DMs automatically. People who DM "FEATURE" or a repo link are saved here, and the AI chat (Gemini) talks to them about the website launch without any money talk. You talk money yourself, by hand, only with people who said yes.</div>
         <div className="card" style={{ marginTop: 16 }}>
           <div className="hd" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <h2 style={{ margin: 0 }}>🤖 AI salesman <small>Gemini · answers DMs and closes the sale</small></h2>
+            <h2 style={{ margin: 0 }}>🤖 AI chat <small>Gemini · talks about the launch, never about money</small></h2>
             <span className={`pill ${sc.enabled && key ? "solid" : ""}`}>{!key ? "no API key" : sc.enabled ? "ON" : "OFF"}</span>
           </div>
-          <div className="sub">Answers questions in DMs (price, what you get, is it worth it, how to pay) using the whole chat, and shows the PayPal / Crypto buttons when they're ready. It never confirms payments or gives dates, and never promises views. Anything tricky (refund, complaint, custom deal) lands in "Needs you".</div>
+          <div className="sub">Chats with people who DM us: asks about their project, tells them about the website launch (lifetime listing page + a reel), and asks if they want in. Replies go out slowly (3-9 min later, max 2 every 5 min) and only inside Instagram's 24h window. Every chat is saved and each person is sorted as yes / maybe / no. Money words are blocked twice (AI check + anti-block guard).</div>
+          <div className="sub" style={{ marginTop: 6 }}>🛡️ Anti-block guard: {gs.state.lockdown ? <b>LOCKDOWN ({gs.state.reason})</b> : gs.state.cooldown_until && gs.state.cooldown_until > Date.now() ? <b>cooling down ({gs.state.reason})</b> : gs.config.paused ? <b>paused</b> : "OK"} · DMs today {gs.used.dm_day}/{gs.config.dm_per_day} · this hour {gs.used.dm_hour}/{gs.config.dm_per_hour} · comment replies today {gs.used.comment_day}/{gs.config.comment_per_day}</div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "10px 0" }}>
+            <span className="pill solid">✅ yes {yes.length}</span><span className="pill">🤔 maybe {maybe.length}</span><span className="pill">❌ no {by("no").length}</span><span className="pill">· not sorted {by("unknown").length}</span><span className="pill">⏳ replies waiting {waiting}</span>
+            <Act url="/api/sales" body={{ action: "import" }} label="↻ Import all DM chats + sort them" />
+          </div>
+          {yes.length > 0 && <><h3 style={{ marginTop: 10 }}>✅ Said yes (ready for launch)</h3><div className="plist">{yes.map((l) => (
+            <div className="prow" key={l.igsid}>
+              <div className="hd"><div className="ttl">@{l.user || l.igsid}</div><span className="pill solid">yes</span></div>
+              <small>{l.note || ""}{l.last_in ? <> · last msg {fmt(l.last_in)} IST</> : null}</small>
+              {l.link && <div style={{ marginTop: 4 }}><a href={l.link} target="_blank">{l.link.replace(/^https?:\/\/(www\.)?(github\.com\/)?/, "")}</a></div>}
+              <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+                {l.user && <a className="btn sm" href={`https://ig.me/m/${l.user}`} target="_blank">Open their DM</a>}
+                <a className="btn sm" href={`/api/sales?history=${l.igsid}`} target="_blank">Full chat</a>
+              </div>
+            </div>))}</div></>}
+          {maybe.length > 0 && <details style={{ marginTop: 10 }}><summary>🤔 Maybe ({maybe.length})</summary><div className="plist">{maybe.map((l) => (
+            <div className="prow" key={l.igsid}><div className="hd"><div className="ttl">@{l.user || l.igsid}</div><a className="btn sm" href={`/api/sales?history=${l.igsid}`} target="_blank">Full chat</a></div><small>{l.note || ""}</small></div>))}</div></details>}
           {!key && <div className="warnbox">Paste your Gemini API key below (get it free at aistudio.google.com/apikey), then press Turn AI on.</div>}
           <GeminiKeyForm hint={hint} />
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
             {key && <Act url="/api/sales" body={{ action: "cfg", enabled: !sc.enabled }} label={sc.enabled ? "Turn AI off" : "▶ Turn AI on"} cls={sc.enabled ? "btn sm" : "btn pri sm"} />}
-            <Act url="/api/sales" body={{ action: "cfg", followup: !sc.followup }} label={sc.followup ? "Follow-ups: ON (1 nudge after 3h)" : "Follow-ups: OFF"} />
           </div>
-          <SalesForm discount={sc.discount} notes={sc.notes} />
+          <SalesForm notes={sc.notes} />
           {need.length > 0 && <><h3 style={{ marginTop: 14 }}>🙋 Needs you</h3><div className="plist">{need.map((n) => (
             <div className="prow" key={n.igsid}>
               <div className="hd"><div className="ttl">@{n.user || n.igsid}</div><span className="pill err">{n.why}</span></div>
@@ -69,7 +88,7 @@ export default async function OrdersPage() {
             </div>))}</div></>}
           {slog.length > 0 && <><h3 style={{ marginTop: 14 }}>Latest AI replies</h3><div className="plist">{slog.map((l, i) => (
             <div className="prow" key={i}>
-              <div className="hd"><div className="ttl">@{l.user || l.igsid}</div><span className="pill">{l.kind === "followup" ? "follow-up" : l.buttons ? "+ pay buttons" : "reply"}</span></div>
+              <div className="hd"><div className="ttl">@{l.user || l.igsid}</div><span className="pill">{l.interest ? l.interest : "reply"}</span></div>
               <small>{fmt(l.at)} IST · they said: “{l.said}”</small>
               <div className="msg" style={{ marginTop: 6 }}>{l.reply || "(no reply needed)"}</div>
               <div style={{ marginTop: 6 }}><Act url="/api/sales" body={{ action: paused.includes(l.igsid) ? "resume" : "pause", igsid: l.igsid }} label={paused.includes(l.igsid) ? "Let AI reply again" : "Pause AI for them"} /></div>
@@ -108,7 +127,7 @@ export default async function OrdersPage() {
                   </div>
                 </div>))}</div> : <div className="empty">No old repos waiting.</div>}
             </div>
-            <div className="card"><h2>Offer settings</h2><OrderCfgForm price={cfg.price} paypal={cfg.paypal} usdc={cfg.usdc} per_day={cfg.per_day} /></div>
+            <div className="card"><h2>Offer settings <small>not used in DMs (safe mode)</small></h2><OrderCfgForm price={cfg.price} paypal={cfg.paypal} usdc={cfg.usdc} per_day={cfg.per_day} /></div>
             {done.length > 0 && <div className="card"><h2>Done</h2><div className="plist">{done.slice(0, 30).map((o) => <OrderCard key={o.id} o={o} />)}</div></div>}
           </div>
         </div>

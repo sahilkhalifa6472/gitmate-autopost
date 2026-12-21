@@ -1,4 +1,5 @@
 // Instagram API with Instagram Login (graph.instagram.com)
+import * as guard from "./dmguard";
 const IG = process.env.IG_API_BASE || "https://graph.instagram.com/v23.0";
 const IG_ROOT = process.env.IG_API_ROOT || "https://graph.instagram.com";
 const FB = "https://graph.facebook.com/v23.0";
@@ -13,15 +14,44 @@ export async function fbAccount(igUserId: string, token: string) {
   return http(`${FB}/${igUserId}?fields=id,username,followers_count&access_token=${encodeURIComponent(token)}`);
 }
 
+// which automated sends the anti-block guard must check (DMs, private replies, comment replies, link comments)
+function sendKind(url: string, opts: RequestInit): guard.Kind | null {
+  if ((opts.method || "GET").toUpperCase() !== "POST") return null;
+  const path = url.split("?")[0];
+  if (/\/messages$/.test(path)) return "dm";
+  if (/\/(replies|comments)$/.test(path)) return "comment";
+  return null;
+}
+function sendInfo(opts: RequestInit): { recipient?: string; text?: string } {
+  const b = opts.body;
+  if (typeof b === "string") {
+    try {
+      const j = JSON.parse(b);
+      const m = j.message || {};
+      const el = m.attachment?.payload?.elements?.[0];
+      return { recipient: j.recipient?.id ? "u" + j.recipient.id : undefined, text: m.text || [el?.title, el?.subtitle].filter(Boolean).join(" ") || undefined };
+    } catch { return {}; }
+  }
+  if (b instanceof URLSearchParams) return { text: b.get("message") || undefined };
+  return {};
+}
+
 async function http(url: string, opts: RequestInit = {}) {
-  const res = await fetch(url, { ...opts, cache: "no-store" });
+  const kind = sendKind(url, opts);
+  const info = kind ? sendInfo(opts) : {};
+  if (kind) await guard.before(kind, info);
+  let res: Response;
+  try { res = await fetch(url, { ...opts, cache: "no-store" }); }
+  catch (e) { if (kind) await guard.fail(kind, String(e)); throw e; }
   const text = await res.text();
   let body: any;
   try { body = JSON.parse(text); } catch { body = text; }
   if (!res.ok) {
     const msg = typeof body === "string" ? body : JSON.stringify(body.error || body);
+    if (kind) await guard.fail(kind, msg);
     throw new Error(`${res.status} ${url.split("?")[0].replace(IG, "").replace(FB, "")}: ${msg.slice(0, 400)}`);
   }
+  if (kind) await guard.ok(kind, info);
   return body;
 }
 const form = (o: Record<string, unknown>) =>

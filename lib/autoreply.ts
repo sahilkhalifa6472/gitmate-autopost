@@ -28,6 +28,7 @@ const pick = <T,>(a: T[], seed: string) => a[[...seed].reduce((h, c) => (h * 31 
 
 // A whole-system problem (missing permission, bad token, rate limit): stop the run, don't mark anything as done
 function isFatal(msg: string) {
+  if (msg.startsWith("GUARD ")) return true;                     // anti-block guard said "not now": stop, keep it unanswered
   const code = Number(/"code":\s*(\d+)/.exec(msg)?.[1] || 0);
   if ([190, 4, 17, 32, 613].includes(code)) return true;            // token / rate limits
   if ((code === 10 || code === 200 || code === 3) && /permission|capabilit/i.test(msg) && !/window|outside/i.test(msg)) return true;
@@ -225,7 +226,7 @@ export async function handleWebhook(body: any) {
         const text = String(msg?.text || pb?.title || "");
         const payload = String(msg?.quick_reply?.payload || pb?.payload || "");
         const images = (msg?.attachments || []).filter((a: any) => a?.type === "image" && a?.payload?.url).map((a: any) => String(a.payload.url));
-        if (msg?.mid) await noteInbound(String(ev.sender.id), String(msg.mid)).catch(() => {});
+        if (msg?.mid) await noteInbound(String(ev.sender.id), String(msg.mid), text || (images.length ? "[photo]" : "")).catch(() => {});
         if ((!payload || payload.startsWith("GM_PAY_")) && (msg?.mid || pb?.mid)) {
           try {
             const r = await handleOrderDM({ igsid: String(ev.sender.id), mid: String(msg?.mid || pb?.mid), text, images, payload });
@@ -236,7 +237,7 @@ export async function handleWebhook(body: any) {
         }
         const mid = String(msg?.mid || pb?.mid || `${ev.sender.id}:${ev.timestamp}`);
         if (pending[ev.sender.id] && (/^GM_/.test(payload) || GATE_RE.test(text))) { if (await handleGateDM(ctx, { mid, fromId: String(ev.sender.id), text, payload })) sent++; continue; }
-        // anything else (questions, "yes", "how much?"...): the AI salesman answers, if it's on
+        // anything else (questions, "yes", "how much?"...): the AI lead chat answers a few minutes later, if it's on
         if (msg?.mid && !payload && text) await salesReply({ igsid: String(ev.sender.id), mid, text });
       }
     }
