@@ -7,8 +7,8 @@ plugins {
 }
 
 // Version for OTA updates: bump versionCode for every release (android/release.mjs reads it from here).
-val appVersionCode = 4
-val appVersionName = "1.2.1"
+val appVersionCode = 5
+val appVersionName = "1.2.2"
 
 // Release signing: keystore path + passwords from android/keystore.properties (never committed).
 // Every update MUST be signed with the same keystore, or Android refuses to install it over the old app.
@@ -74,6 +74,8 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
+    testImplementation("androidx.work:work-testing:2.10.0")
 
     // screenshot tests only (JVM, Robolectric): ./gradlew testDebugUnitTest -Pshots
     testImplementation(bom)
