@@ -41,6 +41,7 @@ export async function POST(req: Request) {
     // the comment auto-reply needs it: take "link", else the reel's "repo" (meta.json field)
     link: [b.link, b.repo, b.meta?.repo, b.meta?.link].find((x) => typeof x === "string" && /^https?:\/\//.test(x))?.slice(0, 500),
     post_on: typeof b.post_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.post_on) ? b.post_on : undefined,
+    trend: b.trend === true || b.meta?.trend === true || undefined,
     added_at: new Date().toISOString(),
     status: "queued",
   };
@@ -116,6 +117,7 @@ export async function PATCH(req: Request) {
       if (typeof b.caption === "string") it.caption = b.caption.slice(0, 2200);
       if (typeof b.title === "string") it.title = b.title.slice(0, 140);
       if (typeof b.link === "string") it.link = /^https?:\/\//.test(b.link) ? b.link.slice(0, 500) : undefined;
+      if (typeof b.trend === "boolean") it.trend = b.trend || undefined;
       if (typeof b.post_on === "string") it.post_on = /^\d{4}-\d{2}-\d{2}$/.test(b.post_on) ? b.post_on : undefined;
       if (b.post_min != null && it.kind === "carousel") { const m = Number(b.post_min); it.post_min = Number.isFinite(m) && m >= 0 && m < 1440 ? Math.round(m) : undefined; }
       if (b.cover_offset_ms != null) it.cover_offset_ms = Math.max(0, Math.round(Number(b.cover_offset_ms) || 0));
