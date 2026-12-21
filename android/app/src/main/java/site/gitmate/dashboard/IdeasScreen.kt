@@ -20,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -119,72 +120,92 @@ fun IdeaCard(i: JSONObject, setStatus: (String, String) -> Unit, delete: (String
 }
 
 /**
- * "Share" target: any app (GitHub, Instagram, Chrome…) -> Share -> git.mate.
- * Shows a small sheet with the link and a note, then saves it as a reel idea.
+ * Target of Android's Share menu ("git.mate"). Does NOT open the app: the link is saved right away
+ * and a small card slides in at the top ("Added to git.mate ✓"), then goes away by itself.
  */
 class ShareActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Api.init(this)
         ThemeState.mode = Api.themeMode
+        // let taps outside the little card reach nothing heavy: the window is see-through and not dimmed
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
         val text = listOfNotNull(intent?.getStringExtra(Intent.EXTRA_TEXT), intent?.getStringExtra(Intent.EXTRA_SUBJECT)).joinToString(" ")
-        val url = Regex("https?://[^\\s<>\"']+").find(text)?.value?.trimEnd('.', ',', ')')
-        setContent { GitmateTheme { ShareSheet(url, onDone = { finish() }) } }
+        val url = shareUrl(text)
+        setContent { GitmateTheme { ShareToast(url, onDone = { finish(); overridePendingTransition(0, android.R.anim.fade_out) }) } }
     }
 }
 
+fun shareUrl(text: String): String? = Regex("https?://[^\\s<>\"']+").find(text)?.value?.trimEnd('.', ',', ')')
+
+/** Small card at the top of the screen. Sends the link immediately; tap "Add note" to say how to make it. */
 @Composable
-fun ShareSheet(url: String?, onDone: () -> Unit) {
+fun ShareToast(url: String?, onDone: () -> Unit, preview: Pair<String, JSONObject?>? = null) {
     val scope = rememberCoroutineScope()
+    // sending | done | dup | error | nolink | login
+    var state by remember { mutableStateOf(preview?.first ?: when { url == null -> "nolink"; !Api.loggedIn -> "login"; else -> "sending" }) }
+    var idea by remember { mutableStateOf(preview?.second) }
+    var noteOpen by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf("") }
-    var state by remember { mutableStateOf("form") } // form | sending | done | error
-    var result by remember { mutableStateOf<JSONObject?>(null) }
-    var err by remember { mutableStateOf("") }
+    var visible by remember { mutableStateOf(false) }
+    val close: () -> Unit = { scope.launch { visible = false; kotlinx.coroutines.delay(220); onDone() } }
+    LaunchedEffect(Unit) {
+        visible = true
+        if (state == "sending" && preview == null) state = try {
+            val r = Api.post("/api/ideas", jo("url" to url, "note" to ""))
+            idea = r.optJSONObject("idea"); if (r.optBoolean("duplicate")) "dup" else "done"
+        } catch (e: Exception) { "error" }
+    }
+    // goes away by itself unless the user is typing a note
+    LaunchedEffect(state, noteOpen) { if (preview == null && state != "sending" && !noteOpen) { kotlinx.coroutines.delay(if (state in listOf("done", "dup")) 2600 else 3500); close() } }
     val kind = url?.let { u -> when { "github.com/" in u -> "github"; "instagram.com/" in u -> "instagram"; "youtu" in u -> "youtube"; "x.com/" in u || "twitter.com/" in u -> "x"; else -> "link" } } ?: "link"
-    LaunchedEffect(state) { if (state == "done") { kotlinx.coroutines.delay(2200); onDone() } }
-    Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable(enabled = state != "sending") { onDone() }, contentAlignment = Alignment.BottomCenter) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(C.bg).clickable(enabled = false) {}
-            .navigationBarsPadding().imePadding().padding(20.dp)) {
-            Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(50)).background(C.line))
-            Spacer(Modifier.height(16.dp))
-            AnimatedContent(state, label = "share") { s ->
-                Column {
-                    when {
-                        !Api.loggedIn -> { Text("Log in first", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = C.text); Text("Open the git.mate app and log in, then share again.", color = C.mut, fontSize = 14.sp); Spacer(Modifier.height(16.dp)); Btn("OK", Modifier.fillMaxWidth(), primary = true) { onDone() } }
-                        url == null -> { Text("No link found", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = C.text); Text("Share a link (GitHub repo, reel, video or page).", color = C.mut, fontSize = 14.sp); Spacer(Modifier.height(16.dp)); Btn("Close", Modifier.fillMaxWidth()) { onDone() } }
-                        s == "done" -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(Modifier.size(64.dp).clip(CircleShape).background(C.ok.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) { Icon(Icons.Filled.Check, null, tint = C.ok, modifier = Modifier.size(34.dp)) }
-                            Text(if (result?.optBoolean("duplicate") == true) "Already in your ideas" else "Sent to git.mate!", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = C.text, modifier = Modifier.padding(top = 12.dp))
-                            Text("It'll be made in our style at the next daily run.", color = C.mut, fontSize = 14.sp, textAlign = TextAlign.Center)
-                            Spacer(Modifier.height(12.dp))
-                        }
-                        else -> {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(">_", fontFamily = Mono, fontWeight = FontWeight.Bold, color = C.onFg, modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(C.fg).padding(horizontal = 8.dp, vertical = 4.dp))
-                                Spacer(Modifier.width(10.dp))
-                                Column { Text("Make a reel of this", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = C.text); Text("git.mate remakes it in our style", fontSize = 12.sp, color = C.mut) }
-                            }
-                            Spacer(Modifier.height(16.dp))
-                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(C.card).border(1.dp, C.line, RoundedCornerShape(16.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                IconTile(when (kind) { "github" -> Icons.Filled.Code; "instagram", "youtube" -> Icons.Filled.PlayCircle; else -> Icons.Filled.Link }, kindColor(kind), kindColor(kind).copy(alpha = 0.12f))
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(kindName(kind), fontSize = 12.sp, color = C.mut)
-                                    Text(url.removePrefix("https://").removePrefix("www."), fontSize = 14.sp, color = C.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                            Spacer(Modifier.height(10.dp))
-                            Field(note, { note = it }, "Note (optional)")
-                            if (s == "error") { Spacer(Modifier.height(8.dp)); ErrorBox(err) }
-                            Spacer(Modifier.height(14.dp))
-                            Btn(if (s == "sending") "Sending…" else "Send to git.mate", Modifier.fillMaxWidth(), primary = true, enabled = s != "sending") {
-                                state = "sending"
-                                scope.launch {
-                                    try { result = Api.post("/api/ideas", jo("url" to url, "note" to note)); state = "done" }
-                                    catch (e: Exception) { err = e.message ?: "Network error"; state = "error" }
-                                }
-                            }
-                        }
+    Box(Modifier.fillMaxSize().clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { if (!noteOpen) close() }) {
+        androidx.compose.animation.AnimatedVisibility(visible,
+            enter = androidx.compose.animation.slideInVertically { -it } + androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.slideOutVertically { -it } + androidx.compose.animation.fadeOut(),
+            modifier = Modifier.align(Alignment.TopCenter)) {
+            Column(Modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth()
+                .shadow(12.dp, RoundedCornerShape(22.dp))
+                .clip(RoundedCornerShape(22.dp)).background(C.card).border(1.dp, C.line, RoundedCornerShape(22.dp))
+                .clickable(enabled = false) {}.imePadding().padding(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val (icon, tint) = when (state) {
+                        "done", "dup" -> Icons.Filled.CheckCircle to C.ok
+                        "error", "nolink", "login" -> Icons.Filled.ErrorOutline to C.err
+                        else -> (if (kind == "github") Icons.Filled.Code else Icons.Filled.Link) to kindColor(kind)
+                    }
+                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(tint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                        if (state == "sending") CircularProgressIndicator(color = tint, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                        else Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(when (state) {
+                            "sending" -> "Sending to git.mate…"; "done" -> "Added to git.mate ✓"; "dup" -> "Already in your ideas"
+                            "nolink" -> "No link found"; "login" -> "Log in to git.mate first"; else -> "Couldn't send, try again"
+                        }, color = C.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(when (state) {
+                            "done", "dup" -> (idea?.str("title") ?: url?.removePrefix("https://")?.removePrefix("www.") ?: "") + " · reel at the next daily run"
+                            "nolink" -> "Share a repo, reel or video link"
+                            "login" -> "Open the app once and log in"
+                            else -> url?.removePrefix("https://")?.removePrefix("www.") ?: ""
+                        }, color = C.mut, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if ((state == "done" || state == "dup") && !noteOpen && idea?.str("id") != null)
+                        Text("Add note", color = C.fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clip(RoundedCornerShape(50)).background(C.card2).clickable { noteOpen = true }.padding(horizontal = 12.dp, vertical = 7.dp))
+                }
+                if (noteOpen) {
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(note, { note = it }, Modifier.weight(1f), placeholder = { Text("e.g. focus on the dark mode", fontSize = 13.sp) },
+                            singleLine = true, shape = RoundedCornerShape(14.dp), textStyle = androidx.compose.ui.text.TextStyle(fontSize = 14.sp, color = C.text))
+                        Spacer(Modifier.width(8.dp))
+                        Box(Modifier.size(48.dp).clip(CircleShape).background(C.fg).clickable {
+                            val id = idea?.str("id") ?: return@clickable
+                            scope.launch { try { Api.patch("/api/ideas", jo("id" to id, "note" to note)) } catch (_: Exception) {}; noteOpen = false }
+                        }, contentAlignment = Alignment.Center) { Icon(Icons.Filled.Check, "Save", tint = C.onFg) }
                     }
                 }
             }
