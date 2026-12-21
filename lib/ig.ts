@@ -259,6 +259,13 @@ export async function allConversations(userId: string, token: string, maxPages =
   return out;
 }
 
+// One page of DM threads; pass the returned `next` url to get the following page
+export async function conversationsPage(userId: string, token: string, next?: string, perConvo = 40): Promise<{ data: IgConvo[]; next?: string }> {
+  const f = encodeURIComponent(`id,updated_time,participants,messages.limit(${perConvo}){id,message,created_time,from,to}`);
+  const b = await http(next || `${B(token)}/${userId}/conversations?platform=instagram&fields=${f}&limit=20&${tq(token)}`);
+  return { data: b.data || [], next: b.paging?.next };
+}
+
 export async function mediaThumb(mediaId: string, token: string): Promise<string | undefined> {
   try {
     const b = await http(`${B(token)}/${mediaId}?fields=thumbnail_url,media_url&access_token=${encodeURIComponent(token)}`);

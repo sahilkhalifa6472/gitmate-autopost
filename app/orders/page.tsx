@@ -56,7 +56,7 @@ export default async function OrdersPage() {
           <div className="sub" style={{ marginTop: 6 }}>🛡️ Anti-block guard: {gs.state.lockdown ? <b>LOCKDOWN ({gs.state.reason})</b> : gs.state.cooldown_until && gs.state.cooldown_until > Date.now() ? <b>cooling down ({gs.state.reason})</b> : gs.config.paused ? <b>paused</b> : "OK"} · DMs today {gs.used.dm_day}/{gs.config.dm_per_day} · this hour {gs.used.dm_hour}/{gs.config.dm_per_hour} · comment replies today {gs.used.comment_day}/{gs.config.comment_per_day}</div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "10px 0" }}>
             <span className="pill solid">✅ yes {yes.length}</span><span className="pill">🤔 maybe {maybe.length}</span><span className="pill">❌ no {by("no").length}</span><span className="pill">· not sorted {by("unknown").length}</span><span className="pill">⏳ replies waiting {waiting}</span>
-            <Act url="/api/sales" body={{ action: "import" }} label="↻ Import all DM chats + sort them" />
+            <Act url="/api/sales" body={{ action: "import" }} label="↻ Import DM chats (press again till it says done)" />
           </div>
           {yes.length > 0 && <><h3 style={{ marginTop: 10 }}>✅ Said yes (ready for launch)</h3><div className="plist">{yes.map((l) => (
             <div className="prow" key={l.igsid}>

@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     if (typeof b.notes === "string") c.notes = b.notes.slice(0, 2000);
     await saveSales(c); return Response.json({ ok: true, cfg: c });
   }
-  if (b.action === "import") return Response.json(await importChats()); // pull every DM thread into the history + schedule slow replies
+  if (b.action === "import") return Response.json(await importChats({ restart: !!b.restart })); // pull every DM thread into the history + schedule slow replies
   if (b.action === "tick") return Response.json(await leadTick());        // run the slow reply / sorting step now
   if (b.action === "key") {
     const k = String(b.key || "").trim();
