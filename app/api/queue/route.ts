@@ -13,7 +13,21 @@ export async function GET(req: Request) {
     return Response.json({ plans: await getPlans(), logs: (await getLogs(300)).filter((l: any) => !/^(Orders|Auto-reply|Webhook)/.test(l.msg || "")).slice(0, 80) });
   }
   if (new URL(req.url).searchParams.get("insights")) return Response.json(await insightsDiag(q));
-  return Response.json({ count: q.length, max_id: Math.max(0, ...q.map((i) => i.id)), items: q.map(({ pending, ...i }) => i) });
+  // phone app: a picture for posted reels (their Blob video is gone) + when the next post goes out
+  const { getMeta } = await import("@/lib/stats");
+  const meta = await getMeta();
+  const items = q.map(({ pending, ...i }) => ({ ...i, thumb: i.media_id ? meta[`ig:${i.media_id}`]?.thumb : undefined }));
+  return Response.json({ count: q.length, max_id: Math.max(0, ...q.map((i) => i.id)), items, next: await nextPost(q) });
+}
+
+async function nextPost(q: Item[]) {
+  const { getConfig, getPlans } = await import("@/lib/data"); const { tzParts, tzToUtc } = await import("@/lib/time");
+  const cfg = await getConfig();
+  const { day, min } = tzParts(cfg.timezone);
+  const slot = ((await getPlans())[day] || []).find((t) => !t.id && !t.skipped && t.min + 120 >= min);
+  const queued = q.filter((i) => i.status === "queued" && i.kind !== "carousel");
+  const item = queued.find((i) => i.force) || queued.find((i) => i.post_on === day) || queued.find((i) => !i.post_on);
+  return { id: item?.id, at: slot ? new Date(tzToUtc(cfg.timezone, day, slot.min)).toISOString() : null, paused: cfg.paused, per_day: cfg.posts_per_day, timezone: cfg.timezone };
 }
 
 // Add a reel: { title, caption, hashtags?, video_url, cover_offset_ms?, duration_sec?, slug?, links?: [{title,url}] }

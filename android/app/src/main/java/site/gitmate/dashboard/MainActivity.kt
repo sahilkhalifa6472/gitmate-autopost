@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.automirrored.filled.*
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,12 +53,15 @@ class MainActivity : ComponentActivity() {
 }
 
 enum class Tab(val label: String, val icon: ImageVector) {
-    Stats("Stats", Icons.Filled.Home),
-    Queue("Queue", Icons.Filled.List),
-    Inbox("Inbox", Icons.Filled.Email),
-    YouTube("YouTube", Icons.Filled.PlayArrow),
-    More("More", Icons.Filled.Settings),
+    Home("Home", Icons.Filled.Insights),
+    Queue("Queue", Icons.Filled.VideoLibrary),
+    Ideas("Ideas", Icons.Filled.Lightbulb),
+    Inbox("Inbox", Icons.Filled.Forum),
+    More("More", Icons.Filled.GridView),
 }
+
+/** A page opened on top of a tab (reel, chat, settings…). */
+data class Route(val name: String, val data: org.json.JSONObject? = null)
 
 /** Shared toast-like message at the top of the screen. */
 object Toast { var msg by mutableStateOf<String?>(null) }
@@ -81,33 +85,39 @@ fun Root() {
 
 @Composable
 fun Main(onLogout: () -> Unit) {
-    var tab by rememberSaveable { mutableStateOf(Tab.Stats) }
-    var sub by remember { mutableStateOf<String?>(null) } // sub page inside More
-    BackHandler(enabled = sub != null || tab != Tab.Stats) { if (sub != null) sub = null else tab = Tab.Stats }
+    var tab by rememberSaveable { mutableStateOf(Tab.Home) }
+    val stack = remember { mutableStateListOf<Route>() }
+    val push: (Route) -> Unit = { stack.add(it) }
+    val pop: () -> Unit = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
+    BackHandler(enabled = stack.isNotEmpty() || tab != Tab.Home) { if (stack.isNotEmpty()) pop() else tab = Tab.Home }
     // a 401 anywhere logs out
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1500); if (!Api.loggedIn) { onLogout(); break } } }
     Box(Modifier.fillMaxSize()) {
-        AnimatedContent(Screen(tab, sub), transitionSpec = {
-            (fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 24 }) togetherWith fadeOut(tween(150))
+        AnimatedContent(Screen(tab, stack.lastOrNull()), transitionSpec = {
+            if (targetState.route != null && targetState.route != initialState.route)
+                (slideInHorizontally(tween(280)) { it / 3 } + fadeIn(tween(220))) togetherWith fadeOut(tween(150))
+            else (fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 30 }) togetherWith fadeOut(tween(150))
         }, label = "tab") { scr ->
-            val t = scr.tab; val s = scr.sub
             Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                when (t) {
-                    Tab.Stats -> StatsScreen()
-                    Tab.Queue -> QueueScreen()
-                    Tab.Inbox -> InboxScreen()
-                    Tab.YouTube -> YouTubeScreen()
-                    Tab.More -> when (s) {
-                        "settings" -> SettingsScreen { sub = null }
-                        "orders" -> OrdersScreen { sub = null }
-                        "logs" -> LogsScreen { sub = null }
-                        "autoreply" -> AutoReplyScreen { sub = null }
-                        else -> MoreScreen(open = { sub = it }, onLogout = onLogout)
-                    }
+                val r = scr.route
+                if (r != null) when (r.name) {
+                    "reel" -> ReelDetail(r.data!!, pop)
+                    "chat" -> ChatScreen(r.data!!, pop)
+                    "youtube" -> YouTubeScreen(pop)
+                    "settings" -> SettingsScreen(pop)
+                    "orders" -> OrdersScreen(pop)
+                    "logs" -> LogsScreen(pop)
+                    "autoreply" -> AutoReplyScreen(pop)
+                } else when (scr.tab) {
+                    Tab.Home -> StatsScreen()
+                    Tab.Queue -> QueueScreen { push(Route("reel", it)) }
+                    Tab.Ideas -> IdeasScreen()
+                    Tab.Inbox -> InboxScreen({ push(Route("chat", it)) }, { push(Route("autoreply")) })
+                    Tab.More -> MoreScreen(open = { push(Route(it)) }, onLogout = onLogout)
                 }
             }
         }
-        TabBar(tab, Modifier.align(Alignment.BottomCenter)) { if (it == tab) sub = null; tab = it }
+        if (stack.lastOrNull()?.name != "chat") TabBar(tab, Modifier.align(Alignment.BottomCenter)) { stack.clear(); tab = it }
     }
 }
 
@@ -196,6 +206,6 @@ fun UpdateGate(loggedIn: Boolean) {
     )
 }
 
-data class Screen(val tab: Tab, val sub: String?)
+data class Screen(val tab: Tab, val route: Route?)
 
 object UpdateCheck { var trigger by mutableIntStateOf(0) }
