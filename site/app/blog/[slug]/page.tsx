@@ -25,6 +25,8 @@ export async function generateMetadata({ params }: P) {
   return {
     title: { absolute: `${p.title} · git.mate` }, description: p.description, keywords: p.tags,
     alternates: { canonical: `/blog/${p.slug}` },
+    // auto-built repo guides are short and repeat the /r/ page: keep them out of Google until a hand-written guide replaces them
+    ...(p.auto && p.kind === "repo" ? { robots: { index: false, follow: true } } : {}),
     openGraph: { type: "article", title: p.title, description: p.description, publishedTime: p.publishedAt, modifiedTime: p.updatedAt, ...(img ? { images: [abs(img)!] } : {}) },
     twitter: { card: "summary_large_image", title: p.title, description: p.description },
   };
