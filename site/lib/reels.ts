@@ -56,11 +56,27 @@ export function applyReel(r: Repo, c: ReelCand): Repo {
   };
 }
 
+// repo -> reel mp4 from the dashboard queue (made reels, posted or still waiting for their Instagram date)
+export async function reelVideos(): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  for (const it of await dashQueue()) {
+    if (!it?.link || !it.video_url || it.blob_deleted || it.kind === "carousel" || !["queued", "posted"].includes(it.status)) continue;
+    const repo = parseRepo(String(it.link)); if (repo) out.set(repo.toLowerCase(), String(it.video_url));
+  }
+  return out;
+}
+
 // Adds up to `max` missing listings (each one costs ~8 GitHub calls) and refreshes reel links/views on the rest.
 export async function importReels(max = 4) {
-  const [cands, repos, skip] = await Promise.all([reelCandidates(), allRepos(), getReelSkip()]);
+  const [cands, repos, skip, vids] = await Promise.all([reelCandidates(), allRepos(), getReelSkip(), reelVideos()]);
   const have = new Map(repos.map((r) => [r.repo.toLowerCase(), r]));
-  let updated = 0, added = 0; const errors: string[] = []; const addedNames: string[] = [];
+  let updated = 0, added = 0;
+  // reel video on the page as soon as the reel is made (paid orders: before its Instagram date)
+  for (const r of repos) {
+    const v = vids.get(r.repo.toLowerCase());
+    if (v && v !== r.reelVideo) { r.reelVideo = v; await saveRepo(r); updated++; }
+    else if (!v && r.reelVideo && r.reelUrl) { r.reelVideo = undefined; await saveRepo(r); updated++; } // blob gone after posting: the Instagram link stays
+  } const errors: string[] = []; const addedNames: string[] = [];
   for (const c of cands) {
     const r = have.get(c.repo.toLowerCase());
     if (r) { const n = applyReel(r, c); if (n.reelUrl !== r.reelUrl || n.reelViews !== r.reelViews) { await saveRepo(n); updated++; } }

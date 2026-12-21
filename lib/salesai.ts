@@ -25,6 +25,7 @@ export type Lead = {
   day?: string; n?: number;                                 // AI replies sent today
   check?: boolean;                                          // chat changed: re-sort the interest (no message sent)
   sorted_at?: string;
+  card?: { title: string; subtitle: string; url: string; button: string }; // a message waiting for their 24h window (e.g. reel date)
 };
 export type ChatMsg = { id: string; at: string; from: "them" | "us"; text: string; by?: "ai" };
 
@@ -223,6 +224,26 @@ async function learn(igsid: string, user: string | undefined, out: Out, said: st
   if (out.needs_owner) { const n = await getNeeds(); n[igsid] = { igsid, user, said: said.slice(0, 300), why: out.owner_note || "needs you", at: new Date().toISOString() }; await saveNeeds(n); }
 }
 
+export async function findLeadByUser(user: string) {
+  return Object.values(await getLeads()).find((l) => (l.user || "").toLowerCase() === user.toLowerCase());
+}
+// Send a card now if their 24h window is open, else keep it and send it when they next write.
+export async function queueCard(igsid: string, card: NonNullable<Lead["card"]>) {
+  const l = (await getLeads())[igsid];
+  if (l?.last_in && Date.now() - Date.parse(l.last_in) < WINDOW_MS) {
+    try { await sendLeadCard(igsid, card); return "sent"; } catch (e: any) { if (!String(e?.message).startsWith("GUARD ")) await log("warn", `card DM: ${String(e?.message).slice(0, 120)}`); }
+  }
+  await patchLead(igsid, (x) => { x.card = card; });
+  return "waiting for their next DM (24h window)";
+}
+async function sendLeadCard(igsid: string, card: NonNullable<Lead["card"]>) {
+  const cfg = await getConfig();
+  await ig.sendCard(cfg.ig_user_id!, ig.replyTokenFor(cfg), igsid, { title: card.title, subtitle: card.subtitle, buttons: [{ title: card.button, url: card.url }] });
+  const at = new Date().toISOString();
+  await addChat(igsid, [{ id: "local:" + Date.now(), at, from: "us", text: `[card] ${card.title} · ${card.subtitle} · ${card.url}`, by: "ai" }]);
+  await patchLead(igsid, (x) => { x.card = undefined; x.last_out = at; });
+}
+
 // every incoming DM (webhook): save it to the history and remember the time (24h window)
 export async function noteInbound(igsid: string, mid: string, text = "") {
   const at = new Date().toISOString();
@@ -244,6 +265,10 @@ export async function salesReply(m: { igsid: string; mid: string; text: string }
 
 // Cron (every 5 min): send the replies that are due, a couple per run, inside the 24h window and the guard caps.
 export async function leadTick(opts: { until?: number } = {}) {
+  // waiting cards (reel date etc.) go out first, whenever the person's 24h window is open (AI on or off)
+  for (const l of Object.values(await getLeads()).filter((x) => x.card && x.last_in && Date.now() - Date.parse(x.last_in) < WINDOW_MS).slice(0, 2)) {
+    try { await sendLeadCard(l.igsid, l.card!); } catch (e: any) { if (String(e?.message).startsWith("GUARD ")) break; await log("warn", `card DM: ${String(e?.message).slice(0, 120)}`); }
+  }
   if (!(await hasKey())) return { skipped: "no key" };
   const s = await getSales();
   if (!s.enabled) return { skipped: "off" };
