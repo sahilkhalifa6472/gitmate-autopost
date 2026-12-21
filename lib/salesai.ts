@@ -295,33 +295,41 @@ export async function leadTick(opts: { until?: number } = {}) {
 
 // Import every DM thread from Instagram into the history, mark them all for sorting, and schedule slow
 // replies to people whose last message is still unanswered and inside the 24h window.
-export async function importChats() {
+// Works in steps (a page of 20 threads at a time, ~35s per call): call again until done = true.
+export async function importChats(opts: { restart?: boolean } = {}) {
+  const t0 = Date.now();
   const cfg = await getConfig(); const tok = ig.replyTokenFor(cfg);
-  const convos = await ig.allConversations(cfg.ig_user_id!, tok, 12, 40);
-  const leads = await getLeads();
-  let people = 0, replies = 0; let k = 0;
-  for (const cv of convos) {
-    const other = cv.participants?.data?.find((p) => p.id !== cfg.ig_user_id && p.username !== cfg.username);
-    if (!other?.id) continue;
-    const msgs = fromIg(other.id, cv.messages?.data || []);
-    if (!msgs.length) continue;
-    people++;
-    await addChat(other.id, msgs);
-    const sortedMsgs = msgs.slice().sort((a, b) => a.at.localeCompare(b.at));
-    const lastIn = [...sortedMsgs].reverse().find((m) => m.from === "them")?.at;
-    const lastOut = [...sortedMsgs].reverse().find((m) => m.from === "us")?.at;
-    const l = leads[other.id] || { igsid: other.id, interest: "unknown" as Interest, first_at: sortedMsgs[0].at };
-    l.user = other.username || l.user; l.last_in = lastIn || l.last_in; l.last_out = lastOut || l.last_out; l.check = true;
-    if (Date.parse(sortedMsgs[0].at) < Date.parse(l.first_at)) l.first_at = sortedMsgs[0].at;
-    const last = sortedMsgs[sortedMsgs.length - 1];
-    if (last.from === "them" && Date.now() - Date.parse(last.at) < 20 * 3600e3 && !l.due_at) {
-      l.due_at = Date.now() + (4 + k * 6 + Math.random() * 4) * 60e3; l.due_mid = last.id; k++; replies++; // spread out: ~1 every 6 min
+  const st = opts.restart ? { pages: 0, people: 0, replies: 0 } : await get<{ next?: string; pages: number; people: number; replies: number }>("lead_import", { pages: 0, people: 0, replies: 0 });
+  let next = st.next; let done = false;
+  while (Date.now() - t0 < 35e3) {
+    const page = await ig.conversationsPage(cfg.ig_user_id!, tok, next);
+    const leads = await getLeads();
+    for (const cv of page.data) {
+      const other = cv.participants?.data?.find((p) => p.id !== cfg.ig_user_id && p.username !== cfg.username);
+      if (!other?.id) continue;
+      const msgs = fromIg(other.id, cv.messages?.data || []);
+      if (!msgs.length) continue;
+      st.people++;
+      await addChat(other.id, msgs);
+      const sortedMsgs = msgs.slice().sort((a, b) => a.at.localeCompare(b.at));
+      const lastIn = [...sortedMsgs].reverse().find((m) => m.from === "them")?.at;
+      const lastOut = [...sortedMsgs].reverse().find((m) => m.from === "us")?.at;
+      const l = leads[other.id] || { igsid: other.id, interest: "unknown" as Interest, first_at: sortedMsgs[0].at };
+      l.user = other.username || l.user; l.last_in = lastIn || l.last_in; l.last_out = lastOut || l.last_out; l.check = true;
+      if (Date.parse(sortedMsgs[0].at) < Date.parse(l.first_at)) l.first_at = sortedMsgs[0].at;
+      const last = sortedMsgs[sortedMsgs.length - 1];
+      if (last.from === "them" && Date.now() - Date.parse(last.at) < 20 * 3600e3 && !l.due_at) {
+        l.due_at = Date.now() + (4 + st.replies * 6 + Math.random() * 4) * 60e3; l.due_mid = last.id; st.replies++; // spread out: ~1 every 6 min
+      }
+      leads[other.id] = l;
     }
-    leads[other.id] = l;
+    await saveLeads(leads);
+    st.pages++; next = page.next;
+    if (!next || st.pages >= 40) { done = true; break; }
   }
-  await saveLeads(leads);
-  await log("info", `AI chat: imported ${people} DM threads, ${replies} unanswered ones get a slow reply`);
-  return { threads: convos.length, people, replies_scheduled: replies };
+  await set("lead_import", done ? { pages: 0, people: 0, replies: 0 } : { ...st, next });
+  if (done) await log("info", `AI chat: imported ${st.people} DM threads, ${st.replies} unanswered ones get a slow reply`);
+  return { done, pages: st.pages, people: st.people, replies_scheduled: st.replies };
 }
 
 // Old follow-up nudges are off for good in safe mode (unasked messages look like spam).
