@@ -26,6 +26,8 @@ export type Item = {
   stats_at?: number[];
   counts_at?: string; // due steps whose likes/comments were read while insights were blocked
   blob_deleted?: boolean;
+  blob_del_failed_at?: number; // last failed delete of the stored file: tried again a day later, not every 5 min
+  stats_failed_at?: number;    // last failed insights read (other than a permission error): tried again 6h later
   // weekly carousel post (photos, 4:5). video_url then holds the first image (for previews).
   kind?: "reel" | "carousel";
   images?: string[];          // 2-10 public JPEG urls, in slide order

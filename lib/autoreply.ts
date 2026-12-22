@@ -366,7 +366,8 @@ export async function runAutoReply(opts: { force?: boolean } = {}) {
     fresh.last_run_at = new Date().toISOString();
     fresh.last_error = e.message.slice(0, 400);
     await saveAr(fresh);
-    await log("error", `Auto-reply stopped: ${e.message}`);
+    // the same error came every 5 min: log it at most every 3h (the Inbox page shows last_error at once)
+    if (await lock("ar_err_log", 3 * 3600)) await log("error", `Auto-reply stopped: ${e.message}`);
     return { ok: false, error: e.message, sent };
   } finally {
     await unlock("ar");
