@@ -114,6 +114,8 @@ async function refreshIfNeeded(cfg: Config) {
 // Insights status shown on the dashboard: "ok", or "no_permission" when every token is refused (#10)
 export type InsightsState = { status: "ok" | "no_permission"; at: string; error?: string; retry_at?: number };
 const INSIGHTS_RETRY_MS = 3 * 3600e3; // a refused token is tried again every 3h, not every 5 min
+const STATS_RETRY_MS = 6 * 3600e3;    // one post whose insights read failed for another reason
+const BLOB_DEL_RETRY_MS = 864e5;      // a stored file that could not be deleted is tried again a day later
 
 async function collectInsights(cfg: Config, q: Item[]) {
   let changed = false;
@@ -128,6 +130,7 @@ async function collectInsights(cfg: Config, q: Item[]) {
     const ageH = (Date.now() - Date.parse(it.posted_at)) / 3600e3;
     const due = STATS_AT_HOURS.filter((h) => ageH >= h && !(it.stats_at || []).includes(h));
     if (!due.length) continue;
+    if (Date.now() - (it.stats_failed_at || 0) < STATS_RETRY_MS) continue;
     if (blocked) {
       // no views without the permission: keep likes/comments fresh (once per due step) and retry views later
       const key = due.join(",");
@@ -141,11 +144,14 @@ async function collectInsights(cfg: Config, q: Item[]) {
       it.latest = s;
       it.stats_at = [...(it.stats_at || []), ...due];
       it.counts_at = undefined;
+      it.stats_failed_at = undefined;
       changed = true; worked++;
       await log("info", `Insights #${it.id} @${Math.round(ageH)}h: ${s.views ?? 0} views, ${s.reach ?? 0} reach, ${s.shares ?? 0} shares`, it.id);
     } catch (e: any) {
       if (ig.isPermissionError(e)) { refused++; firstErr ||= e.message; if (refused >= 2 && !worked) break; continue; }
-      await log("warn", `Insights #${it.id} failed: ${e.message}`, it.id);
+      // a failed read waits 6h (it was retried and logged every 5 min); the first failure is logged once
+      if (!it.stats_failed_at) await log("warn", `Insights #${it.id} failed, trying again in 6h: ${e.message}`, it.id);
+      it.stats_failed_at = Date.now(); changed = true;
     }
   }
   if (!blocked && refused && !worked) {
@@ -163,8 +169,13 @@ async function cleanupVideos(cfg: Config, q: Item[]) {
   for (const it of q) {
     if (it.status !== "posted" || it.blob_deleted || !it.posted_at || !it.video_url.includes(".blob.vercel-storage.com")) continue;
     if (Date.now() - Date.parse(it.posted_at) < cfg.keep_video_days * 864e5) continue;
-    try { await del(isCarousel(it) && it.images?.length ? it.images : it.video_url); it.blob_deleted = true; changed = true; await log("info", `Deleted stored video file of #${it.id} (posted ${cfg.keep_video_days}+ days ago)`, it.id); }
-    catch (e: any) { await log("warn", `Could not delete video file of #${it.id}: ${e.message}`, it.id); }
+    if (Date.now() - (it.blob_del_failed_at || 0) < BLOB_DEL_RETRY_MS) continue;
+    try { await del(isCarousel(it) && it.images?.length ? it.images : it.video_url); it.blob_deleted = true; it.blob_del_failed_at = undefined; changed = true; await log("info", `Deleted stored video file of #${it.id} (posted ${cfg.keep_video_days}+ days ago)`, it.id); }
+    catch (e: any) {
+      // was retried and logged every 5 min (e.g. a Blob store that moved or is blocked): now once a day
+      it.blob_del_failed_at = Date.now(); changed = true;
+      await log("warn", `Could not delete video file of #${it.id}, trying again tomorrow: ${e.message}`, it.id);
+    }
   }
   return changed;
 }
@@ -238,7 +249,10 @@ export async function tick(opts: { source?: string } = {}) {
     await refreshIfNeeded(cfg);
     const q = await getQueue();
     const plans = await getPlans();
-    let changed = (await collectInsights(cfg, q)) || (await cleanupVideos(cfg, q));
+    // both run every tick (with "||" the clean-up was skipped whenever insights changed something)
+    const insightsChanged = await collectInsights(cfg, q);
+    const cleaned = await cleanupVideos(cfg, q);
+    let changed = insightsChanged || cleaned;
     const { day, min } = tzParts(cfg.timezone);
 
     // 1) a post in progress? move it forward first
