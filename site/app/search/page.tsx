@@ -1,7 +1,7 @@
 import SearchClient from "@/components/SearchClient";
 import { Footer, Nav, Tabs, Ticker } from "@/components/ui";
 import { base } from "@/lib/site";
-export const revalidate = 300;
+export const revalidate = 3600;
 type SP = { searchParams: Promise<Record<string, string | undefined>> };
 // filtered/search result URLs are endless near-duplicates: keep them out of the index, but let Google follow the links
 export async function generateMetadata({ searchParams }: SP) {

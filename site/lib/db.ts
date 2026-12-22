@@ -1,18 +1,17 @@
-// Storage: the SAME Upstash Redis as the git.mate dashboard, but every key starts with "gmsite:"
+// Storage: the SAME database as the git.mate dashboard (Supabase or Upstash Redis, see kv.ts), but every key starts with "gmsite:"
 // (the dashboard uses "gm:"), so the two never touch each other's data.
-// Without Redis env vars (local dev) it falls back to a JSON file.
-import { Redis } from "@upstash/redis";
+// Without database env vars (local dev) it falls back to a JSON file.
+import { unstable_cache } from "next/cache";
+import { openKv } from "./kv";
 import fs from "fs";
 import path from "path";
 import type { Collection, Order, Repo, Settings } from "./types";
 import type { Template } from "./tpl";
 import { DEFAULT_SETTINGS } from "./types";
 
-const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-// cache "default" (not Upstash's "no-store"): no-store made every page render on each visit; pages now
-// rebuild on their revalidate timer / admin revalidate, while Redis reads themselves stay uncached.
-export const redis = url && token ? new Redis({ url, token, cache: "default" }) : null;
+// cache "default" (not "no-store"): no-store made every page render on each visit; pages now
+// rebuild on their revalidate timer / admin revalidate, while database reads themselves stay uncached.
+export const redis = openKv("default");
 const P = "gmsite:";
 export const storeKind = redis ? "redis" : "file";
 export const dbMissing = !redis && !!process.env.VERCEL;
@@ -55,6 +54,16 @@ export async function liveRepos() { return (await allRepos()).filter((r) => r.st
 export const getRepo = (slug: string) => hget<Repo>("repos", slug);
 export const saveRepo = (r: Repo) => hset("repos", r.slug, r);
 export const deleteRepo = (slug: string) => hdel("repos", slug);
+
+// What the PUBLIC pages read: kept for an hour and shared by all pages, so one page rebuild no longer reads every
+// listing from the database again. revalidateAll() (every admin save, new reel listings, blog API) clears it at once.
+// Admin, cron and API code must keep using the direct functions above/below.
+export const SITE_TAG = "site-data";
+const shared = <T,>(name: string, f: () => Promise<T>) => (redis ? unstable_cache(f, [name], { revalidate: 3600, tags: [SITE_TAG] }) : f);
+export const pubRepos = shared("repos", () => liveRepos());
+export const pubSettings = shared("settings", () => getSettings());
+export const pubCollections = shared("collections", () => getCollections());
+export const pubTemplates = shared("templates", () => getTemplates());
 
 // orders
 export async function allOrders(): Promise<Order[]> {

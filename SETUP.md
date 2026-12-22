@@ -51,3 +51,17 @@ Ek baar ka setup:
 5. (Optional) **DM keyword: ON**: koi DM mein "gitmate" likhe toh latest 3 reels ke links reply mein jaate hain.
 
 Instagram ke rules: comment ka private DM sirf comment ke 7 din ke andar, har comment pe ek baar. Normal DM ka reply sirf unke last message ke 24 ghante ke andar. Ek run mein max 15 DMs jaate hain (Settings mein badal sakte ho), taaki account spam na lage. Agar error aaye ki permission nahi hai, toh Meta app ko **Live** mode mein daalna pad sakta hai.
+
+
+## Database: Supabase (free)
+
+1. supabase.com par project banao (region **Mumbai**). SQL Editor → New query → `supabase/setup.sql` ka poora text paste → Run.
+2. Vercel me **dono** projects (dashboard aur gitmate.site) → Settings → Environment Variables → Production:
+   - `SUPABASE_URL` = Supabase → Settings → Data API → Project URL (`https://xxxx.supabase.co`)
+   - `SUPABASE_SECRET_KEY` = Supabase → Settings → API Keys → Secret key (`sb_secret_...`). Kisi ko mat bhejna.
+   - Purane `KV_...` values abhi mat hatana.
+3. Dono projects Redeploy karo, phir dashboard par `/database` kholo:
+   - Upstash chalu hai: **Copy from Upstash**
+   - Upstash band hai: Upstash console → database → Backups → Backup & Export, phir **Use a backup file (.rdb)**
+4. Sab data copy hokar wapas padha jata hai. Sab match hua tabhi dashboard Supabase par jata hai. Upstash se kuch delete nahi hota.
+5. Copy ke baad gitmate.site ko ek baar Redeploy karo.

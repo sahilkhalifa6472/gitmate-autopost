@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { getCollections, getRepo, getSettings, liveRepos, waitlistCount } from "./db";
+import { getRepo, pubCollections, pubRepos, pubSettings, waitlistCount } from "./db";
 import type { Collection, Repo } from "./types";
 import { isBadge, isGif } from "./format";
 
@@ -16,12 +16,12 @@ export const withCover = (r0: Repo): Repo => {
   return r.cover && !isGif(r.cover) ? r : { ...r, cover: r.images.find((u) => !isGif(u)) || `/cv/${r.slug}` };
 };
 export async function base() {
-  const [dbRepos, settings] = await Promise.all([liveRepos().catch(() => [] as Repo[]), getSettings()]);
+  const [dbRepos, settings] = await Promise.all([pubRepos(), pubSettings()]);
   const repos = dbRepos.length ? dbRepos : seed().repos.filter((r) => r.status === "live");
   return { repos: repos.map(withCover), settings, totalStars: repos.reduce((a, r) => a + (r.gh?.stars || 0), 0) };
 }
 export async function collections(repos: Repo[]) {
-  let cols = await getCollections().catch(() => [] as Collection[]);
+  let cols = await pubCollections();
   if (!cols.length) cols = seed().collections;
   const by = new Map(repos.map((r) => [r.slug, r]));
   return cols.map((c) => ({ ...c, items: c.slugs.map((s) => by.get(s)).filter(Boolean) as Repo[] })).filter((c) => c.items.length);
@@ -38,25 +38,27 @@ export const DM_BUILDERS = 96;
 
 // repo page lookup: the database first, the starter set while the database is still empty
 export async function findRepo(slug: string): Promise<Repo | null> {
-  const r = await getRepo(slug).catch(() => null);
+  // database errors are NOT swallowed: the page then keeps its last good version instead of turning into a 404
+  const live = await pubRepos();
+  const r = live.find((x) => x.slug === slug) || (await getRepo(slug)); // not live (draft/hidden) or brand new
   if (r) return withCover(r);
-  if ((await liveRepos().catch(() => [])).length) return null;
+  if (live.length) return null;
   const s = seed().repos.find((x) => x.slug === slug && x.status === "live");
   return s ? withCover(s) : null;
 }
 
 // listing-page templates: built-in presets + the owner's custom ones
 import { PRESETS, type Template } from "./tpl";
-import { getTemplates } from "./db";
+import { pubTemplates } from "./db";
 export async function allTemplates(): Promise<Template[]> {
-  const custom = await getTemplates().catch(() => [] as Template[]);
+  const custom = await pubTemplates();
   return [...PRESETS, ...custom.filter((c) => !PRESETS.some((p) => p.id === c.id))];
 }
 
 // blog: automatic posts (repo guides, weekly tops, roundups) + hand-written ones from Redis
-import { allPostsFrom, storedPosts, type Post } from "./blog";
+import { allPostsFrom, pubPosts } from "./blog";
 export async function blog() {
   const b = await base();
-  const stored = await storedPosts().catch(() => [] as Post[]);
+  const stored = await pubPosts();
   return { ...b, posts: allPostsFrom(b.repos, stored) };
 }
