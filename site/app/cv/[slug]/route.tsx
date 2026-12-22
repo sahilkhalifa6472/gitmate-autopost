@@ -6,6 +6,7 @@ import { readFile } from "fs/promises";
 import { join } from "path";
 import { findRepo } from "@/lib/site";
 import { k } from "@/lib/format";
+import { savedImage, HEAD } from "@/lib/imgcache";
 
 export const runtime = "nodejs";
 export const revalidate = 86400;
@@ -27,6 +28,8 @@ async function draw({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const r = await findRepo(slug.replace(/\.png$/, ""));
   if (!r) return new Response("not found", { status: 404 });
+  const facts = [r.name, r.repo, r.category, r.features, r.about, r.hook, k(r.gh?.stars), r.platforms];
+  return savedImage("cv", r.slug, facts, async () => {
   const [a, b, c] = PAL[hash(r.slug) % PAL.length];
   const tilt = hash(r.slug + "t") % 2 ? -7 : 6;
   const feats = ((r.features || []).length ? r.features : [r.about || r.hook || ""]).filter(Boolean).slice(0, 3).map((f) => cut(f, 40));
@@ -81,9 +84,10 @@ async function draw({ params }: { params: Promise<{ slug: string }> }) {
     {
       width: 1080, height: 1350,
       fonts: [{ name: "Black", data: black, weight: 900 }, { name: "Semi", data: semi, weight: 600 }, { name: "Mono", data: mono, weight: 700 }],
-      headers: { "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800" },
+      headers: HEAD,
     },
   );
+  });
 }
 
 // Instagram-highlight style round cover for "Fresh from the reels": slug colors, glossy ring,
@@ -101,6 +105,7 @@ async function highlight({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const r = await findRepo(slug.replace(/\.png$/, ""));
   if (!r) return new Response("not found", { status: 404 });
+  return savedImage("hl", r.slug, [r.name, r.icon, r.gh?.avatar], async () => {
   const [a, b, c] = PAL[hash(r.slug) % PAL.length];
   const img = (await pic(r.icon)) || (await pic(r.gh?.avatar));
   const ini = (r.name || r.slug).replace(/[^A-Za-z0-9 ]/g, " ").trim().split(/\s+|(?=[A-Z][a-z])/).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "G";
@@ -117,6 +122,8 @@ async function highlight({ params }: { params: Promise<{ slug: string }> }) {
         </div>
       </div>
     ),
-    { width: 320, height: 320, fonts: [{ name: "Black", data: black, weight: 900 }], headers: { "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800" } },
+    // a picture that failed to load this time is not saved, so it is tried again next time
+    { width: 320, height: 320, fonts: [{ name: "Black", data: black, weight: 900 }], headers: { ...HEAD, ...(!img && (r.icon || r.gh?.avatar) ? { "x-skip-save": "1" } : {}) } },
   );
+  });
 }
