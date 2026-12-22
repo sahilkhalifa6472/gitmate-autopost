@@ -70,12 +70,12 @@ export async function reelVideos(): Promise<Map<string, string>> {
 export async function importReels(max = 4) {
   const [cands, repos, skip, vids] = await Promise.all([reelCandidates(), allRepos(), getReelSkip(), reelVideos()]);
   const have = new Map(repos.map((r) => [r.repo.toLowerCase(), r]));
-  let updated = 0, added = 0;
+  let updated = 0, added = 0, videos = 0;
   // reel video on the page as soon as the reel is made (paid orders: before its Instagram date)
   for (const r of repos) {
     const v = vids.get(r.repo.toLowerCase());
-    if (v && v !== r.reelVideo) { r.reelVideo = v; await saveRepo(r); updated++; }
-    else if (!v && r.reelVideo && r.reelUrl) { r.reelVideo = undefined; await saveRepo(r); updated++; } // blob gone after posting: the Instagram link stays
+    if (v && v !== r.reelVideo) { r.reelVideo = v; await saveRepo(r); updated++; videos++; }
+    else if (!v && r.reelVideo && r.reelUrl) { r.reelVideo = undefined; await saveRepo(r); updated++; videos++; } // blob gone after posting: the Instagram link stays
   } const errors: string[] = []; const addedNames: string[] = [];
   for (const c of cands) {
     const r = have.get(c.repo.toLowerCase());
@@ -93,7 +93,7 @@ export async function importReels(max = 4) {
       if (/rate limit|403/i.test(e.message)) break; // GitHub limit: stop, try again later
     }
   }
-  return { added, addedNames, updated, pending: missing.length - added - errors.filter((x) => /404/.test(x)).length, total: cands.length, errors };
+  return { added, addedNames, updated, videos, pending: missing.length - added - errors.filter((x) => /404/.test(x)).length, total: cands.length, errors };
 }
 
 export async function pendingReels() {
@@ -102,14 +102,19 @@ export async function pendingReels() {
   return cands.filter((c) => !have.has(c.repo.toLowerCase()) && !skip.includes(c.repo.toLowerCase())).length;
 }
 
-// Background drip: at most once an hour (any page view triggers it), add up to 7 reel listings.
+// Background drip: at most once an hour (any page render triggers it), add up to 7 reel listings.
 // GitHub allows 60 calls/hour without a token and each listing needs ~8.
+// Each server instance asks the database for the lock at most every 10 minutes (not on every render).
+// Pages are refreshed only for a new listing or a reel video that appeared/went; view counts wait for the daily cron.
+let dripAskedAt = 0;
 export async function dripReels() {
   if (process.env.NEXT_PHASE === "phase-production-build" || !process.env.VERCEL) return;
+  if (Date.now() - dripAskedAt < 10 * 60e3) return;
+  dripAskedAt = Date.now();
   try {
     const { tryLock } = await import("./db");
     if (!(await tryLock("reels-drip", 3600))) return;
     const r = await importReels(process.env.GITHUB_TOKEN ? 6 : 7);
-    if (r.added) { const { revalidateAll } = await import("./build"); revalidateAll(); }
+    if (r.added || r.videos) { const { revalidateAll } = await import("./build"); revalidateAll(); }
   } catch {}
 }

@@ -55,11 +55,11 @@ export const getRepo = (slug: string) => hget<Repo>("repos", slug);
 export const saveRepo = (r: Repo) => hset("repos", r.slug, r);
 export const deleteRepo = (slug: string) => hdel("repos", slug);
 
-// What the PUBLIC pages read: kept for an hour and shared by all pages, so one page rebuild no longer reads every
+// What the PUBLIC pages read: kept for a day and shared by all pages, so one page rebuild no longer reads every
 // listing from the database again. revalidateAll() (every admin save, new reel listings, blog API) clears it at once.
 // Admin, cron and API code must keep using the direct functions above/below.
 export const SITE_TAG = "site-data";
-const shared = <T,>(name: string, f: () => Promise<T>) => (redis ? unstable_cache(f, [name], { revalidate: 3600, tags: [SITE_TAG] }) : f);
+const shared = <T,>(name: string, f: () => Promise<T>) => (redis ? unstable_cache(f, [name], { revalidate: 86400, tags: [SITE_TAG] }) : f);
 export const pubRepos = shared("repos", () => liveRepos());
 export const pubSettings = shared("settings", () => getSettings());
 export const pubCollections = shared("collections", () => getCollections());

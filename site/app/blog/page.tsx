@@ -5,7 +5,7 @@ import { Footer, Icon, Nav, Tabs, Ticker } from "@/components/ui";
 import { blog } from "@/lib/site";
 import { SITE } from "@/lib/url";
 import { k } from "@/lib/format";
-export const revalidate = 3600;
+export const revalidate = 86400; // a day: every data change (admin save, daily cron, new reel listing, blog API) refreshes it at once
 export const metadata = {
   title: "Blog: the best open-source GitHub repos, explained",
   description: "Weekly top GitHub repos, plain-English guides to every open-source app we feature, and the best free apps for Windows, Mac, Linux and Android.",
