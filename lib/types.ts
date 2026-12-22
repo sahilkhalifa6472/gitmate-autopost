@@ -10,6 +10,7 @@ export type Item = {
   slug?: string;
   link?: string;              // repo/link sent in DMs to people who comment the keyword
   post_on?: string;           // YYYY-MM-DD (audience timezone): post only on this day (paid features get a fixed date)
+  trend?: boolean;            // made from an owner-shared trend idea: own extra slot at the day's best time, ahead of the backlog
   added_at: string;
   status: "queued" | "posting" | "posted" | "failed" | "skipped";
   force?: boolean;            // "post now" from the dashboard
@@ -25,6 +26,8 @@ export type Item = {
   stats_at?: number[];
   counts_at?: string; // due steps whose likes/comments were read while insights were blocked
   blob_deleted?: boolean;
+  blob_del_failed_at?: number; // last failed delete of the stored file: tried again a day later, not every 5 min
+  stats_failed_at?: number;    // last failed insights read (other than a permission error): tried again 6h later
   // weekly carousel post (photos, 4:5). video_url then holds the first image (for previews).
   kind?: "reel" | "carousel";
   images?: string[];          // 2-10 public JPEG urls, in slide order
@@ -55,6 +58,7 @@ export type Config = {
   username?: string;
   account_type?: string;
   token_refreshed_at?: number;
+  token_refresh_failed_at?: number; // last failed IGAA refresh (retry after a day)
   timezone: string;
   windows: [number, number][];
   posts_per_day: number;
@@ -64,7 +68,7 @@ export type Config = {
   keep_video_days: number;
 };
 
-export type PlanSlot = { min: number; window: number; id?: number; skipped?: boolean; note?: string };
+export type PlanSlot = { min: number; window: number; id?: number; skipped?: boolean; note?: string; trend?: boolean };
 
 export const DEFAULT_CONFIG: Config = {
   timezone: "America/New_York",

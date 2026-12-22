@@ -36,7 +36,7 @@ export default async function QueuePage() {
                   <div className="card reel" key={i.id}>
                     <Thumb item={i} />
                     <div className="body">
-                      <div className="hd"><span className="id">#{i.id}</span><span className={`pill ${i.status === "failed" ? "err" : i.status === "posting" || i.force ? "solid" : ""}`}>{i.force && i.status === "queued" ? "post now" : i.status}</span>{i.post_on && i.status === "queued" && <span className="pill solid">📅 {new Date(i.post_on + "T12:00:00Z").toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}</span>}</div>
+                      <div className="hd"><span className="id">#{i.id}</span><span className={`pill ${i.status === "failed" ? "err" : i.status === "posting" || i.force ? "solid" : ""}`}>{i.force && i.status === "queued" ? "post now" : i.status}</span>{i.trend && i.status === "queued" && <span className="pill solid">🔥 trend</span>}{i.post_on && i.status === "queued" && <span className="pill solid">📅 {new Date(i.post_on + "T12:00:00Z").toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}</span>}</div>
                       <div className="ttl">{i.title}</div>
                       <div className="meta">
                         {i.kind === "carousel" ? <>▦ carousel · {i.images?.length || 0} slides{i.links?.length ? ` · ${i.links.length} repo links (DM cards)` : ""}{i.permalink ? <> · <a href={i.permalink} target="_blank">on Instagram</a></> : null}</> : <>

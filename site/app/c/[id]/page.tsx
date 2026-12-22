@@ -6,7 +6,7 @@ import { k, px } from "@/lib/format";
 import { collectionLd, JsonLd } from "@/lib/seo";
 // built on first visit, then cached (ISR) instead of rendering on every request
 export const generateStaticParams = async () => [];
-export const revalidate = 300;
+export const revalidate = 86400; // a day: every data change (admin save, daily cron, new reel listing, blog API) refreshes it at once
 type P = { params: Promise<{ id: string }> };
 export async function generateMetadata({ params }: P) {
   const { id } = await params;

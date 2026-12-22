@@ -2,8 +2,7 @@ import "./globals.css";
 import "./tpl.css";
 import type { ReactNode } from "react";
 import Motion from "@/components/Motion";
-import { after } from "next/server";
-import { dripReels } from "@/lib/reels";
+import ImgRescue from "@/components/ImgRescue";
 
 import { SITE } from "@/lib/url";
 import { getSettings } from "@/lib/db";
@@ -29,7 +28,6 @@ export const viewport = { width: "device-width", initialScale: 1, themeColor: [{
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const ads = (await getSettings().catch(() => null))?.adsense || "";
-  after(dripReels); // adds listings for posted reels in the background, at most once an hour
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -42,7 +40,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </head>
       <body>
         {GTM && <noscript><iframe src={`https://www.googletagmanager.com/ns.html?id=${GTM}`} height="0" width="0" style={{ display: "none", visibility: "hidden" }} /></noscript>}
-        {children}<Motion />
+        {children}<Motion /><ImgRescue />
       </body>
     </html>
   );

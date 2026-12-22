@@ -1,11 +1,9 @@
-// Storage: Upstash Redis on Vercel; a local JSON file when no Redis env is set (dev only).
-import { Redis } from "@upstash/redis";
+// Storage: Supabase or Upstash Redis on Vercel (see lib/kv.ts); a local JSON file when neither is set (dev only).
+import { openKv } from "./kv";
 import fs from "fs";
 import path from "path";
 
-const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-const redis = url && token ? new Redis({ url, token }) : null;
+const redis = openKv("no-store");
 const P = "gm:"; // key prefix
 
 const FILE = path.join(process.cwd(), ".data", "store.json");
@@ -48,6 +46,13 @@ export async function getList(key: string, n = 200): Promise<any[]> {
 export async function setHas(key: string, member: string): Promise<boolean> {
   if (redis) return (await redis.sismember(P + key, member)) === 1;
   return (fileRead()[key] || []).includes(member);
+}
+// which of these ids are in the set: one database call for the whole list
+export async function setHasMany(key: string, members: string[]): Promise<Set<string>> {
+  if (!members.length) return new Set();
+  if (redis) { const r = await redis.smismember(P + key, members); return new Set(members.filter((_, i) => r[i] === 1)); }
+  const have = new Set(fileRead()[key] || []);
+  return new Set(members.filter((m) => have.has(m)));
 }
 export async function setRemove(key: string, member: string) {
   if (redis) { await redis.srem(P + key, member); return; }

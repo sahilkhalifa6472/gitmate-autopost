@@ -101,7 +101,7 @@ export function repoLd(r: Repo) {
       },
       {
         "@type": "WebPage", "@id": url, url, name: repoTitle(r), isPartOf: { "@id": `${SITE}/#website` }, about: { "@id": `${url}#app` },
-        primaryImageOfPage: abs(`/og/${r.slug}`), datePublished: r.addedAt || undefined, dateModified: r.ghAt || r.addedAt || undefined,
+        primaryImageOfPage: abs(r.art?.og || r.cover), datePublished: r.addedAt || undefined, dateModified: r.ghAt || r.addedAt || undefined,
       },
       crumbs([["git.mate", "/"], [r.category && r.category !== "Other" ? r.category : "Apps", r.category && r.category !== "Other" ? `/search?c=${encodeURIComponent(r.category)}` : "/explore"], [r.name, `/r/${r.slug}`]]),
     ],

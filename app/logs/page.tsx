@@ -10,7 +10,7 @@ export default async function LogsPage() {
   return (
     <>
       <Nav />
-      <AutoRefresh seconds={20} />
+      <AutoRefresh seconds={60} />
       <div className="wrap">
         <div className="ph"><h1>Logs</h1></div>
         <div className="sub">Every run, post, insight check and error. Refreshes by itself.</div>

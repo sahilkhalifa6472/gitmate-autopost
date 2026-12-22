@@ -5,17 +5,21 @@
   "scripts": {
     "dev": "next dev -p 3100",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "sync": "tsx scripts/sync.ts"
   },
   "dependencies": {
     "@upstash/redis": "1.35.0",
-    "next": "15.5.27",
+    "@vercel/blob": "2.0.0",
+    "next": "15.5.31",
     "react": "19.1.1",
     "react-dom": "19.1.1"
   },
   "devDependencies": {
     "@types/node": "22.15.3",
     "@types/react": "19.1.8",
+    "sharp": "0.34.3",
+    "tsx": "4.19.2",
     "typescript": "5.8.3"
   }
 }

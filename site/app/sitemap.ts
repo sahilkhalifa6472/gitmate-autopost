@@ -3,9 +3,10 @@ import { blog, collections } from "@/lib/site";
 import { abs } from "@/lib/seo";
 import { SITE } from "@/lib/url";
 
-export const revalidate = 3600;
+export const revalidate = 86400; // a day: every data change (admin save, daily cron, new reel listing, blog API) refreshes it at once
 
 const isPic = (u?: string) => !!u && !/\.(gif|mp4|webm|mov)(\?|#|$)/i.test(u);
+const xml = (u: string) => u.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 const t = (s?: string) => (s && !isNaN(Date.parse(s)) ? new Date(s) : undefined);
 
 // Public pages only (admin, api, thanks pages are left out on purpose).
@@ -25,7 +26,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: t(r.ghAt) || t(r.addedAt) || newest,
     changeFrequency: "weekly" as const,
     priority: r.featured ? 0.9 : 0.8,
-    images: [...new Set([`/og/${r.slug}`, r.cover, ...r.images].filter(isPic))].slice(0, 5).map(abs),
+    // Next writes image URLs into the XML as they are: a raw "&" broke the whole sitemap for Google, so escape it here
+    images: [...new Set([r.art?.og || "", r.cover, ...r.images].filter(isPic))].slice(0, 5).map(abs).map(xml),
   }));
   const colPages = cols.map((c) => ({ url: `${SITE}/c/${c.id}`, lastModified: newest, changeFrequency: "weekly" as const, priority: 0.6 }));
   const blogPages = posts.filter((p) => !(p.auto && p.kind === "repo")).map((p) => ({ url: `${SITE}/blog/${p.slug}`, lastModified: new Date(p.updatedAt || p.publishedAt), changeFrequency: (p.kind === "list" ? "weekly" : "monthly") as "weekly" | "monthly", priority: p.kind === "weekly" || p.kind === "list" ? 0.8 : 0.7 }));

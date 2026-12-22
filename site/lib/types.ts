@@ -30,6 +30,9 @@ export type Repo = {
   compare?: { a: string; av: string; b: string; bv: string; pct: number; note: string }; // e.g. WinRAR 380 GB vs HatchZip 200 GB
   tplDesktop?: string;     // template override for this page (empty = site default)
   tplPhone?: string;
+  // made ahead of time by scripts/sync.ts and saved in Blob (the site never draws or resizes images itself)
+  art?: { cover?: string; coverHash?: string; og?: string; ogHash?: string }; // git.mate-style cover (no screenshot) + 1200x630 link preview
+  thumbs?: Record<string, string>; // screenshot url -> our 1080px WebP copy
 };
 export type OrderRepo = { url: string; name?: string; stars?: number; image?: string; free?: boolean };
 export type Order = {

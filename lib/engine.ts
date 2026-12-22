@@ -55,13 +55,36 @@ export function makePlan(cfg: Config, q: Item[], nowMin: number, count: number):
 
 // a reel with a fixed date (post_on) goes first on its day, waits before it, and is posted asap if its day was missed
 // (carousels never take a reel slot: they post on their own day/time, see dueCarousel)
-export const nextItem = (q: Item[], day: string) => {
+// then trend reels (owner-shared trend ideas, oldest first) jump the backlog; a trend slot only takes a trend reel
+export const nextItem = (q: Item[], day: string, trendSlot = false) => {
   const ok = (it: Item) => it.status === "queued" && !isCarousel(it) && (it.tries || 0) < MAX_TRIES;
+  if (trendSlot) return q.find((it) => ok(it) && it.trend && (!it.post_on || it.post_on <= day));
   return q.find((it) => it.status === "queued" && !isCarousel(it) && it.force)
     || q.find((it) => ok(it) && it.post_on === day)
     || q.find((it) => ok(it) && it.post_on && it.post_on < day)
+    || q.find((it) => ok(it) && it.trend && !it.post_on)
     || q.find((it) => ok(it) && !it.post_on);
 };
+
+// Trend reels get ONE extra slot per day (on top of posts_per_day) in the best-scoring window still open today.
+// A missed trend slot is re-added in the next best window; nothing is added once today's trend slot posted.
+export const TREND_SLOTS_PER_DAY = 1;
+export function addTrendSlot(cfg: Config, q: Item[], slots: PlanSlot[], day: string, nowMin: number): PlanSlot | null {
+  if (!nextItem(q, day, true)) return null;
+  const mine = slots.filter((t) => t.trend);
+  if (mine.filter((t) => t.id).length >= TREND_SLOTS_PER_DAY || mine.some((t) => !t.id && !t.skipped)) return null;
+  const scores = windowScores(cfg, q);
+  const open = cfg.windows.map((_, i) => i).filter((i) => cfg.windows[i][1] * 60 - 20 > nowMin + 5)
+    .sort((a, b) => scores[b].score - scores[a].score);
+  const gap = 45; // keep clear of the regular slots
+  for (const w of open) {
+    const lo = Math.max(cfg.windows[w][0] * 60, nowMin + 5), hi = cfg.windows[w][1] * 60 - 20;
+    const free = [];
+    for (let m = lo; m <= hi; m += 5) if (slots.every((t) => t.skipped || Math.abs(t.min - m) >= gap)) free.push(m);
+    if (free.length) return { window: w, min: free[Math.floor(Math.random() * free.length)], trend: true };
+  }
+  return open.length ? { window: open[0], min: Math.max(cfg.windows[open[0]][0] * 60, nowMin + 5), trend: true } : null;
+}
 
 // a weekly carousel whose day + time has come (or whose day was missed)
 export const dueCarousel = (q: Item[], day: string, min: number) =>
@@ -70,17 +93,29 @@ export const dueCarousel = (q: Item[], day: string, min: number) =>
 
 async function refreshIfNeeded(cfg: Config) {
   if (!cfg.ig_token || Date.now() - (cfg.token_refreshed_at || 0) < 7 * 864e5) return;
+  // after a failed refresh wait a day (a separate field: token_refreshed_at decides which token posts, see ig.postTokenFor)
+  if (Date.now() - (cfg.token_refresh_failed_at || 0) < 864e5) return;
   try {
     cfg.ig_token = await ig.refreshToken(cfg.ig_token);
     cfg.token_refreshed_at = Date.now();
     await saveConfig(cfg);
     await log("info", "Instagram token refreshed (valid ~60 more days)");
-  } catch (e: any) { await log("warn", `Token refresh failed, will retry: ${e.message}`); }
+  } catch (e: any) {
+    // a dead token (code 190) can't come back; posting uses the newer reply_token (never-expiring EAA) anyway.
+    // Retry once a day instead of every 5-min tick, so the log isn't flooded.
+    const dead = /"code":190/.test(String(e.message));
+    cfg.token_refresh_failed_at = Date.now();
+    await saveConfig(cfg);
+    if (dead && cfg.reply_token) await log("info", "Old Instagram (IGAA) token is dead; posting uses the newer token. Checking again tomorrow.");
+    else await log("warn", `Token refresh failed, will retry tomorrow: ${e.message}`);
+  }
 }
 
 // Insights status shown on the dashboard: "ok", or "no_permission" when every token is refused (#10)
 export type InsightsState = { status: "ok" | "no_permission"; at: string; error?: string; retry_at?: number };
 const INSIGHTS_RETRY_MS = 3 * 3600e3; // a refused token is tried again every 3h, not every 5 min
+const STATS_RETRY_MS = 6 * 3600e3;    // one post whose insights read failed for another reason
+const BLOB_DEL_RETRY_MS = 864e5;      // a stored file that could not be deleted is tried again a day later
 
 async function collectInsights(cfg: Config, q: Item[]) {
   let changed = false;
@@ -95,6 +130,7 @@ async function collectInsights(cfg: Config, q: Item[]) {
     const ageH = (Date.now() - Date.parse(it.posted_at)) / 3600e3;
     const due = STATS_AT_HOURS.filter((h) => ageH >= h && !(it.stats_at || []).includes(h));
     if (!due.length) continue;
+    if (Date.now() - (it.stats_failed_at || 0) < STATS_RETRY_MS) continue;
     if (blocked) {
       // no views without the permission: keep likes/comments fresh (once per due step) and retry views later
       const key = due.join(",");
@@ -108,11 +144,14 @@ async function collectInsights(cfg: Config, q: Item[]) {
       it.latest = s;
       it.stats_at = [...(it.stats_at || []), ...due];
       it.counts_at = undefined;
+      it.stats_failed_at = undefined;
       changed = true; worked++;
       await log("info", `Insights #${it.id} @${Math.round(ageH)}h: ${s.views ?? 0} views, ${s.reach ?? 0} reach, ${s.shares ?? 0} shares`, it.id);
     } catch (e: any) {
       if (ig.isPermissionError(e)) { refused++; firstErr ||= e.message; if (refused >= 2 && !worked) break; continue; }
-      await log("warn", `Insights #${it.id} failed: ${e.message}`, it.id);
+      // a failed read waits 6h (it was retried and logged every 5 min); the first failure is logged once
+      if (!it.stats_failed_at) await log("warn", `Insights #${it.id} failed, trying again in 6h: ${e.message}`, it.id);
+      it.stats_failed_at = Date.now(); changed = true;
     }
   }
   if (!blocked && refused && !worked) {
@@ -130,8 +169,13 @@ async function cleanupVideos(cfg: Config, q: Item[]) {
   for (const it of q) {
     if (it.status !== "posted" || it.blob_deleted || !it.posted_at || !it.video_url.includes(".blob.vercel-storage.com")) continue;
     if (Date.now() - Date.parse(it.posted_at) < cfg.keep_video_days * 864e5) continue;
-    try { await del(isCarousel(it) && it.images?.length ? it.images : it.video_url); it.blob_deleted = true; changed = true; await log("info", `Deleted stored video file of #${it.id} (posted ${cfg.keep_video_days}+ days ago)`, it.id); }
-    catch (e: any) { await log("warn", `Could not delete video file of #${it.id}: ${e.message}`, it.id); }
+    if (Date.now() - (it.blob_del_failed_at || 0) < BLOB_DEL_RETRY_MS) continue;
+    try { await del(isCarousel(it) && it.images?.length ? it.images : it.video_url); it.blob_deleted = true; it.blob_del_failed_at = undefined; changed = true; await log("info", `Deleted stored video file of #${it.id} (posted ${cfg.keep_video_days}+ days ago)`, it.id); }
+    catch (e: any) {
+      // was retried and logged every 5 min (e.g. a Blob store that moved or is blocked): now once a day
+      it.blob_del_failed_at = Date.now(); changed = true;
+      await log("warn", `Could not delete video file of #${it.id}, trying again tomorrow: ${e.message}`, it.id);
+    }
   }
   return changed;
 }
@@ -205,7 +249,10 @@ export async function tick(opts: { source?: string } = {}) {
     await refreshIfNeeded(cfg);
     const q = await getQueue();
     const plans = await getPlans();
-    let changed = (await collectInsights(cfg, q)) || (await cleanupVideos(cfg, q));
+    // both run every tick (with "||" the clean-up was skipped whenever insights changed something)
+    const insightsChanged = await collectInsights(cfg, q);
+    const cleaned = await cleanupVideos(cfg, q);
+    let changed = insightsChanged || cleaned;
     const { day, min } = tzParts(cfg.timezone);
 
     // 1) a post in progress? move it forward first
@@ -228,7 +275,7 @@ export async function tick(opts: { source?: string } = {}) {
       await log("info", `Post now requested for #${forced.id}`, forced.id);
       await startPost(cfg, forced, -1);
       // a manual post takes the next open slot of today's plan, so the day's total stays the same
-      const slot = isCarousel(forced) ? undefined : (plans[day] || []).find((t) => !t.id && !t.skipped);
+      const slot = isCarousel(forced) ? undefined : (plans[day] || []).find((t) => !t.id && !t.skipped && (!t.trend || forced.trend));
       if (slot && forced.status === "posting") { slot.id = forced.id; slot.note = "posted manually"; await savePlans(plans); }
       await saveQueue(q);
       return { ok: true, note: "forced post started" };
@@ -244,7 +291,7 @@ export async function tick(opts: { source?: string } = {}) {
 
     // 4) today's plan
     if (!plans[day]) {
-      const doneToday = q.filter((it) => it.posted_at && tzParts(cfg.timezone, Date.parse(it.posted_at)).day === day).length;
+      const doneToday = q.filter((it) => it.posted_at && !it.trend && tzParts(cfg.timezone, Date.parse(it.posted_at)).day === day).length;
       const count = Math.max(0, cfg.posts_per_day - doneToday);
       plans[day] = makePlan(cfg, q, min, count);
       // a reel booked for today (paid, post_on) must go out early in the day (7am-12pm New York = evening IST),
@@ -259,10 +306,19 @@ export async function tick(opts: { source?: string } = {}) {
       await savePlans(plans);
       await log("info", `Plan for ${day}: ${plans[day].map((t) => hhmm(t.min)).join(", ") || "nothing left today"} (${cfg.timezone})`);
     }
+    // an owner-shared trend reel is waiting: give it today's extra slot at the best open time
+    const ts = addTrendSlot(cfg, q, plans[day], day, min);
+    if (ts) {
+      plans[day].push(ts);
+      plans[day].sort((a, b) => a.min - b.min);
+      await savePlans(plans);
+      await log("info", `Trend slot added for ${day}: ${hhmm(ts.min)} (${cfg.timezone}, best open window)`);
+    }
     for (const t of plans[day]) {
       if (t.id || t.skipped || min < t.min) continue;
       if (min > t.min + POST_WINDOW_MIN) { t.skipped = true; t.note = "missed"; await savePlans(plans); continue; }
-      const it = nextItem(q, day);
+      const it = nextItem(q, day, !!t.trend);
+      if (!it && t.trend) { t.skipped = true; t.note = "trend reel already posted"; await savePlans(plans); continue; }
       if (!it) { t.note = "queue empty"; await savePlans(plans); await log("warn", `${hhmm(t.min)}: queue is empty, nothing to post`); break; }
       t.id = it.id;
       await startPost(cfg, it, t.window);

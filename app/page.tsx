@@ -33,7 +33,7 @@ export default async function Dashboard() {
   return (
     <>
       <Nav />
-      <AutoRefresh seconds={30} />
+      <AutoRefresh seconds={60} />
       <div className="wrap">
         <div className="ph"><h1>Dashboard</h1></div>
         <div className="chips">
@@ -43,7 +43,7 @@ export default async function Dashboard() {
           <span className="pill">Now {t12(cfg.timezone, Date.now())} NY · {t12(IST, Date.now())} IST</span>
         </div>
         {ins?.status === "no_permission" && <div className="warnbox">Views/reach can't be read: the Instagram token has no insights permission. Likes and comments still update. Fix: in the Meta app, add the <b>instagram_business_manage_insights</b> (or instagram_manage_insights) permission, generate a new token and paste it in <Link href="/settings">Settings</Link>. Insights load within 5 minutes after that.</div>}
-        {storeKind === "file" && <div className="warnbox">No Upstash Redis connected. Data is only kept locally. Add Upstash Redis in Vercel → Storage.</div>}
+        {storeKind === "file" && <div className="warnbox">No database connected. Data is only kept locally. See SETUP.md.</div>}
 
         <div className="grid g2" style={{ marginTop: 14 }}>
           <div className="card">

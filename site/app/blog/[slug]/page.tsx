@@ -8,7 +8,7 @@ import { blog } from "@/lib/site";
 import { SITE } from "@/lib/url";
 // built on first visit, then cached (ISR)
 export const generateStaticParams = async () => [];
-export const revalidate = 900;
+export const revalidate = 86400; // a day: every data change (admin save, daily cron, new reel listing, blog API) refreshes it at once
 type P = { params: Promise<{ slug: string }> };
 
 async function load(slug: string) {

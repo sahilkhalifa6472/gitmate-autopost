@@ -1,6 +1,6 @@
 import { blog } from "@/lib/site";
 import { SITE } from "@/lib/url";
-export const revalidate = 1800;
+export const revalidate = 86400; // a day: every data change (admin save, daily cron, new reel listing, blog API) refreshes it at once
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 export async function GET() {
   const { posts } = await blog();

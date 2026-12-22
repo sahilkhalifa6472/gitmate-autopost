@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Av, Footer, Icon, Nav, Tabs, Ticker } from "@/components/ui";
 import { base, topReels } from "@/lib/site";
 import { px } from "@/lib/format";
-export const revalidate = 300;
+export const revalidate = 86400; // a day: every data change (admin save, daily cron, new reel listing, blog API) refreshes it at once
 export const metadata = { title: "Get your repo featured", description: "Send your GitHub link. We make a 3D motion reel on @git.mate and a permanent page with live GitHub stats.", alternates: { canonical: "/feature" } };
 
 export default async function Feature() {

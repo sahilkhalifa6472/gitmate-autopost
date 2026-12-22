@@ -6,7 +6,8 @@
 //  - "list":   evergreen roundups per platform and category ("Best free open-source apps for Windows").
 //  - "guide":  anything else written by hand (stored only).
 // Stored posts live in Redis hash gmsite:posts (same Upstash as the site, never a gm: key).
-import { redis } from "./db";
+import { unstable_cache } from "next/cache";
+import { redis, SITE_TAG } from "./db";
 import type { Repo } from "./types";
 import { EASE, k, n0, owner } from "./format";
 import { STEPS } from "./steps";
@@ -36,6 +37,8 @@ export async function storedPosts(): Promise<Post[]> {
   const h = ((await redis.hgetall<Record<string, Post>>(P)) || {}) as Record<string, Post>;
   return Object.values(h);
 }
+// for the public pages: shared for a day, cleared by revalidateAll()
+export const pubPosts = redis ? unstable_cache(() => storedPosts(), ["posts"], { revalidate: 86400, tags: [SITE_TAG] }) : storedPosts;
 export const savePost = async (p: Post) => { if (!redis) throw new Error("NO_DB"); await redis.hset(P, { [p.slug]: p }); };
 export const deletePost = async (slug: string) => { if (!redis) throw new Error("NO_DB"); await redis.hdel(P, slug); };
 
