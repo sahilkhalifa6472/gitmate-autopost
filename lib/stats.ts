@@ -111,6 +111,9 @@ async function ytPart(meta: Meta) {
 // One snapshot; called from the cron (at most once an hour) or by the app's refresh (at most every 10 min).
 export async function statsSnapshot(opts: { minGapMs?: number } = {}) {
   const gap = opts.minGapMs ?? 55 * 60e3;
+  // the cron asks every 5 min: look at the small "last snapshot" time first, the history is big
+  const at = await get<number>("stats_last", 0);
+  if (Date.now() - at < gap) return { skipped: "recent", at: new Date(at).toISOString() };
   const hist = await getHist();
   const last = hist[hist.length - 1];
   if (last && Date.now() - last.t < gap) return { skipped: "recent", at: new Date(last.t).toISOString() };
@@ -130,6 +133,7 @@ export async function statsSnapshot(opts: { minGapMs?: number } = {}) {
     for (const k of Object.keys(meta)) { const [p, id] = k.split(":"); if (!(id in (p === "ig" ? snap.ig : snap.yt))) delete meta[k]; }
     await set("stats_hist", prune([...hist, snap]));
     await set("stats_meta", meta);
+    await set("stats_last", snap.t);
     if (errors.length) await log("warn", `Stats: ${errors.join(" | ").slice(0, 300)}`);
     return { ok: true, ig: Object.keys(snap.ig).length, yt: Object.keys(snap.yt).length, errors };
   } finally { await unlock("stats"); }

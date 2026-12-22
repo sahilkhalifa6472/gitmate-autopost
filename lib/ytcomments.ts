@@ -4,7 +4,7 @@
 //  2) a reply with the repo link under every new top-level comment from someone else
 // The link comes from the Short's own description ("Get the app: https://www.gitmate.site/r/<slug>"), so Shorts
 // uploaded by hand in Studio work too. Quota: list calls 1 unit, each comment/reply 50 units (10,000/day default).
-import { setAdd, setHas, lock, pushList, getList } from "./store";
+import { setAdd, setHas, setHasMany, lock, pushList, getList } from "./store";
 import { log } from "./data";
 import { getYt, saveYt, accessToken } from "./youtube";
 
@@ -71,8 +71,10 @@ export async function ytCommentTick(opts: { force?: boolean; until?: number } = 
     const vids = await publicVideos(token, channelId);
     const byId = new Map(vids.map((v) => [v.id, v]));
     // 1) link comment on every public Short (oldest first)
+    const pinnedIds = await setHasMany("yt_pinned", vids.map((v) => v.id));
     for (const v of [...vids].reverse()) {
       if (!room()) break;
+      if (pinnedIds.has(v.id)) continue;
       if (await setHas("yt_pinned", v.id)) continue;
       try {
         const r = await yt(token, "commentThreads?part=snippet", { method: "POST", body: JSON.stringify({ snippet: { videoId: v.id, topLevelComment: { snippet: { textOriginal: fill(PIN_TEXT, v.link) } } } }) });
@@ -89,8 +91,10 @@ export async function ytCommentTick(opts: { force?: boolean; until?: number } = 
     let page = "";
     outer: for (let p = 0; p < 3; p++) {
       const j = await yt(token, `commentThreads?part=snippet,replies&maxResults=100&order=time&allThreadsRelatedToChannelId=${channelId}${page ? `&pageToken=${page}` : ""}`);
+      const doneIds = await setHasMany("yt_c_done", (j.items || []).map((th: any) => String(th.id)));
       for (const th of j.items || []) {
         if (!room()) break outer;
+        if (doneIds.has(String(th.id))) continue;
         const top = th.snippet?.topLevelComment?.snippet;
         const v = byId.get(th.snippet?.videoId);
         if (!top || !v) continue;

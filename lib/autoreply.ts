@@ -6,7 +6,7 @@ import * as ig from "./ig";
 import { handleOrderDM } from "./orders";
 import { toListing, buttonFor } from "./listing";
 import { noteInbound, salesReply, getSales, hasKey } from "./salesai";
-import { get, set, setAdd, setHas, setRemove, pushList, getList, lock, unlock } from "./store";
+import { get, set, setAdd, setHas, setHasMany, setRemove, pushList, getList, lock, unlock } from "./store";
 import { getConfig, getQueue, log } from "./data";
 import { ArEvent, AutoReplyConfig, DEFAULT_AR, Item } from "./types";
 
@@ -89,8 +89,10 @@ async function publicLinkReply(ctx: Ctx, c: ig.IgComment, m: { id: string }, lin
 async function postLinkComments(ctx: Ctx, all: ig.IgMedia[], max = 4) {
   const { ar, tok, q } = ctx;
   let n = 0;
+  const done = await setHasMany("ar_pinned", all.map((m) => m.id));
   for (const m of all) {
     if (n >= max) break;
+    if (done.has(m.id)) continue;
     const { link, title } = linkFor(ar, q, m.id);
     if (!link || (await setHas("ar_pinned", m.id))) continue;
     try {
@@ -305,12 +307,13 @@ export async function runAutoReply(opts: { force?: boolean } = {}) {
         if (link && m.comments_count != null && counts[m.id] === m.comments_count) continue;
         let leftover = false;
         const comments = await ig.listComments(m.id, tok, sinceMs);
+        const done = await setHasMany("ar_done", comments.map((c) => c.id)); // one call; new ones are checked again right before the reply
         // oldest first, so the backlog is answered in order
         for (const c of comments.sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))) {
           if (Date.parse(c.timestamp) < sinceMs) continue;
           const user = c.from?.username || c.username || "";
           if (!wants(ar, c.text, kw) || user === cfg.username) continue;
-          if (await setHas("ar_done", c.id)) continue;
+          if (done.has(c.id) || (await setHas("ar_done", c.id))) continue;
           seen++;
           if (!link) { // nothing to send yet: leave it unanswered so it goes out once a link is set
             leftover = true;

@@ -36,7 +36,7 @@ export default function Admin() {
           <div className="kp" role="button" tabIndex={0} onClick={() => go("Waitlist")}><small><Icon n="inbox" s={14} /> Waitlist</small><b>{d.waitlist.length}</b><em>emails</em></div>
           <div className="kp"><small><Icon n="star" s={14} /> Revenue</small><b>${d.orders.filter((o) => ["paid", "approved", "live"].includes(o.status)).reduce((a, o) => a + o.amount, 0)}</b><em>{d.settings.mode === "live" ? "site is LIVE" : "teaser mode"}</em></div>
         </div>}
-        {(d.storeKind !== "redis" || !d.githubToken) && tab === "Listings" && <p className="msg" style={{ marginTop: 12 }}>{d.storeKind !== "redis" && "No Redis connected: data is only saved locally. "}{!d.githubToken && "GITHUB_TOKEN not set: GitHub allows only 60 lookups an hour."}</p>}
+        {(d.storeKind !== "redis" || !d.githubToken) && tab === "Listings" && <p className="msg" style={{ marginTop: 12 }}>{d.storeKind !== "redis" && "No database connected: data is only saved locally. "}{!d.githubToken && "GITHUB_TOKEN not set: GitHub allows only 60 lookups an hour."}</p>}
         {msg && <p className="toast" role="status">{msg}</p>}
         <div className="tabsA" role="tablist">{TABS.map((t) => <button key={t} aria-pressed={tab === t} onClick={() => go(t)}>{t}{t === "Orders" && paid ? ` · ${paid}` : ""}</button>)}</div>
         {tab === "Listings" && <Listings d={d} onEdit={openEdit} flash={flash} reload={load} />}

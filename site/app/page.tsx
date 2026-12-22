@@ -5,7 +5,7 @@ import { Footer, Icon, Ticker } from "@/components/ui";
 import { base, collections, DM_BUILDERS, topReels, waitlistCount } from "@/lib/site";
 import { k, px } from "@/lib/format";
 import { JsonLd, listLd, siteLd } from "@/lib/seo";
-export const revalidate = 60;
+export const revalidate = 3600;
 export const metadata = { alternates: { canonical: "/" }, openGraph: { url: "/" } };
 
 export default async function Home() {

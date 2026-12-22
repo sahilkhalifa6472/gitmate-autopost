@@ -8,7 +8,7 @@ import { blog } from "@/lib/site";
 import { SITE } from "@/lib/url";
 // built on first visit, then cached (ISR)
 export const generateStaticParams = async () => [];
-export const revalidate = 900;
+export const revalidate = 3600;
 type P = { params: Promise<{ slug: string }> };
 
 async function load(slug: string) {

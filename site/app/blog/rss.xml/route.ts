@@ -1,6 +1,6 @@
 import { blog } from "@/lib/site";
 import { SITE } from "@/lib/url";
-export const revalidate = 1800;
+export const revalidate = 3600;
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 export async function GET() {
   const { posts } = await blog();

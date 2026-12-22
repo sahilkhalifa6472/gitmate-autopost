@@ -10,13 +10,14 @@ Public showcase site for @git.mate. Lives in `site/` of this repo, deployed as i
 ## Env vars
 | name | what |
 |---|---|
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | same Upstash store as the dashboard (connect it in Storage). Site keys use the `gmsite:` prefix, dashboard uses `gm:` |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | same Supabase project as the dashboard (see SETUP.md, "Database"). Used once the data copy is done |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | old: same Upstash store as the dashboard (connect it in Storage). Site keys use the `gmsite:` prefix, dashboard uses `gm:` |
 | `SITE_ADMIN_PASSWORD` | password for `/sahil-admin` |
 | `CRON_SECRET` | any long random string (daily GitHub refresh) |
 | `GITHUB_TOKEN` | optional, fine-grained token with public read only (5000 req/h instead of 60) |
 | `SITE_URL` | optional, defaults to https://gitmate.site |
 
-Without Upstash env vars it falls back to `.data/site.json` (local dev only).
+Without database env vars it falls back to `.data/site.json` (local dev only).
 
 ## First run
 1. Open `/sahil-admin`, log in.

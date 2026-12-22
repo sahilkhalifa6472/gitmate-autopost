@@ -1,3 +1,4 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { SITE_TAG } from "./db";
 export { getRepo } from "./db";
-export function revalidateAll() { try { revalidatePath("/", "layout"); } catch {} }
+export function revalidateAll() { try { revalidateTag(SITE_TAG); revalidatePath("/", "layout"); } catch {} }
