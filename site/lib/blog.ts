@@ -37,8 +37,8 @@ export async function storedPosts(): Promise<Post[]> {
   const h = ((await redis.hgetall<Record<string, Post>>(P)) || {}) as Record<string, Post>;
   return Object.values(h);
 }
-// for the public pages: shared for an hour, cleared by revalidateAll()
-export const pubPosts = redis ? unstable_cache(() => storedPosts(), ["posts"], { revalidate: 3600, tags: [SITE_TAG] }) : storedPosts;
+// for the public pages: shared for a day, cleared by revalidateAll()
+export const pubPosts = redis ? unstable_cache(() => storedPosts(), ["posts"], { revalidate: 86400, tags: [SITE_TAG] }) : storedPosts;
 export const savePost = async (p: Post) => { if (!redis) throw new Error("NO_DB"); await redis.hset(P, { [p.slug]: p }); };
 export const deletePost = async (slug: string) => { if (!redis) throw new Error("NO_DB"); await redis.hdel(P, slug); };
 

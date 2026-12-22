@@ -3,7 +3,7 @@ import { blog, collections } from "@/lib/site";
 import { abs } from "@/lib/seo";
 import { SITE } from "@/lib/url";
 
-export const revalidate = 3600;
+export const revalidate = 86400; // a day: every data change (admin save, daily cron, new reel listing, blog API) refreshes it at once
 
 const isPic = (u?: string) => !!u && !/\.(gif|mp4|webm|mov)(\?|#|$)/i.test(u);
 const xml = (u: string) => u.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");

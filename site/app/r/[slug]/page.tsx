@@ -5,7 +5,7 @@ import { allTemplates, base, findRepo } from "@/lib/site";
 import { JsonLd, repoDescription, repoKeywords, repoLd, repoTitle } from "@/lib/seo";
 // built on first visit, then cached (ISR) instead of rendering on every request
 export const generateStaticParams = async () => [];
-export const revalidate = 3600;
+export const revalidate = 86400; // a day: every data change (admin save, daily cron, new reel listing, blog API) refreshes it at once
 
 type P = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: P) {
