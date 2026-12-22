@@ -16,6 +16,7 @@ Public showcase site for @git.mate. Lives in `site/` of this repo, deployed as i
 | `CRON_SECRET` | any long random string (daily GitHub refresh) |
 | `GITHUB_TOKEN` | optional, fine-grained token with public read only (5000 req/h instead of 60) |
 | `SITE_URL` | optional, defaults to https://gitmate.site |
+| `BLOB_READ_WRITE_TOKEN` | optional but recommended: connect a public Blob store to this project (Storage > Connect). Drawn covers and link previews are then saved once and reused, instead of being drawn again after every deploy (that drawing was most of the site's CPU) |
 
 Without database env vars it falls back to `.data/site.json` (local dev only).
 

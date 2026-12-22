@@ -7,6 +7,7 @@ import { findRepo, withCover } from "@/lib/site";
 import { k } from "@/lib/format";
 import { repoTitle } from "@/lib/seo";
 import { SITE } from "@/lib/url";
+import { savedImage, HEAD } from "@/lib/imgcache";
 
 export const runtime = "nodejs";
 export const revalidate = 86400;
@@ -19,7 +20,6 @@ const PAL = [
 const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 const font = (f: string) => readFile(join(process.cwd(), "lib", "fonts", f)); // traced via outputFileTracingIncludes
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
-const HEAD = { "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800" };
 
 // screenshot as data URL (png/jpeg only, the renderer can't read webp/gif/svg), null if it can't be used
 async function pic(u?: string) {
@@ -38,6 +38,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
     const found = await findRepo((await params).slug.replace(/\.png$/, ""));
     if (!found) return new Response("not found", { status: 404 });
     const r = withCover(found);
+    const facts = [r.name, repoTitle(r), r.cover, r.images.slice(0, 3), k(r.gh?.stars), r.platforms];
+    return await savedImage("og", r.slug, facts, async () => {
     const [a, b, c] = PAL[hash(r.slug) % PAL.length];
     const shot = (await pic(r.cover)) || (await pic(r.images.find((u) => u !== r.cover))) || (await pic(`/cv/${r.slug}`));
     const title = repoTitle(r).replace(/ \| Free & open source$/, "");
@@ -75,8 +77,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
           </div>
         </div>
       ),
-      { width: 1200, height: 630, fonts: [{ name: "Black", data: black, weight: 900 }, { name: "Semi", data: semi, weight: 600 }, { name: "Mono", data: mono, weight: 700 }], headers: HEAD },
+      // no screenshot this time (slow or failed download): not saved, so it is tried again next time
+      { width: 1200, height: 630, fonts: [{ name: "Black", data: black, weight: 900 }, { name: "Semi", data: semi, weight: 600 }, { name: "Mono", data: mono, weight: 700 }], headers: shot ? HEAD : { ...HEAD, "x-skip-save": "1" } },
     );
+    });
   } catch (e) {
     return new Response("og error: " + String(e).slice(0, 300), { status: 500 });
   }
