@@ -3,6 +3,7 @@ import path from "path";
 import { getRepo, pubCollections, pubRepos, pubSettings, waitlistCount } from "./db";
 import type { Collection, Repo } from "./types";
 import { isBadge, isGif } from "./format";
+import { staticCover } from "./covers";
 
 // Until the owner presses "Import starter repos", show the starter set so the site is never empty.
 let seedCache: { repos: Repo[]; collections: Collection[] } | null = null;
@@ -10,10 +11,11 @@ export function seed() {
   if (!seedCache) { try { seedCache = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public", "seed", "seed.json"), "utf8")); } catch { seedCache = { repos: [], collections: [] }; } }
   return seedCache!;
 }
-// a repo with no picture gets the auto cover (/cv/<slug>, colorful git.mate style); first screenshot becomes the cover
+// a repo with no picture gets its ready-made cover (public/covers, colorful git.mate style), or the auto cover
+// (/cv/<slug>) when none was made yet; first screenshot becomes the cover
 export const withCover = (r0: Repo): Repo => {
   const r = { ...r0, images: (r0.images || []).filter((u) => !isBadge(u)), cover: isBadge(r0.cover) ? "" : r0.cover };
-  return r.cover && !isGif(r.cover) ? r : { ...r, cover: r.images.find((u) => !isGif(u)) || `/cv/${r.slug}` };
+  return r.cover && !isGif(r.cover) && !r.cover.startsWith("/cv/") ? r : { ...r, cover: r.images.find((u) => !isGif(u)) || staticCover(r.slug) || `/cv/${r.slug}` };
 };
 export async function base() {
   const [dbRepos, settings] = await Promise.all([pubRepos(), pubSettings()]);
