@@ -5,6 +5,21 @@ import { isGif, k, px } from "@/lib/format";
 import { topReels } from "@/lib/site";
 import { Fit } from "./ui";
 import FeedMore from "./FeedMore";
+import { initials, palette } from "@/lib/palette";
+
+// "Fresh from the reels" circle: slug colours + the app icon (or the owner's avatar), initials underneath.
+// Drawn with HTML/CSS in the page (it used to be an image drawn on the server per listing, which came out blank
+// whenever the database was slow or down).
+function Hl({ r }: { r: Repo }) {
+  const [a, b, c] = palette(r.slug);
+  const pic = r.icon || r.gh?.avatar;
+  return (
+    <div className="hl" style={{ background: `linear-gradient(140deg, ${a} 0%, ${b} 55%, ${c} 100%)` }}>
+      <b>{initials(r.name || r.slug)}</b>
+      {pic && <img className="hl-av" src={px(pic, 96)} alt={`${r.name} icon`} loading="lazy" />}
+    </div>
+  );
+}
 
 type Col = { id: string; title: string; items: Repo[] };
 export default function Explore({ repos, settings, totalStars, cols }: { repos: Repo[]; settings: Settings; totalStars: number; cols: Col[] }) {
@@ -40,7 +55,7 @@ export default function Explore({ repos, settings, totalStars, cols }: { repos: 
         </div>
       </section>
       <div className="sec" style={{ paddingBottom: 6, paddingTop: 14 }}><div className="sh"><h3 style={{ margin: 0 }}>Fresh from the reels</h3><Link href="/search?sort=new">See all</Link></div></div>
-      <div className="stories">{repos.slice(0, 16).map((r, i) => <Link key={r.slug} className="st" href={`/r/${r.slug}`}><div className="ring"><div><img src={`/cv/${r.slug}?f=hl`} alt={`${r.name} icon`} loading="lazy" /></div></div>{i < 3 && <i className="new">NEW</i>}<span>{r.name}</span></Link>)}</div>
+      <div className="stories">{repos.slice(0, 16).map((r, i) => <Link key={r.slug} className="st" href={`/r/${r.slug}`}><div className="ring"><Hl r={r} /></div>{i < 3 && <i className="new">NEW</i>}<span>{r.name}</span></Link>)}</div>
       {spot && <>
         <div className="sec" style={{ paddingBottom: 10 }}><div className="sh"><h2>Repo of the day</h2></div></div>
         <section className="spot">

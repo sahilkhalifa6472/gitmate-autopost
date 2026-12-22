@@ -6,7 +6,7 @@
 // Replies are NOT instant: they wait a few minutes and go out slowly from the cron (human pace, inside the
 // anti-block guard caps), and only inside Instagram's 24h window after the person's last message.
 import * as ig from "./ig";
-import { get, set, lock, pushList, getList } from "./store";
+import { get, set, lock, unlock, pushList, getList } from "./store";
 import { getConfig, getQueue, log } from "./data";
 import { getOrders, Order } from "./orders";
 import { COMMERCIAL } from "./dmguard";
@@ -267,7 +267,9 @@ export async function salesReply(m: { igsid: string; mid: string; text: string }
 export async function leadTick(opts: { until?: number } = {}) {
   // waiting cards (reel date etc.) go out first, whenever the person's 24h window is open (AI on or off)
   for (const l of Object.values(await getLeads()).filter((x) => x.card && x.last_in && Date.now() - Date.parse(x.last_in) < WINDOW_MS).slice(0, 2)) {
-    try { await sendLeadCard(l.igsid, l.card!); } catch (e: any) { if (String(e?.message).startsWith("GUARD ")) break; await log("warn", `card DM: ${String(e?.message).slice(0, 120)}`); }
+    // a card that failed waits an hour (it was re-sent and logged every 5 min for up to 24h)
+    if (!(await lock("card_try:" + l.igsid, 3600))) continue;
+    try { await sendLeadCard(l.igsid, l.card!); await unlock("card_try:" + l.igsid); } catch (e: any) { if (String(e?.message).startsWith("GUARD ")) { await unlock("card_try:" + l.igsid); break; } await log("warn", `card DM failed, trying again in 1h: ${String(e?.message).slice(0, 120)}`); }
   }
   if (!(await hasKey())) return { skipped: "no key" };
   const s = await getSales();

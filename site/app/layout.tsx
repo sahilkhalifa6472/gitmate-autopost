@@ -2,6 +2,7 @@ import "./globals.css";
 import "./tpl.css";
 import type { ReactNode } from "react";
 import Motion from "@/components/Motion";
+import ImgRescue from "@/components/ImgRescue";
 import { after } from "next/server";
 import { dripReels } from "@/lib/reels";
 
@@ -38,7 +39,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         {GTM && <noscript><iframe src={`https://www.googletagmanager.com/ns.html?id=${GTM}`} height="0" width="0" style={{ display: "none", visibility: "hidden" }} /></noscript>}
-        {children}<Motion />
+        {children}<Motion /><ImgRescue />
       </body>
     </html>
   );

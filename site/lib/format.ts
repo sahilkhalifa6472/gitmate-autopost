@@ -24,8 +24,11 @@ export const owner = (repo: string) => repo.split("/")[0];
 // Local paths, SVGs and videos go as they are. w must be one of Next's image sizes.
 export type W = 32 | 64 | 96 | 128 | 256 | 384 | 640 | 828 | 1080;
 // Our own auto covers (/cv/<slug>, 1080x1350 PNG ~700 KB) and seed JPGs go through the optimizer too.
+// github.com links (user-attachments, /assets/, /raw/) are redirects the optimizer refuses (400), so they go as they are.
 export const px = (u: string | undefined, w: W, q = 70) =>
-  !u || (u.startsWith("/") && !/^\/(cv\/[^?]+$|seed\/)/.test(u)) || u.startsWith("data:") || /\.(svg|mp4|webm|mov)(\?|#|$)/i.test(u) ? u || "" : `/_next/image?url=${encodeURIComponent(u)}&w=${w}&q=${q}`;
+  !u || (u.startsWith("/") && !/^\/(cv\/[^?]+$|seed\/|covers\/)/.test(u)) || u.startsWith("data:") || /^https:\/\/github\.com\//i.test(u) || /\.(svg|mp4|webm|mov)(\?|#|$)/i.test(u) ? u || "" : `/_next/image?url=${encodeURIComponent(u)}&w=${w}&q=${q}`;
+// our own covers (auto /cv/<slug> or ready-made /covers/<slug>.webp) fill the box: no blurred backdrop needed
+export const isAuto = (u?: string) => !!u && /^\/(cv|covers)\//.test(u);
 // README badges (shields.io, skills.sh, etc.) are SVGs the optimizer refuses (400): never use them as screenshots
 export const isBadge = (u?: string) => !!u && /shields\.io|badge|badgen|skills\.sh\/b\/|star-history|contrib\.rocks|visitor|hits\.|komarev|github-readme-stats|api\.producthunt|\.svg(\?|#|$)/i.test(u);
 // GIFs can't be resized by the optimizer (some README GIFs are 9 MB): never use one as a cover/thumbnail
