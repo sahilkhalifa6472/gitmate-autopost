@@ -20,15 +20,12 @@ export const EASE = ["", "Needs coding skills", "Terminal needed", "Some setup",
 export const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 export const owner = (repo: string) => repo.split("/")[0];
 
-// resized WebP through Vercel's image optimizer (cached): screenshots are often 1-3 MB PNGs.
-// Local paths, SVGs and videos go as they are. w must be one of Next's image sizes.
+// Pictures go as they are: nothing is resized on Vercel. Screenshots are already small WebP copies
+// made by scripts/sync.ts (r.thumbs, used by withCover). w is kept so callers don't change.
 export type W = 32 | 64 | 96 | 128 | 256 | 384 | 640 | 828 | 1080;
-// Our own auto covers (/cv/<slug>, 1080x1350 PNG ~700 KB) and seed JPGs go through the optimizer too.
-// github.com links (user-attachments, /assets/, /raw/) are redirects the optimizer refuses (400), so they go as they are.
-export const px = (u: string | undefined, w: W, q = 70) =>
-  !u || (u.startsWith("/") && !/^\/(cv\/[^?]+$|seed\/|covers\/)/.test(u)) || u.startsWith("data:") || /^https:\/\/github\.com\//i.test(u) || /\.(svg|mp4|webm|mov)(\?|#|$)/i.test(u) ? u || "" : `/_next/image?url=${encodeURIComponent(u)}&w=${w}&q=${q}`;
-// our own covers (auto /cv/<slug> or ready-made /covers/<slug>.webp) fill the box: no blurred backdrop needed
-export const isAuto = (u?: string) => !!u && /^\/(cv|covers)\//.test(u);
+export const px = (u: string | undefined, _w?: W, _q?: number) => u || "";
+// our own covers (ready-made /covers/<slug>.webp or a Blob cover from scripts/sync.ts) fill the box: no blurred backdrop needed
+export const isAuto = (u?: string) => !!u && (/^\/(cv|covers)\//.test(u) || /\/img\/v\d+\/cover\//.test(u) || u === "/opengraph-image.png");
 // README badges (shields.io, skills.sh, etc.) are SVGs the optimizer refuses (400): never use them as screenshots
 export const isBadge = (u?: string) => !!u && /shields\.io|badge|badgen|skills\.sh\/b\/|star-history|contrib\.rocks|visitor|hits\.|komarev|github-readme-stats|api\.producthunt|\.svg(\?|#|$)/i.test(u);
 // GIFs can't be resized by the optimizer (some README GIFs are 9 MB): never use one as a cover/thumbnail

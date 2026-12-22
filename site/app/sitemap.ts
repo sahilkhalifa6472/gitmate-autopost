@@ -27,7 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: "weekly" as const,
     priority: r.featured ? 0.9 : 0.8,
     // Next writes image URLs into the XML as they are: a raw "&" broke the whole sitemap for Google, so escape it here
-    images: [...new Set([`/og/${r.slug}`, r.cover, ...r.images].filter(isPic))].slice(0, 5).map(abs).map(xml),
+    images: [...new Set([r.art?.og || "", r.cover, ...r.images].filter(isPic))].slice(0, 5).map(abs).map(xml),
   }));
   const colPages = cols.map((c) => ({ url: `${SITE}/c/${c.id}`, lastModified: newest, changeFrequency: "weekly" as const, priority: 0.6 }));
   const blogPages = posts.map((p) => ({ url: `${SITE}/blog/${p.slug}`, lastModified: new Date(p.updatedAt || p.publishedAt), changeFrequency: (p.kind === "list" ? "weekly" : "monthly") as "weekly" | "monthly", priority: p.kind === "weekly" || p.kind === "list" ? 0.8 : 0.7 }));

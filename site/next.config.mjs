@@ -2,8 +2,8 @@
 const noindex = [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }];
 export default {
   poweredByHeader: false,
-  images: { remotePatterns: [{ protocol: "https", hostname: "**" }], formats: ["image/webp"], minimumCacheTTL: 2678400, imageSizes: [32, 64, 96, 128, 256, 384], deviceSizes: [640, 828, 1080] },
-  outputFileTracingIncludes: { "/cv/[slug]": ["./lib/fonts/**"], "/og/[slug]": ["./lib/fonts/**"] },
+  // no resizing on Vercel: pictures are made small ahead of time (scripts/sync.ts) and shown as they are
+  images: { unoptimized: true, remotePatterns: [] },
   async headers() {
     return [
       // basic browser protections on every page (no framing by other sites, no MIME sniffing, no full URL to other sites)

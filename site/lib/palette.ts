@@ -1,4 +1,4 @@
-// The git.mate cover colours (same list as app/cv/[slug]/route.tsx): one palette per listing, picked by its slug.
+// The git.mate cover colours (lib/art.tsx and the story circles): one palette per listing, picked by its slug.
 export const PAL = [
   ["#ff3d77", "#ff9a3d", "#ffe14d"], ["#6a5cff", "#00c2ff", "#7dffd6"], ["#00b67a", "#7dde3a", "#fff36b"],
   ["#ff4ecd", "#8a4dff", "#3dd5ff"], ["#ff5a36", "#ff2e93", "#ffc94d"], ["#1f8bff", "#7a3dff", "#ff5ad1"],
