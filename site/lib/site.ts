@@ -11,12 +11,19 @@ export function seed() {
   if (!seedCache) { try { seedCache = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public", "seed", "seed.json"), "utf8")); } catch { seedCache = { repos: [], collections: [] }; } }
   return seedCache!;
 }
-// a repo with no picture gets its ready-made cover (public/covers, colorful git.mate style), or the auto cover
-// (/cv/<slug>) when none was made yet; first screenshot becomes the cover
+// Pictures are only shown, never made here: screenshots use our WebP copies when scripts/sync.ts has made them,
+// and a repo with no screenshot gets its ready-made git.mate cover (Blob, or public/covers), else the git.mate card.
+export const GENERIC_COVER = "/opengraph-image.png";
 export const withCover = (r0: Repo): Repo => {
-  const r = { ...r0, images: (r0.images || []).filter((u) => !isBadge(u)), cover: isBadge(r0.cover) ? "" : r0.cover };
-  return r.cover && !isGif(r.cover) && !r.cover.startsWith("/cv/") ? r : { ...r, cover: r.images.find((u) => !isGif(u)) || staticCover(r.slug) || `/cv/${r.slug}` };
+  const t = r0.thumbs || {};
+  const use = (u: string) => t[u] || u;
+  const images = (r0.images || []).filter((u) => !isBadge(u)).map(use);
+  const c0 = isBadge(r0.cover) || (r0.cover || "").startsWith("/cv/") ? "" : use(r0.cover || "");
+  const made = r0.art?.cover || staticCover(r0.slug);
+  return { ...r0, images, cover: c0 && !isGif(c0) ? c0 : images.find((u) => !isGif(u)) || made || GENERIC_COVER };
 };
+// link preview (WhatsApp, X, Google): the ready-made 1200x630 one, else the cover
+export const ogImage = (r: Repo) => r.art?.og || withCover(r).cover;
 export async function base() {
   const [dbRepos, settings] = await Promise.all([pubRepos(), pubSettings()]);
   const repos = dbRepos.length ? dbRepos : seed().repos.filter((r) => r.status === "live");

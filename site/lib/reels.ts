@@ -101,20 +101,3 @@ export async function pendingReels() {
   const have = new Set(repos.map((r) => r.repo.toLowerCase()));
   return cands.filter((c) => !have.has(c.repo.toLowerCase()) && !skip.includes(c.repo.toLowerCase())).length;
 }
-
-// Background drip: at most once an hour (any page render triggers it), add up to 7 reel listings.
-// GitHub allows 60 calls/hour without a token and each listing needs ~8.
-// Each server instance asks the database for the lock at most every 10 minutes (not on every render).
-// Pages are refreshed only for a new listing or a reel video that appeared/went; view counts wait for the daily cron.
-let dripAskedAt = 0;
-export async function dripReels() {
-  if (process.env.NEXT_PHASE === "phase-production-build" || !process.env.VERCEL) return;
-  if (Date.now() - dripAskedAt < 10 * 60e3) return;
-  dripAskedAt = Date.now();
-  try {
-    const { tryLock } = await import("./db");
-    if (!(await tryLock("reels-drip", 3600))) return;
-    const r = await importReels(process.env.GITHUB_TOKEN ? 6 : 7);
-    if (r.added || r.videos) { const { revalidateAll } = await import("./build"); revalidateAll(); }
-  } catch {}
-}

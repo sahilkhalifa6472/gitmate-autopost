@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { RepoView } from "@/components/tpl/RepoView";
 import { pick } from "@/lib/tpl";
-import { allTemplates, base, findRepo } from "@/lib/site";
+import { allTemplates, base, findRepo, ogImage } from "@/lib/site";
 import { JsonLd, repoDescription, repoKeywords, repoLd, repoTitle } from "@/lib/seo";
 // built on first visit, then cached (ISR) instead of rendering on every request
 export const generateStaticParams = async () => [];
@@ -12,7 +12,8 @@ export async function generateMetadata({ params }: P) {
   const r = await findRepo((await params).slug);
   if (!r || r.status !== "live") return { title: "Page not found", robots: { index: false } };
   const title = repoTitle(r), description = repoDescription(r), url = `/r/${r.slug}`;
-  const img = { url: `/og/${r.slug}`, width: 1200, height: 630, alt: `${r.name} on git.mate` };
+  const og = ogImage(r);
+  const img = r.art?.og ? { url: og, width: 1200, height: 630, alt: `${r.name} on git.mate` } : { url: og, alt: `${r.name} on git.mate` };
   return {
     title: { absolute: `${title} · git.mate` }, description, keywords: repoKeywords(r), alternates: { canonical: url },
     openGraph: { type: "article", url, title, description, images: [img], publishedTime: r.addedAt || undefined, modifiedTime: r.ghAt || undefined, section: r.category, tags: r.gh?.topics },
