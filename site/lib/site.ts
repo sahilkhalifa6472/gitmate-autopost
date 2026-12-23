@@ -15,13 +15,19 @@ export function seed() {
 // Pictures are only shown, never made here: screenshots use our WebP copies when scripts/sync.ts has made them,
 // and a repo with no screenshot gets its ready-made git.mate cover (Blob, or public/covers), else the git.mate card.
 export const GENERIC_COVER = "/opengraph-image.png";
+// a multi-repo post's title ("Sunday list: ...", "#4 CAP") is not an app name: use the repo's own name then
+export const goodName = (r: Pick<Repo, "name" | "repo" | "slug">) => {
+  const n = (r.name || "").replace(/^#\d+\s*/, "").trim();
+  if (n && !/^(sunday|weekly|friday) (list|carousel)$|\bopen$/i.test(n)) return n;
+  return (r.repo.split("/")[1] || r.slug).replace(/[-_]+/g, " ").replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+};
 export const withCover = (r0: Repo): Repo => {
   const t = r0.thumbs || {};
   const use = (u: string) => t[u] || u;
   const images = (r0.images || []).filter((u) => !isBadge(u)).map(use);
   const c0 = isBadge(r0.cover) || (r0.cover || "").startsWith("/cv/") ? "" : use(r0.cover || "");
   const made = r0.art?.cover || staticCover(r0.slug);
-  return { ...r0, images, cover: c0 && !isGif(c0) ? c0 : images.find((u) => !isGif(u)) || made || GENERIC_COVER };
+  return { ...r0, name: goodName(r0), images, cover: c0 && !isGif(c0) ? c0 : images.find((u) => !isGif(u)) || made || GENERIC_COVER };
 };
 // link preview (WhatsApp, X, Google): the ready-made 1200x630 one, else the cover
 export const ogImage = (r: Repo) => r.art?.og || withCover(r).cover;
