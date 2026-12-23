@@ -17,5 +17,6 @@ export async function POST(req: NextRequest) {
     if (slugs.length) { o.log.push(`${now} listing live: ${slugs.join(", ")}`); revalidateAll(); }
   }
   o.updatedAt = now; await saveOrder(o);
+  if (status) revalidateAll(); // launch spots left are shown on public pages
   return Response.json({ ok: true, order: o });
 }
