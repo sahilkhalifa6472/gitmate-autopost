@@ -35,6 +35,23 @@ export function Waitlist() {
   );
 }
 
+// Launch page: no email. People type their repo link, we copy "FEATURE <link>" and open our Instagram chat, they paste and send.
+// (Instagram has no way to open a chat with the text already typed, so it goes through the clipboard.)
+export function DmFeature({ ig }: { ig: string }) {
+  const [repo, setRepo] = useState(""); const [copied, setCopied] = useState<"" | "ok" | "no">("");
+  const msg = `FEATURE ${repo.trim() || "github.com/you/your-app"}`;
+  const copy = () => { try { navigator.clipboard.writeText(`FEATURE ${repo.trim()}`.trim()).then(() => setCopied("ok"), () => setCopied("no")); } catch { setCopied("no"); } };
+  return (
+    <div className="dmf">
+      <h2>Built something? Send us your repo.</h2>
+      <label htmlFor="dmRepo">Your repo link<input id="dmRepo" type="text" inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} value={repo} onChange={(e) => { setRepo(e.target.value); setCopied(""); }} placeholder="github.com/you/your-app" /></label>
+      <div className="dmb"><small>Your DM to @{ig}</small><p>{msg}</p></div>
+      <a className="sbtn" href={`https://ig.me/m/${ig}`} target="_blank" rel="noreferrer" onClick={copy}><Icon n="ig" s={18} /> Copy and open Instagram</a>
+      <p className="dmh" role="status">{copied === "ok" ? "Copied. Paste it in the chat and send." : copied === "no" ? `Type ${msg} in the chat and send.` : "Paste it in the chat and send. That’s all."}</p>
+    </div>
+  );
+}
+
 export function Gallery({ images, name }: { images: string[]; name: string }) {
   const [i, setI] = useState(0);
   if (!images.length) return null;
