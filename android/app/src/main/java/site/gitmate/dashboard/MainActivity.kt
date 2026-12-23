@@ -37,6 +37,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Api.init(this)
+        Site.init(this)
         ThemeState.mode = Api.themeMode
         // heads-up notification for shared links (Android 13+ asks once)
         if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
@@ -59,9 +60,13 @@ enum class Tab(val label: String, val icon: ImageVector) {
     Home("Home", Icons.Filled.Insights),
     Queue("Queue", Icons.Filled.VideoLibrary),
     Ideas("Ideas", Icons.Filled.Lightbulb),
+    SiteAdmin("Site", Icons.Filled.Language),
     Inbox("Inbox", Icons.Filled.Forum),
     More("More", Icons.Filled.GridView),
 }
+
+/** Pages with their own bar at the bottom: no tab bar there. */
+private val FULL_SCREEN = setOf("chat", "site-edit", "site-collection", "site-settings", "site-web")
 
 /** A page opened on top of a tab (reel, chat, settings…). */
 data class Route(val name: String, val data: org.json.JSONObject? = null)
@@ -91,6 +96,7 @@ fun Main(onLogout: () -> Unit) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     val stack = remember { mutableStateListOf<Route>() }
     val push: (Route) -> Unit = { stack.add(it) }
+    val site: (String, org.json.JSONObject?) -> Unit = { name, data -> push(Route(name, data)) }
     val pop: () -> Unit = { if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) }
     BackHandler(enabled = stack.isNotEmpty() || tab != Tab.Home) { if (stack.isNotEmpty()) pop() else tab = Tab.Home }
     // a 401 anywhere logs out
@@ -111,16 +117,27 @@ fun Main(onLogout: () -> Unit) {
                     "orders" -> OrdersScreen(pop)
                     "logs" -> LogsScreen(pop)
                     "autoreply" -> AutoReplyScreen(pop)
+                    "site-listings" -> SiteListingsScreen(pop, site)
+                    "site-edit" -> SiteEditScreen(r.data, pop)
+                    "site-analytics" -> SiteAnalyticsScreen(pop)
+                    "site-orders" -> SiteOrdersScreen(pop)
+                    "site-waitlist" -> SiteWaitlistScreen(pop)
+                    "site-collections" -> SiteCollectionsScreen(pop, site)
+                    "site-collection" -> SiteCollectionScreen(r.data!!, pop)
+                    "site-design" -> SiteDesignScreen(pop, site)
+                    "site-settings" -> SiteSettingsScreen(pop)
+                    "site-web" -> SiteWebScreen(r.data!!.optString("path"), r.data.optString("title"), pop)
                 } else when (scr.tab) {
                     Tab.Home -> StatsScreen()
                     Tab.Queue -> QueueScreen { push(Route("reel", it)) }
                     Tab.Ideas -> IdeasScreen()
+                    Tab.SiteAdmin -> SiteScreen(site)
                     Tab.Inbox -> InboxScreen({ push(Route("chat", it)) }, { push(Route("autoreply")) })
                     Tab.More -> MoreScreen(open = { push(Route(it)) }, onLogout = onLogout)
                 }
             }
         }
-        if (stack.lastOrNull()?.name != "chat") TabBar(tab, Modifier.align(Alignment.BottomCenter)) { stack.clear(); tab = it }
+        if (stack.lastOrNull()?.name !in FULL_SCREEN) TabBar(tab, Modifier.align(Alignment.BottomCenter)) { stack.clear(); tab = it }
     }
 }
 

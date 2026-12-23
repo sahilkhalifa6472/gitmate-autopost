@@ -31,7 +31,8 @@ export type Item = {
   // weekly carousel post (photos, 4:5). video_url then holds the first image (for previews).
   kind?: "reel" | "carousel";
   images?: string[];          // 2-10 public JPEG urls, in slide order
-  post_min?: number;          // carousel: minute of post_on day (audience timezone) to post at
+  post_min?: number;          // minute of post_on day (audience timezone) to post at. Reels: exact time, see dueTimed in lib/engine.ts
+  solo?: boolean;             // timed reel that wants the day for itself: no planned reels on its post_on day
   links?: { title: string; url: string }[]; // carousel / list reel: repos sent as GitHub DM cards to keyword commenters
   // YouTube Shorts copy (lib/youtube.ts)
   yt_title?: string;

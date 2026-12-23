@@ -11,6 +11,7 @@ import { getConfig, getQueue, log } from "./data";
 import { getOrders, Order } from "./orders";
 import { COMMERCIAL } from "./dmguard";
 import { toListing, buttonFor } from "./listing";
+import { isOpen, OPEN_CARD, SITE_URL } from "./launch";
 
 export type SalesCfg = { enabled: boolean; followup: boolean; discount: number; notes: string };
 export const DEFAULT_SALES: SalesCfg = { enabled: false, followup: false, discount: 0, notes: "" };
@@ -23,6 +24,7 @@ export type Lead = {
   first_at: string; last_in?: string; last_out?: string;   // their last message / our last message
   due_at?: number; due_mid?: string;                       // a reply is waiting to go out (slow pace)
   day?: string; n?: number;                                 // AI replies sent today
+  wait?: boolean;                                           // asked to be told first (🎁 story reply): gets the "open" card at launch
   check?: boolean;                                          // chat changed: re-sort the interest (no message sent)
   sorted_at?: string;
   card?: { title: string; subtitle: string; url: string; button: string }; // a message waiting for their 24h window (e.g. reel date)
@@ -71,6 +73,16 @@ export async function addChat(igsid: string, msgs: ChatMsg[]) {
   await set("lchat:" + igsid, out);
   return out;
 }
+// Replace the part of the saved chat that Instagram's real thread covers. Until 23 Dec 2026 a wrong lookup saved other
+// people's messages in here ("already answered" was then true for everybody), so anything not in the real thread goes.
+export async function syncChat(igsid: string, real: ChatMsg[], full: boolean) {
+  if (!real.length) return getChat(igsid);
+  const from = full ? "" : real.reduce((a, m) => (m.at < a ? m.at : a), real[0].at);
+  const cur = await getChat(igsid);
+  const keep = cur.filter((m) => m.at < from || m.by === "ai" || m.id.startsWith("local:") || real.some((r) => same(r, m)) || (m.from === "them" && Date.now() - Date.parse(m.at) < 10 * 60e3));
+  if (keep.length !== cur.length) await set("lchat:" + igsid, keep);
+  return addChat(igsid, real);
+}
 const fromIg = (igsid: string, msgs: ig.IgMsg[]): ChatMsg[] => msgs.map((m) => ({ id: m.id, at: new Date(m.created_time).toISOString(), from: m.from?.id === igsid ? "them" : "us", text: m.message || "[photo/attachment]" }));
 
 // tried in order: Google often answers "high demand" (503) on one model while another is free
@@ -97,8 +109,11 @@ const SCHEMA = {
 const SYSTEM = (s: SalesCfg) => `You are the DM voice of @git.mate, an Instagram page that makes dark motion-design reels about GitHub repos and side projects built by developers. You chat with people who DM us: mostly developers who want their project seen. Write like a friendly developer from the git.mate team texting, never like a salesperson or a bot.
 
 WHAT IS COMING (our website launch). Right now it is ${new Date().toUTCString()}; India time is 5:30 hours ahead.
-- The git.mate website opens on Friday 25 December 2026, 8:00 PM India time (9:30 AM New York). You may tell people this date and time. After that moment, say it is open now at the link in our bio.
+- The git.mate website opens on Friday 25 December 2026, 8:00 PM India time (9:30 AM New York). You may tell people this date and time. After that moment the website is OPEN: say so, and put the git.mate website URL from OUR RECENT REELS in send_repos so they get the link card.
+- Some people reply with 🎁 (or a short "me", "yes", "want") to our story "Want it first?". They want to be told first when it opens. Before the opening: thank them, say they're on the list, tell them to send any emoji here on Friday after 8:00 PM India time to get the link, and ask what they are building.
+- If they only sent a photo, sticker or shared post, you can't see it: answer friendly in one line and ask what it's about.
 - Never mention Christmas; if you want a theme, it is our last drop before 2027.
+- Instagram only lets us message people within 24 hours of their last message. So before the opening NEVER promise "we'll message you first" or "we'll send the link the second it opens" on its own: when they want in or want to be told, ask them to send us any emoji here on Friday after 8:00 PM India time, and the link comes right back.
 - Projects that join get: (1) their own proper listing page on our website, made from their repo (screenshots, what it does, links), which stays up for lifetime and they can share anywhere (portfolio, LinkedIn, X, README); (2) we make a motion video/reel about their project and feature it on @git.mate.
 - They only send the project link. We do everything else.
 - Any project works: GitHub repo, app, website, AI tool, open source library.
@@ -106,12 +121,12 @@ WHAT IS COMING (our website launch). Right now it is ${new Date().toUTCString()}
 YOUR JOB
 1. Be genuinely interested in what they build. Ask one simple question at a time if useful (what it does, who it's for, the link).
 2. Tell them about the launch in a natural way (not a copy-paste pitch), and ask if they want their project in when it opens.
-3. If they say yes: thank them, make sure we have their project link, and tell them we'll message them first as soon as it opens. Don't keep pushing after a yes.
+3. If they say yes: thank them, make sure we have their project link, and (before the opening) tell them to drop any emoji here once it opens so we can send the link. Don't keep pushing after a yes.
 4. If they say no or not now: be kind, no pushing at all.
 5. If they only want a repo link from one of our reels: put the URL from OUR RECENT REELS in send_repos and reply with one short friendly line. Don't pitch in that same message.
 
 HARD RULES (breaking these gets the account banned)
-- NEVER mention money in any form: no price, cost, fee, paid, free, payment, discount, PayPal, crypto, UPI, dollars, rupees, numbers with currency, "buy", "offer", "deal". Not even "it's free". If they ask the price or how to pay, say only that all details come at launch and they'll hear first from us.
+- NEVER mention money in any form: no price, cost, fee, paid, free, payment, discount, PayPal, crypto, UPI, dollars, rupees, numbers with currency, "buy", "offer", "deal". Not even "it's free". If they ask the price or how to pay, say only that all details come at launch.
 - NEVER type any URL or link in the reply text. NEVER promise views, followers, stars, results or a date for their own reel.
 - If they talk about a payment they already made or an old order, reply with a short kind holding line ("let me check this with the team, we'll get back to you here") and set needs_owner true.
 - Reply in their language (English, Hinglish, Hindi...). Short: 1-3 short sentences like a real DM, at most one emoji. No markdown, no lists.
@@ -145,6 +160,7 @@ async function recentReels() {
     if (i.kind === "carousel") for (const l of i.links || []) out.push({ title: l.title, url: l.url });
     else if (i.link) out.push({ title: (i.title || "").split(":")[0].trim() || i.link, url: i.link });
   }
+  if (isOpen()) out.unshift({ title: "git.mate website (all apps, and a page for their own project)", url: SITE_URL });
   const uniq = out.filter((r, k, a) => a.findIndex((x) => x.url === r.url) === k).slice(0, 25);
   for (const r of uniq) r.url = await toListing(r.url); // git.mate listing page, not GitHub (owner rule 2026-12-21)
   return uniq;
@@ -187,9 +203,13 @@ const unsafe = (t: string) => COMMERCIAL.test(t) || /https?:\/\/|www\.|\.(com|si
 // Read the whole saved chat and write the next reply (mode "reply") or only sort their interest (mode "sort").
 async function think(igsid: string, mode: "reply" | "sort") {
   const cfg = await getConfig(); const tok = ig.replyTokenFor(cfg);
-  try { await addChat(igsid, fromIg(igsid, await ig.convoWith(cfg.ig_user_id!, tok, igsid, 30))); }
-  catch (e: any) { await log("warn", `AI chat: could not read chat: ${e.message.slice(0, 120)}`); }
-  const chat = await getChat(igsid);
+  let verified = false;
+  try {
+    const real = await ig.convoWith(cfg.ig_user_id!, tok, igsid, 30);
+    if (real?.length) { await syncChat(igsid, fromIg(igsid, real), real.length < 30); verified = true; }
+  } catch (e: any) { await log("warn", `AI chat: could not read chat: ${e.message.slice(0, 120)}`); }
+  // thread not found: only trust what the webhook and the AI itself saved
+  const chat = (await getChat(igsid)).filter((m) => verified || m.from === "them" || m.by === "ai");
   const [s, orders, leads] = await Promise.all([getSales(), getOrders(), getLeads()]);
   const o: Order | undefined = orders.find((x) => x.igsid === igsid);
   const lead = leads[igsid];
@@ -249,7 +269,7 @@ async function sendLeadCard(igsid: string, card: NonNullable<Lead["card"]>) {
 export async function noteInbound(igsid: string, mid: string, text = "") {
   const at = new Date().toISOString();
   await addChat(igsid, [{ id: mid, at, from: "them", text: text || "[photo/attachment]" }]);
-  await patchLead(igsid, (l) => { l.last_in = at; l.check = true; });
+  await patchLead(igsid, (l) => { l.last_in = at; l.check = true; if (/🎁/u.test(text) && !isOpen()) l.wait = true; });
 }
 
 // A DM none of the fixed flows handled (or a FEATURE / repo-link DM in safe mode): schedule a slow AI reply.
@@ -264,14 +284,27 @@ export async function salesReply(m: { igsid: string; mid: string; text: string }
   return true;
 }
 
+// Once, when the website opens: everyone who said yes (or replied 🎁) gets the "it's open" card. leadTick sends it at the
+// guard's pace to people inside Instagram's 24h window; the others get it when they next write to us.
+async function launchCards() {
+  if (!isOpen() || (await get<boolean>("launch_cards", false))) return;
+  const all = await getLeads(); let n = 0;
+  const paused = await getPaused();
+  for (const l of Object.values(all)) if ((l.interest === "yes" || l.wait) && !l.card && !paused.includes(l.igsid)) { l.card = OPEN_CARD; l.wait = undefined; n++; }
+  await saveLeads(all); await set("launch_cards", true);
+  await log("info", `Launch: ${n} people who asked to hear first get the "git.mate is open" card (now if they wrote in the last 24h, else on their next DM)`);
+}
+
 // Cron (every 5 min): send the replies that are due, a couple per run, inside the 24h window and the guard caps.
 export async function leadTick(opts: { until?: number } = {}) {
   // waiting cards (reel date etc.) go out first, whenever the person's 24h window is open (AI on or off)
-  for (const l of Object.values(await getLeads()).filter((x) => x.card && x.last_in && Date.now() - Date.parse(x.last_in) < WINDOW_MS).slice(0, 2)) {
+  for (const l of Object.values(await getLeads()).filter((x) => x.card && x.last_in && Date.now() - Date.parse(x.last_in) < WINDOW_MS)
+    .sort((a, b) => a.last_in!.localeCompare(b.last_in!)).slice(0, 2)) {
     // a card that failed waits an hour (it was re-sent and logged every 5 min for up to 24h)
     if (!(await lock("card_try:" + l.igsid, 3600))) continue;
     try { await sendLeadCard(l.igsid, l.card!); await unlock("card_try:" + l.igsid); } catch (e: any) { if (String(e?.message).startsWith("GUARD ")) { await unlock("card_try:" + l.igsid); break; } await log("warn", `card DM failed, trying again in 1h: ${String(e?.message).slice(0, 120)}`); }
   }
+  await launchCards();
   if (!(await hasKey())) return { skipped: "no key" };
   const s = await getSales();
   if (!s.enabled) return { skipped: "off" };

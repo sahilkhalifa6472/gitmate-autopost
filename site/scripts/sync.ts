@@ -6,13 +6,15 @@
 //        - cover for a listing with no screenshot, in the git.mate style (was: /cv/<slug>)
 //        - link preview 1200x630 for WhatsApp, X, Google (was: /og/<slug>)
 //        - each screenshot as a 1080px WebP (was: Vercel's image optimizer)
-//   4. tells the site to refresh its pages (one tiny request, no rendering)
+//   4. adds up the visit counts of finished hours (lib/an.ts)
+//   5. tells the site to refresh its pages (one tiny request, no rendering)
 // Env: SUPABASE_URL + SUPABASE_SECRET_KEY (or the KV_ ones), BLOB_READ_WRITE_TOKEN, CRON_SECRET, optional GITHUB_TOKEN, SITE_URL.
 // Run: cd site && npx tsx scripts/sync.ts [--images-only] [--force]
 import { put } from "@vercel/blob";
 import sharp from "sharp";
 import { allRepos, saveRepo } from "../lib/db";
 import { importReels } from "../lib/reels";
+import { rollUp } from "../lib/an";
 import { refreshRepo } from "../lib/build";
 import { coverFacts, drawCover, drawOg, ogFacts } from "../lib/art";
 import { isGif } from "../lib/format";
@@ -85,6 +87,7 @@ async function main() {
   if (!TOKEN) throw new Error("BLOB_READ_WRITE_TOKEN is missing");
   const imagesOnly = args.has("--images-only");
   if (!imagesOnly) {
+    console.log("visit counts, hours added up:", await rollUp().catch((e) => String(e.message)));
     const reels = await importReels(process.env.GITHUB_TOKEN ? 6 : 3).catch((e) => ({ error: String(e.message) }));
     console.log("reels:", JSON.stringify(reels));
     const list = (await allRepos()).filter((r) => r.status !== "hidden").sort((a, b) => (a.ghAt || "").localeCompare(b.ghAt || "")).slice(0, 40);

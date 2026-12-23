@@ -3,6 +3,7 @@ import "./tpl.css";
 import type { ReactNode } from "react";
 import Motion from "@/components/Motion";
 import ImgRescue from "@/components/ImgRescue";
+import Pulse from "@/components/Pulse";
 
 import { SITE } from "@/lib/url";
 import { getSettings } from "@/lib/db";
@@ -40,7 +41,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </head>
       <body>
         {GTM && <noscript><iframe src={`https://www.googletagmanager.com/ns.html?id=${GTM}`} height="0" width="0" style={{ display: "none", visibility: "hidden" }} /></noscript>}
-        {children}<Motion /><ImgRescue />
+        {children}<Motion /><ImgRescue /><Pulse />
       </body>
     </html>
   );

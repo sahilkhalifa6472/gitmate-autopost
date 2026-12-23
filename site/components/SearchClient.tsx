@@ -1,6 +1,7 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Repo } from "@/lib/types";
+import { pulse } from "@/lib/pulse";
 import { Card, Icon, PI } from "./ui";
 
 const SORTS = ["Trending", "Most stars", "Easiest install", "Recently updated", "Newest here"];
@@ -18,6 +19,11 @@ export default function SearchClient({ repos, init }: { repos: Repo[]; init: { q
     if (sort === "Trending") r = [...r.filter((x) => x.featured), ...r.filter((x) => !x.featured)];
     return r;
   }, [repos, q, p, c, sort]);
+  const found = res.length > 0;
+  useEffect(() => { // what people look for (counted once they stop typing)
+    const t = q.trim(); if (t.length < 2) return;
+    const w = setTimeout(() => pulse(found ? "q" : "q0", t), 1500); return () => clearTimeout(w);
+  }, [q, found]);
   const sortChips = (cls?: string) => <div className={`chips ${cls || ""}`} style={{ flexWrap: cls ? "nowrap" : "wrap", marginBottom: cls ? 14 : 0 }}>{SORTS.map((s) => <span key={s} role="button" tabIndex={0} className={sort === s ? "on" : ""} onClick={() => setSort(s)}>{s}</span>)}</div>;
   return (
     <section className="sec" style={{ paddingTop: 20 }}>

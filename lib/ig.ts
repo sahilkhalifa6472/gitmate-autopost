@@ -273,9 +273,18 @@ export async function mediaThumb(mediaId: string, token: string): Promise<string
   } catch { return undefined; }
 }
 
-// Latest messages of the DM thread with one person (newest first), for the AI sales replies
-export async function convoWith(userId: string, token: string, igsid: string, n = 20): Promise<IgMsg[]> {
-  const f = encodeURIComponent(`messages.limit(${n}){id,message,created_time,from}`);
+// Latest messages of the DM thread with one person (newest first), for the AI replies.
+// Facebook-Graph (EAA) tokens can ignore user_id and answer with the newest thread of SOMEBODY ELSE, so a thread is
+// only used when this person is in it; otherwise the newest threads are searched. null = not found.
+export async function convoWith(userId: string, token: string, igsid: string, n = 20): Promise<IgMsg[] | null> {
+  const f = encodeURIComponent(`id,updated_time,participants,messages.limit(${n}){id,message,created_time,from}`);
+  const mine = (list: IgConvo[] = []) => list.find((c) => c.participants?.data?.some((p) => p.id === igsid) || c.messages?.data?.some((m) => m.from?.id === igsid));
   const b = await http(`${B(token)}/${userId}/conversations?platform=instagram&user_id=${igsid}&fields=${f}&${tq(token)}`);
-  return b.data?.[0]?.messages?.data || [];
+  let hit = mine(b.data), next: string | undefined;
+  for (let page = 0; !hit && page < 3; page++) {
+    const p = await conversationsPage(userId, token, next, n);
+    hit = mine(p.data); next = p.next;
+    if (!next) break;
+  }
+  return hit ? hit.messages?.data || [] : null;
 }

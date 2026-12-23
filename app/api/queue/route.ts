@@ -25,7 +25,7 @@ async function nextPost(q: Item[]) {
   const cfg = await getConfig();
   const { day, min } = tzParts(cfg.timezone);
   const slot = ((await getPlans())[day] || []).find((t) => !t.id && !t.skipped && t.min + 120 >= min);
-  const queued = q.filter((i) => i.status === "queued" && i.kind !== "carousel");
+  const queued = q.filter((i) => i.status === "queued" && i.kind !== "carousel" && !(i.post_on && i.post_min != null));
   const item = queued.find((i) => i.force) || queued.find((i) => i.post_on === day) || queued.find((i) => !i.post_on);
   return { id: item?.id, at: slot ? new Date(tzToUtc(cfg.timezone, day, slot.min)).toISOString() : null, paused: cfg.paused, per_day: cfg.posts_per_day, timezone: cfg.timezone };
 }
@@ -37,6 +37,7 @@ export async function POST(req: Request) {
   if (!(await allowed(req))) return deny();
   const b = await req.json().catch(() => null);
   if (b && b.kind === "carousel") return addCarousel(req, b);
+  if (b && b.action === "schedule") return schedule(b);
   if (!b || typeof b.video_url !== "string" || !/^https:\/\//.test(b.video_url) || typeof b.caption !== "string") {
     return Response.json({ error: "need video_url (https) and caption" }, { status: 400 });
   }
@@ -55,6 +56,7 @@ export async function POST(req: Request) {
     // the comment auto-reply needs it: take "link", else the reel's "repo" (meta.json field)
     link: [b.link, b.repo, b.meta?.repo, b.meta?.link].find((x) => typeof x === "string" && /^https?:\/\//.test(x))?.slice(0, 500),
     post_on: typeof b.post_on === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.post_on) ? b.post_on : undefined,
+    ...exactTime(b),
     trend: b.trend === true || b.meta?.trend === true || undefined,
     added_at: new Date().toISOString(),
     status: "queued",
@@ -67,6 +69,25 @@ export async function POST(req: Request) {
   await saveQueue(q);
   await log("info", `Added #${item.id} "${item.title}" to the queue`, item.id);
   return Response.json({ ok: true, id: item.id });
+}
+
+// exact time for a reel: post_on (day) + post_min (minute of that day), both in the audience timezone; solo = no other planned reels that day
+function exactTime(b: any): Partial<Item> {
+  const m = b.post_min == null || b.post_min === "" ? NaN : Number(b.post_min);
+  return Number.isFinite(m) && m >= 0 && m < 1440 && /^\d{4}-\d{2}-\d{2}$/.test(b.post_on || "") ? { post_min: Math.round(m), solo: b.solo === true || undefined } : {};
+}
+// { action: "schedule", id, post_on, post_min?, solo? }: set (or clear, without post_min) the time of a reel that is still queued
+async function schedule(b: any) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(b.post_on || "")) return Response.json({ error: "post_on must be YYYY-MM-DD" }, { status: 400 });
+  const t = exactTime(b);
+  if (b.post_min != null && t.post_min == null) return Response.json({ error: "post_min must be 0-1439" }, { status: 400 });
+  const q = await getQueue();
+  const it = q.find((x) => x.id === Number(b.id));
+  if (!it || it.status !== "queued" || it.kind === "carousel") return Response.json({ error: "no queued reel with this id" }, { status: 404 });
+  it.post_on = b.post_on; it.post_min = t.post_min; it.solo = t.solo;
+  await saveQueue(q);
+  await log("info", `Queue: #${it.id} set for ${it.post_on}${it.post_min != null ? ` ${Math.floor(it.post_min / 60)}:${String(it.post_min % 60).padStart(2, "0")} New York (exact time)` : ""}${it.solo ? ", only reel of the day" : ""}`, it.id);
+  return Response.json({ ok: true, id: it.id, post_on: it.post_on, post_min: it.post_min, solo: !!it.solo });
 }
 
 function parseLinks(x: unknown): { title: string; url: string }[] {

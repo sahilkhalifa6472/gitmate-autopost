@@ -56,8 +56,10 @@ export function makePlan(cfg: Config, q: Item[], nowMin: number, count: number):
 // a reel with a fixed date (post_on) goes first on its day, waits before it, and is posted asap if its day was missed
 // (carousels never take a reel slot: they post on their own day/time, see dueCarousel)
 // then trend reels (owner-shared trend ideas, oldest first) jump the backlog; a trend slot only takes a trend reel
+// a reel with an exact time (post_on + post_min) never takes a planned slot
+export const isTimed = (it: Item) => !isCarousel(it) && !!it.post_on && it.post_min != null;
 export const nextItem = (q: Item[], day: string, trendSlot = false) => {
-  const ok = (it: Item) => it.status === "queued" && !isCarousel(it) && (it.tries || 0) < MAX_TRIES;
+  const ok = (it: Item) => it.status === "queued" && !isCarousel(it) && !isTimed(it) && (it.tries || 0) < MAX_TRIES;
   if (trendSlot) return q.find((it) => ok(it) && it.trend && (!it.post_on || it.post_on <= day));
   return q.find((it) => it.status === "queued" && !isCarousel(it) && it.force)
     || q.find((it) => ok(it) && it.post_on === day)
@@ -90,6 +92,16 @@ export function addTrendSlot(cfg: Config, q: Item[], slots: PlanSlot[], day: str
 export const dueCarousel = (q: Item[], day: string, min: number) =>
   q.find((it) => it.status === "queued" && isCarousel(it) && (it.tries || 0) < MAX_TRIES && !!it.post_on
     && (it.post_on < day || (it.post_on === day && min >= (it.post_min ?? CAROUSEL_DEFAULT_MIN))));
+
+// Exact-time reels: sent to Instagram a bit early (processing takes minutes), published at the first run after their time.
+export const TIMED_LEAD_MIN = 12;
+export const TIMED_LATE_MIN = 120; // later than this it is skipped, not posted: "it opens tomorrow" must not go out a day late
+export const TIMED_GAP_MIN = 120;
+const dayMs = (d: string) => Date.parse(d + "T00:00:00Z");
+export const minsToGo = (it: Item, day: string, min: number) => (dayMs(it.post_on!) - dayMs(day)) / 60e3 + it.post_min! - min;
+export const timedQueue = (q: Item[], day: string, min: number) => q.filter((it) => it.status === "queued" && isTimed(it) && (it.tries || 0) < MAX_TRIES && minsToGo(it, day, min) <= TIMED_LEAD_MIN)
+  .sort((a, b) => minsToGo(a, day, min) - minsToGo(b, day, min));
+export const soloDay = (q: Item[], day: string) => q.some((it) => it.solo && it.post_on === day && isTimed(it) && it.status !== "skipped" && it.status !== "failed");
 
 async function refreshIfNeeded(cfg: Config) {
   if (!cfg.ig_token || Date.now() - (cfg.token_refreshed_at || 0) < 7 * 864e5) return;
@@ -194,6 +206,8 @@ async function advancePending(cfg: Config, it: Item, plans: Record<string, PlanS
   try {
     const s = await ig.containerStatus(p.container_id, ig.postTokenFor(cfg));
     if (s.status_code === "FINISHED") {
+      const now = tzParts(cfg.timezone);
+      if (isTimed(it) && !it.force && minsToGo(it, now.day, now.min) > 0) return false; // ready, waiting for its exact time
       const pub = await ig.publish(cfg.ig_user_id!, ig.postTokenFor(cfg), p.container_id);
       it.media_id = pub.id;
       it.permalink = await ig.permalink(pub.id, ig.postTokenFor(cfg));
@@ -281,6 +295,17 @@ export async function tick(opts: { source?: string } = {}) {
       return { ok: true, note: "forced post started" };
     }
 
+    // 3a) reels with an exact time
+    for (const it of timedQueue(q, day, min)) {
+      if (minsToGo(it, day, min) < -TIMED_LATE_MIN) {
+        it.status = "skipped"; it.error = "Missed its exact time by more than 2 hours, so it was not posted. Use Back to queue + Post now if you still want it.";
+        await log("error", `#${it.id} "${it.title}" missed its exact time and was skipped`, it.id); changed = true; continue;
+      }
+      await startPost(cfg, it, -1);
+      await saveQueue(q);
+      return { ok: true, note: "timed post started" };
+    }
+
     // 3) weekly carousel on its day (outside the reel plan, so the daily reel still posts)
     const car = dueCarousel(q, day, min);
     if (car) {
@@ -288,6 +313,9 @@ export async function tick(opts: { source?: string } = {}) {
       await saveQueue(q);
       return { ok: true, note: "carousel post started" };
     }
+
+    // a launch reel has the day for itself: planned reels wait for tomorrow
+    if (soloDay(q, day)) { if (changed) await saveQueue(q); return { ok: true, day, note: "solo day" }; }
 
     // 4) today's plan
     if (!plans[day]) {
@@ -297,7 +325,7 @@ export async function tick(opts: { source?: string } = {}) {
       // a reel booked for today (paid, post_on) must go out early in the day (7am-12pm New York = evening IST),
       // so it's live on the booked date for the buyer too, wherever they are
       const p0 = plans[day][0];
-      if (p0 && p0.min > 12 * 60 && min < 12 * 60 - 10 && q.some((it) => it.status === "queued" && !isCarousel(it) && it.post_on && it.post_on <= day)) {
+      if (p0 && p0.min > 12 * 60 && min < 12 * 60 - 10 && q.some((it) => it.status === "queued" && !isCarousel(it) && !isTimed(it) && it.post_on && it.post_on <= day)) {
         const lo = Math.max(7 * 60, min + 5), early = lo + Math.floor(Math.random() * Math.max(1, 12 * 60 - lo));
         const w = cfg.windows.findIndex(([a, b]) => early >= a * 60 && early < b * 60);
         plans[day][0] = { window: w < 0 ? 0 : w, min: early };
@@ -314,6 +342,13 @@ export async function tick(opts: { source?: string } = {}) {
       await savePlans(plans);
       await log("info", `Trend slot added for ${day}: ${hhmm(ts.min)} (${cfg.timezone}, best open window)`);
     }
+    // keep planned reels away from a reel with an exact time, so each gets its own audience
+    let moved = false;
+    for (const t of plans[day]) {
+      const near = !t.id && !t.skipped && q.find((it) => isTimed(it) && it.post_on === day && ["queued", "posting", "posted"].includes(it.status) && Math.abs(it.post_min! - t.min) < TIMED_GAP_MIN);
+      if (near) { t.min = near.post_min! + TIMED_GAP_MIN; moved = true; }
+    }
+    if (moved) { plans[day].sort((a, b) => a.min - b.min); await savePlans(plans); }
     for (const t of plans[day]) {
       if (t.id || t.skipped || min < t.min) continue;
       if (min > t.min + POST_WINDOW_MIN) { t.skipped = true; t.note = "missed"; await savePlans(plans); continue; }

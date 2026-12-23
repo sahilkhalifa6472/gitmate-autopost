@@ -23,30 +23,33 @@ export default function TemplatesAdmin({ settings, custom, repos, reload, flash 
   const [pc, setPc] = useState(settings.tplDesktop || "classic"); const [ph, setPh] = useState(settings.tplPhone || "classic");
   const [edit, setEdit] = useState<Template | null>(null);
   const [slug, setSlug] = useState(repos.find((r) => r.status === "live")?.slug || "");
-  const saveUse = () => post("/api/admin/settings", { tplDesktop: pc, tplPhone: ph }).then(() => { flash("Templates set for the site"); reload(); }).catch((e) => flash(e.message));
+  // picking a design saves it right away
+  const use = (where: "tplDesktop" | "tplPhone", id: string) => {
+    const before = where === "tplPhone" ? ph : pc, put = where === "tplPhone" ? setPh : setPc; put(id);
+    post("/api/admin/settings", { [where]: id }).then(() => { flash(`${all.find((t) => t.id === id)?.name} is now used on ${where === "tplPhone" ? "phones" : "PC"}`); reload(); }).catch((e) => { put(before); flash(e.message); });
+  };
   const dup = (t: Template) => setEdit({ ...JSON.parse(JSON.stringify(t)), id: "custom-" + Date.now().toString(36), name: t.name.replace(/^\d · /, "") + " (my copy)", builtin: false });
   if (edit) return <Builder init={edit} slug={slug} setSlug={setSlug} repos={repos} onClose={() => setEdit(null)} onSaved={(t) => { flash(`Saved “${t.name}”`); reload(); setEdit(t); }} flash={flash} />;
   return (
     <div style={{ display: "grid", gap: 16 }}>
       <div className="panel fm">
-        <h3 style={{ margin: 0 }}>Which template the listing pages use</h3>
+        <h3 style={{ margin: 0 }}>In use now</h3>
         <div className="tpl-two">
-          <label htmlFor="tPc"><span><Icon n="grid" s={14} /> On PC / laptop</span><select id="tPc" value={pc} onChange={(e) => setPc(e.target.value)}>{all.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-          <label htmlFor="tPh"><span><Icon n="user" s={14} /> On phones</span><select id="tPh" value={ph} onChange={(e) => setPh(e.target.value)}>{all.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+          <label htmlFor="tPc"><span><Icon n="grid" s={14} /> On PC / laptop</span><select id="tPc" value={pc} onChange={(e) => use("tplDesktop", e.target.value)}>{all.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+          <label htmlFor="tPh"><span><Icon n="user" s={14} /> On phones</span><select id="tPh" value={ph} onChange={(e) => use("tplPhone", e.target.value)}>{all.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
         </div>
-        <small className="mut">One repo can still use its own template: Listings → Edit → “Page template”.</small>
-        <button className="btn" onClick={saveUse}>Save</button>
+        <small className="mut">One repo can still use its own template: Listings → open it → More options.</small>
       </div>
-      <div className="sh" style={{ margin: "6px 0 0" }}><h3 style={{ margin: 0 }}>Templates</h3><button className="btn sm" onClick={() => setEdit({ id: "custom-" + Date.now().toString(36), name: "My template", theme: "light", rows: [{ cols: [{ span: 12, items: [{ w: "hero", v: "classic" }] }] }] })}><Icon n="plus" s={14} /> New from scratch</button></div>
+      <div className="sh" style={{ margin: "6px 0 0" }}><h3 style={{ margin: 0 }}>All designs</h3><button className="btn sm" onClick={() => setEdit({ id: "custom-" + Date.now().toString(36), name: "My template", theme: "light", rows: [{ cols: [{ span: 12, items: [{ w: "hero", v: "classic" }] }] }] })}><Icon n="plus" s={14} /> New from scratch</button></div>
       <div className="tpl-grid">
         {all.map((t) => (
           <div key={t.id} className={`tpl-card th-${t.theme}`}>
             <div className="tpl-mini">{t.rows.slice(0, 6).map((r, i) => <div key={i} style={{ gridTemplateColumns: r.cols.map((c) => c.span + "fr").join(" ") }}>{r.cols.map((c, j) => <span key={j}>{c.items.slice(0, 4).map((x, n) => <i key={n} title={label(x)} />)}</span>)}</div>)}</div>
             <div className="tpl-info"><b>{t.name}</b><small>{t.note || THEMES[t.theme]}{t.builtin ? " · built-in" : " · custom"}</small>
-              <div className="tpl-tags">{pc === t.id && <span className="pill k">PC</span>}{ph === t.id && <span className="pill k">Phone</span>}</div></div>
+              <div className="tpl-tags">{pc === t.id && <span className="ad-tag t-ok">On PC</span>}{ph === t.id && <span className="ad-tag t-ok">On phones</span>}</div></div>
             <div className="tpl-acts">
               <a className="btn sm g" href={`/sahil-admin/preview?id=${t.id}&slug=${slug}`} target="_blank" rel="noreferrer">Preview</a>
-              <button className="btn sm g" onClick={() => setPc(t.id)}>Use on PC</button><button className="btn sm g" onClick={() => setPh(t.id)}>Use on phone</button>
+              {pc !== t.id && <button className="btn sm g" onClick={() => use("tplDesktop", t.id)}>Use on PC</button>}{ph !== t.id && <button className="btn sm g" onClick={() => use("tplPhone", t.id)}>Use on phone</button>}
               <button className="btn sm g" onClick={() => dup(t)}>Duplicate & edit</button>
               {!t.builtin && <><button className="btn sm g" onClick={() => setEdit(JSON.parse(JSON.stringify(t)))}>Edit</button><button className="btn sm g" onClick={() => confirm(`Delete “${t.name}”?`) && post("/api/admin/templates", { action: "delete", id: t.id }).then(() => { flash("Deleted"); reload(); })}>Delete</button></>}
             </div>

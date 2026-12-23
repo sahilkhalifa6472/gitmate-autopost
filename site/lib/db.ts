@@ -121,3 +121,27 @@ export async function tryLock(name: string, seconds: number) {
   if (!redis) return false;
   return (await redis.set(P + "lock:" + name, Date.now(), { nx: true, ex: seconds })) === "OK";
 }
+
+// visit counts (lib/an.ts): one list per hour, so many visitors can write at the same moment without losing a hit
+export async function pushHit(hour: string, hit: unknown) {
+  if (redis) { await redis.lpush(P + "an:h:" + hour, hit); return; }
+  const d = fr(); const k = "an:h:" + hour; d[k] = [hit, ...(d[k] || [])]; fw(d);
+}
+export async function readHits<T>(hour: string): Promise<T[]> {
+  if (redis) return (await redis.lrange(P + "an:h:" + hour, 0, 49999)) as T[];
+  return fr()["an:h:" + hour] || [];
+}
+export async function dropHits(hour: string) {
+  if (redis) await redis.del(P + "an:h:" + hour); else { const d = fr(); delete d["an:h:" + hour]; fw(d); }
+  await hdel("an:open", hour);
+}
+export const openHour = (hour: string) => hset("an:open", hour, 1);
+export const openHours = async () => Object.keys(await hall<number>("an:open")).sort();
+export const getAnMonth = <T>(m: string, fb: T) => kget<T>("an:m:" + m, fb);
+export const saveAnMonth = (m: string, v: unknown) => kset("an:m:" + m, v);
+// READ-ONLY: the dashboard's hourly Instagram + YouTube view counts
+export async function dashStats(): Promise<{ hist: any[]; meta: Record<string, any> }> {
+  if (!redis) { const d = fr(); return { hist: d.dashHist || [], meta: d.dashMeta || {} }; }
+  const [hist, meta] = await Promise.all([redis.get<any[]>("gm:stats_hist"), redis.get<Record<string, any>>("gm:stats_meta")]);
+  return { hist: hist || [], meta: meta || {} };
+}
