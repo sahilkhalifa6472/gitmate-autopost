@@ -42,6 +42,8 @@ class Shots {
 
     @Before fun setup() {
         Api.init(rule.activity)
+        rule.activity.getSharedPreferences("gitmate_site", 0).edit().putString("cookie", "gms_admin=test").commit()
+        Site.init(rule.activity)
         rule.activity.getSharedPreferences("gitmate", 0).edit().putString("cookie", "gm_session=test").commit()
         Img.offline = true
         val idx = File(fx, "img/index.json")
@@ -117,6 +119,27 @@ class Shots {
         list("14-logs-$s", dark, null) { logsContent(json("logs"), {}) }
     }
 
+    /** Website admin screens. Data: build/fixtures/site.json = an answer of the site's /api/admin/data. */
+    private fun site(dark: Boolean) {
+        val s = if (dark) "dark" else "light"; val d = json("site") ?: return
+        Site.data = d
+        val open: (String, JSONObject?) -> Unit = { _, _ -> }
+        list("20-site-$s", dark, Tab.SiteAdmin) { siteHomeContent(d, open) }
+        list("21-site-listings-$s", dark, Tab.SiteAdmin) { siteListingsContent(d, {}, open, null, false, {}, {}) }
+        screen("22-site-edit-$s", dark, null) { SiteEditScreen(d.getJSONArray("repos").getJSONObject(0)) {} }
+        screen("23-site-add-$s", dark, null) { SiteEditScreen(null) {} }
+        list("24-site-orders-$s", dark, Tab.SiteAdmin) { siteOrdersContent(d, "", {}) { _, _ -> } }
+        list("25-site-waitlist-$s", dark, Tab.SiteAdmin) { siteWaitlistContent(d) {} }
+        list("26-site-collections-$s", dark, Tab.SiteAdmin) { siteCollectionsContent(d, {}, open) }
+        screen("27-site-collection-$s", dark, null) { SiteCollectionScreen(d.getJSONArray("collections").getJSONObject(0)) {} }
+        list("28-site-design-$s", dark, Tab.SiteAdmin) { siteDesignContent(d, {}, open, null) }
+        screen("29-site-settings-$s", dark, null) { SiteSettingsForm(d) {} }
+        Site.logout()
+        screen("30-site-login-$s", dark, Tab.SiteAdmin) { SiteLogin() }
+    }
+
+    @Test fun siteLight() = site(false)
+    @Test fun siteDark() = site(true)
     @Test fun light() = all(false)
     @Test fun dark() = all(true)
 }
