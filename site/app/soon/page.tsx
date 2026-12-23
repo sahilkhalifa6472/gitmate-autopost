@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Countdown, DmFeature } from "@/components/client";
 import Explainer from "@/components/Explainer";
+import GiftBox from "@/components/GiftBox";
 import { Icon } from "@/components/ui";
 import { OPENS_AT } from "@/lib/launch";
 import { base, DM_BUILDERS } from "@/lib/site";
@@ -20,7 +21,7 @@ export default async function Soon() {
         <a className="sbtn" href={`https://instagram.com/${s.instagram}`} target="_blank" rel="noreferrer"><Icon n="ig" s={16} /> Follow</a>
       </header>
       <div className="sgrid">
-        <div className="sbox"><video src="/soon/box.mp4" poster="/soon/box.webp" autoPlay muted loop playsInline aria-label="A locked black box with a git.mate lock, shaking, light coming out" /></div>
+        <GiftBox to={OPENS_AT} />
         <div className="stx">
           <h1>One last drop<br /><span className="ser">before 2027.</span></h1>
           <p className="sp">It’s been locked in this box for weeks. It opens on Friday.</p>
