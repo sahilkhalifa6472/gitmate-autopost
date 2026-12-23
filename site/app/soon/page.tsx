@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Countdown, DmFeature } from "@/components/client";
+import Explainer from "@/components/Explainer";
 import { Icon } from "@/components/ui";
 import { OPENS_AT } from "@/lib/launch";
 import { base, DM_BUILDERS } from "@/lib/site";
@@ -25,6 +26,7 @@ export default async function Soon() {
           <p className="sp">It’s been locked in this box for weeks. It opens on Friday.</p>
           <Countdown to={OPENS_AT} reload />
           <p className="swhen"><b>Friday, 25 December</b><span>8:00 PM India</span><span>9:30 AM New York</span></p>
+          <Explainer />
           <DmFeature ig={s.instagram} />
           <p className="sline">{DM_BUILDERS} builders already in line</p>
         </div>
