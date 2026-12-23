@@ -224,13 +224,18 @@ async function think(igsid: string, mode: "reply" | "sort") {
   const ok = new Set(reels.map((r) => r.url));
   let out = clean(await gemini(SYSTEM(s), prompt), ok);
   if (mode === "sort") out.reply = "";
+  out.reply = launchTime(out.reply);
   if (out.reply && unsafe(out.reply)) {
     // one retry with a hard reminder, then give up and hand it to the owner
     out = clean(await gemini(SYSTEM(s), prompt + `\n\nYour previous draft broke a HARD RULE (it mentioned money/free/price or had a link): "${out.reply}". Rewrite it with no money words, no "free", and no links.`), ok);
+    out.reply = launchTime(out.reply);
     if (unsafe(out.reply)) { out.needs_owner = true; out.owner_note = out.owner_note || "AI reply had money words, not sent"; out.reply = ""; }
   }
   return { out, chat, user: lead?.user || o?.user };
 }
+
+// The AI once mixed 8:00 PM India with 9:30 AM New York and told someone "8:30 PM". The launch is at 8:00 PM India time.
+const launchTime = (t: string) => t.replace(/\b8[:.]30(\s*p\.?m)/gi, "8:00$1");
 
 // save what the AI learned about this person
 async function learn(igsid: string, user: string | undefined, out: Out, said: string) {
