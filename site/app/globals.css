@@ -1091,3 +1091,12 @@ h1.h2{font-size:26px;line-height:1.05;letter-spacing:-.03em;margin:0;font-weight
 .soon .sline{color:#a3a7ae;font-size:14px;margin:16px 0 0}
 @media(max-width:860px){.soon .sgrid{grid-template-columns:1fr;gap:0;align-content:start}.soon .sbox{max-width:390px;width:100%;margin:-22px auto -26px}.soon .cd{gap:8px}.soon .cd div{width:74px}.soon .cd b{font-size:32px}.soon .sp{margin:12px auto 20px;font-size:17px}.soon header{padding:14px 18px}}
 @media(prefers-reduced-motion:reduce){.soon video{display:none}.soon .sbox{aspect-ratio:1;background:url(/soon/box.webp) center/cover}}
+
+/* order page: pay in India */
+.upi{max-width:420px;margin:18px auto 0;padding:20px;text-align:center}
+.upi h3{margin:0 0 14px}
+.upi .qr{width:210px;margin:0 auto 14px;border-radius:16px;overflow:hidden;background:#fff}
+.upi .qr svg{display:block;width:100%;height:auto}
+.upi .btn{width:100%}
+.upi p{font-size:14px;overflow-wrap:anywhere}
+.upi form{margin-top:16px;text-align:left}

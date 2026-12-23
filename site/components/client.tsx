@@ -15,26 +15,6 @@ export function Countdown({ to, reload }: { to: string; reload?: boolean }) {
   return <div className="cd" role="timer" aria-label="Time left">{parts.map(([v, l]) => <div key={l}><b key={now == null ? "x" : v} className="flip">{now == null ? "--" : String(v).padStart(2, "0")}</b><small>{l}</small></div>)}</div>;
 }
 
-export function Waitlist() {
-  const [email, setEmail] = useState(""); const [state, setState] = useState<"" | "busy" | "ok" | "err">(""); const [msg, setMsg] = useState("");
-  async function go(e: React.FormEvent) {
-    e.preventDefault(); setState("busy");
-    const r = await fetch("/api/waitlist", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) }).catch(() => null);
-    const j = await r?.json().catch(() => ({}));
-    if (r?.ok) { setState("ok"); setMsg("You’re on the list. See you on Friday, 8 PM India time."); } else { setState("err"); setMsg(j?.error || "Could not save, try again."); }
-  }
-  if (state === "ok") return <p className="msg" style={{ maxWidth: 480, margin: "0 auto" }}><Icon n="check" s={15} w={3} /> {msg}</p>;
-  return (
-    <div style={{ maxWidth: 480, margin: "0 auto" }}>
-      <form className="hs wl" onSubmit={go}>
-        <input id="wl" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" aria-label="Email" autoComplete="email" />
-        <button className="btn sm" disabled={state === "busy"}>{state === "busy" ? "Saving…" : "Save my spot"}</button>
-      </form>
-      {state === "err" && <p className="mut" role="alert" style={{ fontSize: 13, margin: "8px 0 0" }}>{msg}</p>}
-    </div>
-  );
-}
-
 // Launch page: no email. People type their repo link, we copy "FEATURE <link>" and open our Instagram chat, they paste and send.
 // (Instagram has no way to open a chat with the text already typed, so it goes through the clipboard.)
 export function DmFeature({ ig }: { ig: string }) {
