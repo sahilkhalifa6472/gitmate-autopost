@@ -26,6 +26,8 @@ class SiteApiTest {
         assertFalse(Site.loggedIn)
         Site.login("test"); assertTrue(Site.loggedIn)
 
+        val st = Site.stats("7d"); assertEquals(7, st.getJSONArray("series").length()); assertTrue(st.getJSONObject("now").has("visitors"))
+
         val r = Site.load().getJSONArray("repos").getJSONObject(0); val slug = r.getString("slug")
         Site.post("repo", jo("action" to "save", "oldSlug" to slug, "repo" to r.copy().put("hook", "From the app").put("features", JSONArray(listOf("one", "two")))))
         Site.post("settings", jo("inrRate" to 85.5, "indiaPay" to "a.b@okbank"))

@@ -134,6 +134,12 @@ class Shots {
         screen("27-site-collection-$s", dark, null) { SiteCollectionScreen(d.getJSONArray("collections").getJSONObject(0)) {} }
         list("28-site-design-$s", dark, Tab.SiteAdmin) { siteDesignContent(d, {}, open, null) }
         screen("29-site-settings-$s", dark, null) { SiteSettingsForm(d) {} }
+        json("site-stats")?.let { a ->
+            list("31-site-analytics-$s", dark, Tab.SiteAdmin) { siteAnalyticsContent(a, "7d", {}, {}, {}) }
+            screen("32-site-analytics-more-$s", dark, Tab.SiteAdmin) {
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), state = androidx.compose.foundation.lazy.rememberLazyListState(6), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp)) { siteAnalyticsContent(a, "7d", {}, {}, {}) }
+            }
+        }
         Site.logout()
         screen("30-site-login-$s", dark, Tab.SiteAdmin) { SiteLogin() }
     }

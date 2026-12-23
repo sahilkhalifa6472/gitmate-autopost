@@ -149,6 +149,10 @@ fun LazyListScope.siteHomeContent(d: JSONObject?, open: (String, JSONObject?) ->
             Stat("Live listings", "${repos.count { it.optString("status") == "live" }}", "${repos.size} in total", Modifier.weight(1f).clickable { open("site-listings", null) })
         }
     }
+    item {
+        Spacer(Modifier.height(10.dp))
+        Card(pad = 6) { RowItem(Icons.Filled.BarChart, "Analytics", "Visitors, top listings, clicks, searches") { open("site-analytics", null) } }
+    }
     val todo = buildList {
         if (n("paid") > 0) add(listOf("${many(n("paid"), "paid order")} to approve", "Check the repo, then approve", "site-orders"))
         if (n("unpaid") > 0) add(listOf("${many(n("unpaid"), "order")} waiting for payment", "Money in PayPal / UPI? Confirm it", "site-orders"))

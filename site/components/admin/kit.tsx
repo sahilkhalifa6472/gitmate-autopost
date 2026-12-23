@@ -9,7 +9,7 @@ export type Data = {
   repos: Repo[]; orders: Order[]; waitlist: [string, string][]; settings: Settings; collections: Collection[]; templates: Template[];
   reelsPending?: number; paypal?: string; storeKind: string; githubToken: boolean; opensAt: string; locked: boolean;
 };
-export type Page = "home" | "listings" | "add" | "orders" | "waitlist" | "collections" | "templates" | "settings";
+export type Page = "home" | "analytics" | "listings" | "add" | "orders" | "waitlist" | "collections" | "templates" | "settings";
 export type Shared = { d: Data; reload: () => Promise<void>; flash: (m: string) => void; go: (p: Page) => void; ask: Ask };
 
 export async function post(url: string, body: unknown) {

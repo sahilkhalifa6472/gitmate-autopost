@@ -58,7 +58,7 @@ export function Install({ platforms, url }: { platforms: string[]; url: string }
 
 export function Copy({ text }: { text: string }) {
   const [ok, setOk] = useState(false);
-  return <button className="btn sm" onClick={() => navigator.clipboard?.writeText(text).then(() => { setOk(true); setTimeout(() => setOk(false), 1500); }).catch(() => {})}><Icon n={ok ? "check" : "copy"} s={14} /> {ok ? "Copied" : "Copy"}</button>;
+  return <button className="btn sm" data-ev="copy" onClick={() => navigator.clipboard?.writeText(text).then(() => { setOk(true); setTimeout(() => setOk(false), 1500); }).catch(() => {})}><Icon n={ok ? "check" : "copy"} s={14} /> {ok ? "Copied" : "Copy"}</button>;
 }
 
 

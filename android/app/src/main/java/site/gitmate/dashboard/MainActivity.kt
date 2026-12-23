@@ -119,6 +119,7 @@ fun Main(onLogout: () -> Unit) {
                     "autoreply" -> AutoReplyScreen(pop)
                     "site-listings" -> SiteListingsScreen(pop, site)
                     "site-edit" -> SiteEditScreen(r.data, pop)
+                    "site-analytics" -> SiteAnalyticsScreen(pop)
                     "site-orders" -> SiteOrdersScreen(pop)
                     "site-waitlist" -> SiteWaitlistScreen(pop)
                     "site-collections" -> SiteCollectionsScreen(pop, site)

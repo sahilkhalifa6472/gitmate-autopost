@@ -80,6 +80,8 @@ object Site {
     }
 
     suspend fun load(): JSONObject = call("/api/admin/data", null).also { data = it }
+    /** Website visits: today, 7d, 30d or 90d. */
+    suspend fun stats(range: String): JSONObject = call("/api/admin/stats?range=$range", null)
     suspend fun post(path: String, body: JSONObject): JSONObject = call("/api/admin/$path", body)
 
     /** Gives the in-app web page (design builder) the same login. */

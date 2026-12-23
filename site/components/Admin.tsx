@@ -8,6 +8,7 @@ import { ThemeToggle } from "./Theme";
 import TemplatesAdmin from "./TemplatesAdmin";
 import { Head, post, useAsk, type Data, type Page, type Shared } from "./admin/kit";
 import Home from "./admin/Home";
+import Analytics from "./admin/Analytics";
 import Listings from "./admin/Listings";
 import Editor from "./admin/Editor";
 import Orders from "./admin/Orders";
@@ -15,7 +16,7 @@ import { Collections, Waitlist } from "./admin/Lists";
 import SettingsPage from "./admin/SettingsPage";
 
 const NAV: [Page, string, string][][] = [
-  [["home", "Home", "home"], ["listings", "Listings", "grid"], ["orders", "Orders", "cash"], ["waitlist", "Waitlist", "inbox"]],
+  [["home", "Home", "home"], ["listings", "Listings", "grid"], ["orders", "Orders", "cash"], ["analytics", "Analytics", "chart"], ["waitlist", "Waitlist", "inbox"]],
   [["collections", "Collections", "list"], ["templates", "Page design", "tpl"], ["settings", "Settings", "gear"]],
 ];
 const PAGES = [...NAV.flat().map(([p]) => p), "add"] as string[];
@@ -89,6 +90,7 @@ export default function Admin() {
       <main className="ad-main">
         {err && <p className="ad-note bad">Could not refresh: {err} <button onClick={load}>Try again</button></p>}
         {page === "home" && <Home {...s} state={state[1]} onEdit={(r) => open("add", r)} />}
+        {page === "analytics" && <Analytics />}
         {page === "listings" && <Listings {...s} onEdit={(r) => open("add", r)} />}
         {page === "add" && <Editor key={formKey} {...s} init={edit} setDirty={setDirty} />}
         {page === "orders" && <Orders {...s} />}
@@ -102,11 +104,11 @@ export default function Admin() {
         {item(NAV[0][0])}{item(NAV[0][1])}
         <button className="plus" aria-label="Add repo" onClick={() => go("add")}><Icon n="plus" s={23} /></button>
         {item(NAV[0][2])}
-        <button aria-current={["waitlist", "collections", "templates", "settings"].includes(page) ? "page" : undefined} aria-expanded={more} onClick={() => setMore(!more)}><Icon n="more" s={19} /><span>More</span></button>
+        <button aria-current={["analytics", "waitlist", "collections", "templates", "settings"].includes(page) ? "page" : undefined} aria-expanded={more} onClick={() => setMore(!more)}><Icon n="more" s={19} /><span>More</span></button>
       </nav>
       {more && <div className="ad-dim low" onClick={() => setMore(false)}><div className="ad-sheet" onClick={(e) => e.stopPropagation()}>
         <i className="grab" />
-        {[NAV[0][3], ...NAV[1]].map((x) => item(x))}
+        {[...NAV[0].slice(3), ...NAV[1]].map((x) => item(x))}
         <hr />
         <a href="/explore" target="_blank" rel="noreferrer"><Icon n="ext" s={19} /><span>View site</span></a>
         <button onClick={logout}><Icon n="out" s={19} /><span>Log out</span></button>
