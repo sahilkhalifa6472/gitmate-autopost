@@ -245,7 +245,7 @@ export async function handleWebhook(body: any) {
         const mid = String(msg?.mid || pb?.mid || `${ev.sender.id}:${ev.timestamp}`);
         if (pending[ev.sender.id] && (/^GM_/.test(payload) || GATE_RE.test(text))) { if (await handleGateDM(ctx, { mid, fromId: String(ev.sender.id), text, payload })) sent++; continue; }
         // anything else (questions, "yes", "how much?"...): the AI lead chat answers a few minutes later, if it's on
-        if (msg?.mid && !payload && text) await salesReply({ igsid: String(ev.sender.id), mid, text });
+        if (msg?.mid && !payload && (text || msg.attachments?.length)) await salesReply({ igsid: String(ev.sender.id), mid, text: text || "[photo/attachment]" });
       }
     }
     return { ok: true, sent };

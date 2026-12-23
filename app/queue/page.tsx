@@ -43,7 +43,7 @@ export default async function QueuePage() {
                         cover {(i.cover_offset_ms / 1000).toFixed(1)}s{i.duration_sec ? ` · ${Math.round(i.duration_sec)}s` : ""}{!i.blob_deleted && <> · <a href={i.video_url} target="_blank">video</a></>}{i.permalink ? <> · <a href={i.permalink} target="_blank">on Instagram</a></> : null}</>}
                         {i.posted_at && <><br />posted {d12(cfg.timezone, Date.parse(i.posted_at))} NY · {d12(IST_TZ, Date.parse(i.posted_at))} IST</>}
                         {i.status === "queued" && eta[i.id] && <><br />⏰ {eta[i.id].ms
-                          ? <b>{d12(cfg.timezone, eta[i.id].ms!)} NY · {d12(IST_TZ, eta[i.id].ms!)} IST</b>
+                          ? <><b>{d12(cfg.timezone, eta[i.id].ms!)} NY · {d12(IST_TZ, eta[i.id].ms!)} IST</b>{i.kind !== "carousel" && i.post_min != null ? " · exact time" : ""}</>
                           : <>~{dayName(eta[i.id].day)} NY{i.post_on ? " (7 AM–12 PM NY · 5:30–10:30 PM IST)" : " · time is picked that day"}</>}</>}
                       </div>
                       {i.error && i.status !== "posted" && <div className="msg e">{i.error.slice(0, 160)}</div>}
