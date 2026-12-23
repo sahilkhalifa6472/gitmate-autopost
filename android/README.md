@@ -5,6 +5,10 @@ top performing reels), Queue (post now, skip, retry, reorder, edit, delete, add 
 Inbox (DMs + reply), YouTube (auto-upload, slots, comment bot), Posting settings, Auto-reply, Orders, Logs.
 Login = the dashboard password. Uses the same API as the web dashboard.
 
+**Site tab** = the admin of gitmate.site (`/sahil-admin`): add / edit / hide listings, site orders, waitlist, collections,
+page design, settings, and Analytics (visits counted by the site itself, `site/lib/an.ts`). Own login (the website admin password, once; `Site.kt`), same `/api/admin/*` routes as the web admin.
+The design builder opens inside the app as a web page. `SiteApiTest.kt` checks these calls against a local copy of the site.
+
 ## Build
 
 Needs JDK 17+ and the Android SDK (platform 35, build-tools 35). `local.properties`: `sdk.dir=/path/to/sdk`.

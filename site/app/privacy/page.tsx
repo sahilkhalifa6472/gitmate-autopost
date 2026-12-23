@@ -7,6 +7,7 @@ export default function Privacy() {
       <p>git.mate (&quot;we&quot;) runs www.gitmate.site, the @git.mate Instagram page and the Git Mate YouTube channel (@gitmatedev). This page explains what data we handle and why.</p>
       <h2>Website visitors</h2>
       <p>We use Google Analytics (through Google Tag Manager) to count visits and see which pages are useful. It uses cookies and collects standard usage data such as pages viewed, device type and approximate location. We do not sell this data.</p>
+      <p>We also keep our own simple visit counts: pages viewed, buttons clicked, words searched on this site, device type, country and the site you came from. This counter uses no cookies, does not store your IP address and cannot follow you from one day to the next.</p>
       <h2>Repo submissions and orders</h2>
       <p>When you submit a repository or place a feature order, we store the repo link, the name and contact you give us, and the order status. We use it only to review, feature and list your project and to contact you about it. Payments are handled by PayPal; we never see your card details.</p>
       <h2>YouTube and Google API data</h2>
