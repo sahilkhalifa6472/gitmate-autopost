@@ -8,6 +8,7 @@ import path from "path";
 import type { Collection, Order, Repo, Settings } from "./types";
 import type { Template } from "./tpl";
 import { DEFAULT_SETTINGS } from "./types";
+import { isSold } from "./offer";
 
 // cache "default" (not "no-store"): no-store made every page render on each visit; pages now
 // rebuild on their revalidate timer / admin revalidate, while database reads themselves stay uncached.
@@ -69,6 +70,8 @@ export const pubTemplates = shared("templates", () => getTemplates());
 export async function allOrders(): Promise<Order[]> {
   return Object.values(await hall<Order>("orders")).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
+export const soldCount = async () => (await allOrders()).filter((o) => isSold(o.status)).length;
+export const pubSold = shared("sold", () => soldCount());
 export const getOrder = (id: string) => hget<Order>("orders", id);
 export const saveOrder = (o: Order) => hset("orders", o.id, o);
 

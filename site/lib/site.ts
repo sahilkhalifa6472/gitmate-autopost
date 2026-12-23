@@ -1,9 +1,10 @@
 import fs from "fs";
 import path from "path";
-import { getRepo, pubCollections, pubRepos, pubSettings, waitlistCount } from "./db";
+import { getRepo, pubCollections, pubRepos, pubSettings, pubSold, waitlistCount } from "./db";
 import type { Collection, Repo } from "./types";
 import { isBadge, isGif } from "./format";
 import { staticCover } from "./covers";
+import { applyOffer } from "./offer";
 
 // Until the owner presses "Import starter repos", show the starter set so the site is never empty.
 let seedCache: { repos: Repo[]; collections: Collection[] } | null = null;
@@ -25,7 +26,9 @@ export const withCover = (r0: Repo): Repo => {
 // link preview (WhatsApp, X, Google): the ready-made 1200x630 one, else the cover
 export const ogImage = (r: Repo) => r.art?.og || withCover(r).cover;
 export async function base() {
-  const [dbRepos, settings] = await Promise.all([pubRepos(), pubSettings()]);
+  const [dbRepos, raw, sold] = await Promise.all([pubRepos(), pubSettings(), pubSold()]);
+  // payment details stay on the order page: these settings are sent to the browser
+  const settings = { ...applyOffer(raw, sold), payLink: "", paypalEmail: undefined, indiaPay: undefined, inrRate: undefined };
   const repos = dbRepos.length ? dbRepos : seed().repos.filter((r) => r.status === "live");
   return { repos: repos.map(withCover), settings, totalStars: repos.reduce((a, r) => a + (r.gh?.stars || 0), 0) };
 }

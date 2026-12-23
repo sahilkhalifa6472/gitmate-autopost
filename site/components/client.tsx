@@ -4,30 +4,30 @@ import { useEffect, useState } from "react";
 import { Icon } from "./ui";
 import { px } from "@/lib/format";
 
-export function Countdown({ to }: { to: string }) {
+// reload: at zero the page reloads itself, so everyone waiting sees the site open
+export function Countdown({ to, reload }: { to: string; reload?: boolean }) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => { setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   const left = Math.max(0, Date.parse(to) - (now ?? Date.parse(to)));
+  const done = now != null && left === 0;
+  useEffect(() => { if (!reload || !done) return; const t = setTimeout(() => location.reload(), 2000 + Math.random() * 6000); return () => clearTimeout(t); }, [reload, done]);
   const parts = [[Math.floor(left / 864e5), "days"], [Math.floor(left / 36e5) % 24, "hours"], [Math.floor(left / 6e4) % 60, "min"], [Math.floor(left / 1e3) % 60, "sec"]] as const;
   return <div className="cd" role="timer" aria-label="Time left">{parts.map(([v, l]) => <div key={l}><b key={now == null ? "x" : v} className="flip">{now == null ? "--" : String(v).padStart(2, "0")}</b><small>{l}</small></div>)}</div>;
 }
 
-export function Waitlist() {
-  const [email, setEmail] = useState(""); const [state, setState] = useState<"" | "busy" | "ok" | "err">(""); const [msg, setMsg] = useState("");
-  async function go(e: React.FormEvent) {
-    e.preventDefault(); setState("busy");
-    const r = await fetch("/api/waitlist", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) }).catch(() => null);
-    const j = await r?.json().catch(() => ({}));
-    if (r?.ok) { setState("ok"); setMsg("You’re in. We’ll email you the moment it opens."); } else { setState("err"); setMsg(j?.error || "Could not save, try again."); }
-  }
-  if (state === "ok") return <p className="msg" style={{ maxWidth: 480, margin: "0 auto" }}><Icon n="check" s={15} w={3} /> {msg}</p>;
+// Launch page: no email. People type their repo link, we copy "FEATURE <link>" and open our Instagram chat, they paste and send.
+// (Instagram has no way to open a chat with the text already typed, so it goes through the clipboard.)
+export function DmFeature({ ig }: { ig: string }) {
+  const [repo, setRepo] = useState(""); const [copied, setCopied] = useState<"" | "ok" | "no">("");
+  const msg = `FEATURE ${repo.trim() || "github.com/you/your-app"}`;
+  const copy = () => { try { navigator.clipboard.writeText(`FEATURE ${repo.trim()}`.trim()).then(() => setCopied("ok"), () => setCopied("no")); } catch { setCopied("no"); } };
   return (
-    <div style={{ maxWidth: 480, margin: "0 auto" }}>
-      <form className="hs wl" onSubmit={go}>
-        <input id="wl" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email for early access" aria-label="Email" autoComplete="email" />
-        <button className="btn sm" disabled={state === "busy"}>{state === "busy" ? "Saving…" : "Get early access"}</button>
-      </form>
-      {state === "err" && <p className="mut" role="alert" style={{ fontSize: 13, margin: "8px 0 0" }}>{msg}</p>}
+    <div className="dmf">
+      <h2>Built something? Send us your repo.</h2>
+      <label htmlFor="dmRepo">Your repo link<input id="dmRepo" type="text" inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} value={repo} onChange={(e) => { setRepo(e.target.value); setCopied(""); }} placeholder="github.com/you/your-app" /></label>
+      <div className="dmb"><small>Your DM to @{ig}</small><p>{msg}</p></div>
+      <a className="sbtn" href={`https://ig.me/m/${ig}`} target="_blank" rel="noreferrer" onClick={copy}><Icon n="ig" s={18} /> Copy and open Instagram</a>
+      <p className="dmh" role="status">{copied === "ok" ? "Copied. Paste it in the chat and send." : copied === "no" ? `Type ${msg} in the chat and send.` : "Paste it in the chat and send. That’s all."}</p>
     </div>
   );
 }

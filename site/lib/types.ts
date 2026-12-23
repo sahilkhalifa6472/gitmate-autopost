@@ -38,7 +38,7 @@ export type OrderRepo = { url: string; name?: string; stars?: number; image?: st
 export type Order = {
   id: string; repos: OrderRepo[]; email: string; ig: string; note: string;
   status: "unpaid" | "paid" | "approved" | "live" | "rejected";
-  amount: number; createdAt: string; updatedAt: string; log: string[];
+  amount: number; payRef?: string; createdAt: string; updatedAt: string; log: string[];
 };
 export type Settings = {
   mode: "teaser" | "live";
@@ -47,6 +47,10 @@ export type Settings = {
   price: number; regular: number; bogo: boolean;
   payLink: string;         // PayPal.me / Gumroad / Razorpay link the buyer is sent to
   paypalEmail?: string;    // PayPal email: pay button is built with amount + order code (empty = dashboard's PayPal)
+  indiaPay?: string;       // UPI ID or https payment link for buyers in India
+  inrRate?: number;        // rupees for 1 dollar, for the UPI amount
+  offerSpots: number;      // launch price is for the first N paid orders (0 = no limit)
+  spotsLeft?: number;      // worked out in lib/offer.ts, never saved
   instagram: string;
   tplDesktop?: string;     // listing page template on PC
   tplPhone?: string;       // listing page template on phones
@@ -56,7 +60,7 @@ export type Settings = {
 export type Collection = { id: string; title: string; blurb: string; slugs: string[] };
 export const DEFAULT_SETTINGS: Settings = {
   mode: "live", launchAt: "2026-12-27T14:30:00.000Z", offerEndsAt: "2027-01-03T18:29:00.000Z",
-  price: 9, regular: 19, bogo: true, payLink: "", instagram: "git.mate", tplDesktop: "classic", tplPhone: "classic", contactEmail: "gitmate72@gmail.com",
+  price: 9, regular: 19, bogo: true, offerSpots: 25, payLink: "", instagram: "git.mate", tplDesktop: "classic", tplPhone: "classic", contactEmail: "gitmate72@gmail.com",
 };
 export const CATEGORIES = ["Files", "Sharing", "TV & media", "Downloads", "Productivity", "Remote access", "Screenshots", "Sync", "Cleanup", "Audio", "AI tools", "Dev tools", "Security", "Design", "Other"];
 export const PLATFORMS = ["Windows", "Mac", "Linux", "Android", "iOS", "Android TV", "Web", "CLI"];

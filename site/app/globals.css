@@ -1060,3 +1060,44 @@ details p{color:var(--m);margin:8px 0 0}
 /* page titles that look like section headings (h1 for SEO, h2 look) */
 h1.h2{font-size:26px;line-height:1.05;letter-spacing:-.03em;margin:0;font-weight:900}
 @media (min-width:900px){h1.h2{font-size:38px}}
+
+/* launch countdown (app/soon) : always dark, whatever the theme */
+.soon{min-height:100dvh;background:#050506;color:#f4f5f7;display:flex;flex-direction:column;overflow:hidden;--t:#f4f5f7;--p:#08090a;--m:#a3a7ae}
+.soon header,.soon footer{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:1240px;margin:0 auto;padding:20px 22px;position:relative;z-index:2}
+.soon footer{justify-content:center;gap:26px;font-size:14px;color:#a3a7ae}
+.soon footer a{color:inherit;padding:8px 0}
+.soon .logo{color:#f4f5f7}
+.soon .sbtn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:99px;background:#f4f5f7;color:#08090a;font-weight:700;font-size:15px}
+.soon .sgrid{flex:1;display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:20px;width:100%;max-width:1240px;margin:0 auto;padding:0 22px}
+.soon .sbox video{display:block;width:100%;aspect-ratio:1;object-fit:cover;-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 54%,transparent 70%);mask-image:radial-gradient(circle at 50% 50%,#000 54%,transparent 70%)}
+.soon .stx{text-align:center}
+/* DM box */
+.dmf{max-width:430px;margin:0 auto;padding:22px;border-radius:26px;background:linear-gradient(160deg,#25272d,#121316 65%);box-shadow:inset 0 1px 0 rgba(255,255,255,.24),inset 0 0 0 1px rgba(255,255,255,.09);text-align:left}
+.dmf h2{font-size:21px;letter-spacing:-.02em;margin:0 0 14px;color:#f4f5f7}
+.dmf label{display:block;font-size:14px;color:#b6bac1}
+.dmf input{display:block;width:100%;height:48px;margin-top:6px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:#08090a;color:#f4f5f7;font:600 16px "JetBrains Mono",monospace}
+.dmf input::placeholder{color:#858a93}
+.dmf input:focus-visible{outline:2px solid #f4f5f7;outline-offset:2px}
+.dmf .dmb{margin:16px 0;text-align:right}
+.dmf .dmb small{display:block;color:#a3a7ae;font-size:13px;margin-bottom:6px}
+.dmf .dmb p{display:inline-block;max-width:100%;margin:0;padding:11px 16px;border-radius:20px 20px 6px 20px;background:#f4f5f7;color:#08090a;font:700 14px/1.35 "JetBrains Mono",monospace;overflow-wrap:anywhere;text-align:left}
+.soon .dmf .sbtn{display:flex;justify-content:center;width:100%;height:52px;font-size:16px}
+.dmf .dmh{margin:12px 0 0;text-align:center;color:#a3a7ae;font-size:14px}
+.soon h1{font-size:clamp(46px,6.2vw,88px);line-height:.95;letter-spacing:-.03em;word-spacing:.04em;font-weight:900;margin:0}
+.soon .sp{color:#b6bac1;font-size:18px;margin:18px auto 26px;max-width:400px}
+.soon .cd div{background:linear-gradient(160deg,#34363d,#17181b 65%);color:#f4f5f7;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.1);width:84px;padding:14px 0}
+.soon .cd b{font-size:36px}
+.soon .swhen{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin:20px 0 26px;font-size:15px;color:#b6bac1}
+.soon .swhen b{color:#f4f5f7;flex-basis:100%;font-size:17px}
+.soon .sline{color:#a3a7ae;font-size:14px;margin:16px 0 0}
+@media(max-width:860px){.soon .sgrid{grid-template-columns:1fr;gap:0;align-content:start}.soon .sbox{max-width:390px;width:100%;margin:-22px auto -26px}.soon .cd{gap:8px}.soon .cd div{width:74px}.soon .cd b{font-size:32px}.soon .sp{margin:12px auto 20px;font-size:17px}.soon header{padding:14px 18px}}
+@media(prefers-reduced-motion:reduce){.soon video{display:none}.soon .sbox{aspect-ratio:1;background:url(/soon/box.webp) center/cover}}
+
+/* order page: pay in India */
+.upi{max-width:420px;margin:18px auto 0;padding:20px;text-align:center}
+.upi h3{margin:0 0 14px}
+.upi .qr{width:210px;margin:0 auto 14px;border-radius:16px;overflow:hidden;background:#fff}
+.upi .qr svg{display:block;width:100%;height:auto}
+.upi .btn{width:100%}
+.upi p{font-size:14px;overflow-wrap:anywhere}
+.upi form{margin-top:16px;text-align:left}
