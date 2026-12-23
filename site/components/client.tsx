@@ -23,11 +23,12 @@ export function DmFeature({ ig }: { ig: string }) {
   const copy = () => { try { navigator.clipboard.writeText(`FEATURE ${repo.trim()}`.trim()).then(() => setCopied("ok"), () => setCopied("no")); } catch { setCopied("no"); } };
   return (
     <div className="dmf">
-      <h2>Built something? Send us your repo.</h2>
-      <label htmlFor="dmRepo">Your repo link<input id="dmRepo" type="text" inputMode="url" autoComplete="off" autoCapitalize="off" spellCheck={false} value={repo} onChange={(e) => { setRepo(e.target.value); setCopied(""); }} placeholder="github.com/you/your-app" /></label>
-      <div className="dmb"><small>Your DM to @{ig}</small><p>{msg}</p></div>
-      <a className="sbtn" href={`https://ig.me/m/${ig}`} target="_blank" rel="noreferrer" onClick={copy}><Icon n="ig" s={18} /> Copy and open Instagram</a>
-      <p className="dmh" role="status">{copied === "ok" ? "Copied. Paste it in the chat and send." : copied === "no" ? `Type ${msg} in the chat and send.` : "Paste it in the chat and send. That’s all."}</p>
+      <h2><label htmlFor="dmRepo">Built something? Send us your repo.</label></h2>
+      <div className="dmrow">
+        <input id="dmRepo" type="text" inputMode="url" enterKeyHint="send" autoComplete="off" autoCapitalize="off" spellCheck={false} value={repo} onChange={(e) => { setRepo(e.target.value); setCopied(""); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.parentElement?.querySelector("a")?.click(); }} placeholder="github.com/you/app" />
+        <a className="sbtn" href={`https://ig.me/m/${ig}`} target="_blank" rel="noreferrer" onClick={copy}><Icon n="ig" s={16} /> DM us</a>
+      </div>
+      <p className="dmh" role="status">{copied === "ok" ? "Copied. Paste it in the chat and send." : copied === "no" ? `Type ${msg} in the chat and send.` : "Opens Instagram with your message copied. Just paste it."}</p>
     </div>
   );
 }
