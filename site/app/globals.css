@@ -967,14 +967,40 @@ h1.h2{font-size:26px;line-height:1.05;letter-spacing:-.03em;margin:0;font-weight
 @media (min-width:900px){h1.h2{font-size:38px}}
 
 /* launch countdown (app/soon) : always dark, whatever the theme */
-.soon{min-height:100dvh;background:#050506;color:#f4f5f7;display:flex;flex-direction:column;overflow:hidden;--t:#f4f5f7;--p:#08090a;--m:#a3a7ae}
+.soon{min-height:100dvh;background:#050506;color:#f4f5f7;display:flex;flex-direction:column;position:relative;overflow:clip;--t:#f4f5f7;--p:#08090a;--m:#a3a7ae}
 .soon header,.soon footer{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:1240px;margin:0 auto;padding:20px 22px;position:relative;z-index:2}
 .soon footer{justify-content:center;gap:26px;font-size:14px;color:#a3a7ae}
 .soon footer a{color:inherit;padding:8px 0}
 .soon .logo{color:#f4f5f7}
 .soon .sbtn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border-radius:99px;background:#f4f5f7;color:#08090a;font-weight:700;font-size:15px}
 .soon .sgrid{flex:1;display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:20px;width:100%;max-width:1240px;margin:0 auto;padding:0 22px}
-.soon .sbox video{display:block;width:100%;aspect-ratio:1;object-fit:cover;-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 54%,transparent 70%);mask-image:radial-gradient(circle at 50% 50%,#000 54%,transparent 70%)}
+/* the live 3D box (components/GiftBox.tsx): picture first, canvas on top when ready */
+.soon .sbox{position:relative}
+.sbx{position:relative;aspect-ratio:1;width:100%;margin:0 auto;border-radius:50%;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+.sbox.on .sbx{cursor:grab}.sbox.on .sbx:active{cursor:grabbing}
+.sbx:focus-visible{outline:2px solid rgba(244,245,247,.7);outline-offset:-14px}
+.sbg,.soon .sbx video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 54%,transparent 70%);mask-image:radial-gradient(circle at 50% 50%,#000 54%,transparent 70%)}
+.sbg{background:url(/soon/box.webp) center/cover}.sbx.live .sbg{background:none}
+.sbg canvas{display:block;width:100%;height:100%}
+.spop{position:absolute;z-index:3;left:50%;top:7%;translate:-50% 0;pointer-events:none;width:max-content;max-width:92%;padding:14px 22px 15px;border-radius:22px;background:#f4f5f7;color:#08090a;text-align:center;box-shadow:0 24px 50px rgba(0,0,0,.6);animation:spop .5s cubic-bezier(.2,1.5,.4,1),spsh .5s .1s linear}
+.spop:after{content:"";position:absolute;left:50%;bottom:-7px;width:18px;height:18px;margin-left:-9px;border-radius:4px;background:inherit;rotate:45deg}
+.spop span{display:block;font-weight:900;font-size:20px;letter-spacing:-.02em;line-height:1.2}
+.spop small{display:block;font-size:14px;color:#53575e;margin:2px 0 3px}
+.spop b{position:relative;z-index:1;display:block;font:700 22px/1.2 "JetBrains Mono",monospace;letter-spacing:-.03em;white-space:nowrap}
+@keyframes spop{from{opacity:0;scale:.6}}
+@keyframes spsh{0%,100%{transform:none}15%{transform:translateX(-7px) rotate(-1.6deg)}35%{transform:translateX(6px) rotate(1.4deg)}55%{transform:translateX(-4px) rotate(-.9deg)}75%{transform:translateX(3px) rotate(.5deg)}}
+.shint{position:absolute;left:0;right:0;bottom:5%;margin:0;text-align:center;font-size:14px;color:#a3a7ae;pointer-events:none;transition:opacity .4s}.shint.off{opacity:0}
+/* PC: the box stays in the middle of the screen, only the right side scrolls */
+@media(min-width:861px){
+.soon header{position:absolute;top:0;left:0;right:0}
+.soon .sgrid{align-items:start}
+.soon .sbox{position:sticky;top:0;height:100dvh;display:flex;align-items:center}
+.soon .sbx{width:min(100%,86dvh)}
+.soon .spop{top:max(76px,calc(50% - min(24vw,290px,41dvh)))}
+.soon .shint{bottom:max(24px,calc(50% - min(24vw,300px,43dvh)))}
+.soon .stx{align-self:center;padding:104px 0 86px}
+.soon footer{position:absolute;bottom:0;left:50%;right:0;width:auto;max-width:620px;margin:0}
+}
 .soon .stx{text-align:center}
 /* DM box */
 .dmf{max-width:430px;margin:0 auto}
@@ -1001,8 +1027,8 @@ h1.h2{font-size:26px;line-height:1.05;letter-spacing:-.03em;margin:0;font-weight
 .svid button:hover .svp{transform:scale(1.07)}
 .svt{position:absolute;left:16px;right:16px;bottom:12px;display:flex;justify-content:space-between;align-items:center;font-size:16px}
 .svt small{font:700 13px "JetBrains Mono",monospace;background:rgba(8,9,10,.7);border-radius:7px;padding:3px 7px}
-@media(max-width:860px){.soon .sgrid{grid-template-columns:1fr;gap:0;align-content:start}.soon .sbox{max-width:390px;width:100%;margin:-22px auto -26px}.soon .cd{gap:8px}.soon .cd div{width:74px}.soon .cd b{font-size:32px}.soon .sp{margin:12px auto 20px;font-size:17px}.soon header{padding:14px 18px}}
-@media(prefers-reduced-motion:reduce){.svp{transition:none}.soon .sbox video{display:none}.soon .sbox{aspect-ratio:1;background:url(/soon/box.webp) center/cover}}
+@media(max-width:860px){.soon .sgrid{grid-template-columns:1fr;gap:0;align-content:start}.soon .sbox{max-width:390px;width:100%;margin:-6px auto 6px}.spop{top:0;padding:10px 18px 11px;border-radius:18px}.spop span{font-size:17px}.spop small{font-size:13px;margin:0 0 1px}.spop b{font-size:18px}.shint{bottom:0}.soon .cd{gap:8px}.soon .cd div{width:74px}.soon .cd b{font-size:32px}.soon .sp{margin:12px auto 20px;font-size:17px}.soon header{padding:14px 18px}}
+@media(prefers-reduced-motion:reduce){.svp{transition:none}.soon .sbx video{display:none}.spop{animation:none}}
 
 /* order page: pay in India */
 .upi{max-width:420px;margin:18px auto 0;padding:20px;text-align:center}
