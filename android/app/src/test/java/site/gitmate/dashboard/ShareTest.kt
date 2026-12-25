@@ -28,7 +28,7 @@ class ShareTest {
         val nm = app.getSystemService(NotificationManager::class.java)
         val n = shadowOf(nm).getNotification(ShareNotify.ID)
         // the test WorkManager runs the worker at once; not logged in here, so the same notification turns into the error
-        assertEquals("Nahi hua", n.extras.getString("android.title"))
+        assertEquals("Could not add it", n.extras.getString("android.title"))
         assertEquals("Open git.mate and log in first", n.extras.getString("android.text"))
     }
 }

@@ -78,7 +78,7 @@ fun AddIdeaCard(add: (String, String) -> Unit) {
 
 @Composable
 fun HowToShare() {
-    Row(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.card2).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(top = 12.dp).fillMaxWidth().clip(rr(18)).background(C.card2).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
         listOf(Icons.Filled.Share to "Tap Share\nin any app", Icons.Filled.Apps to "Pick\ngit.mate", Icons.Filled.AutoAwesome to "Reel made in\nour style").forEachIndexed { i, (ic, t) ->
             if (i > 0) Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = C.mut, modifier = Modifier.size(16.dp))
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -95,7 +95,7 @@ fun IdeaCard(i: JSONObject, setStatus: (String, String) -> Unit, delete: (String
     val st = i.optString("status")
     val (label, color) = ideaStatus(st)
     val kind = i.optString("kind")
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(C.card).clickable { openUrl(ctx, i.optString("url")) }) {
+    Column(Modifier.fillMaxWidth().clip(rr(20)).background(C.card).clickable { openUrl(ctx, i.optString("url")) }) {
         if (i.str("image") != null) NetImage(i.str("image"), Modifier.fillMaxWidth().aspectRatio(2f))
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

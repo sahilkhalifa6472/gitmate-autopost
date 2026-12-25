@@ -2,6 +2,7 @@ Weekly study AND weekly plan for the Instagram page @git.mate. Owner rules: ever
 
 A. STUDY
 1. Read /mnt/project-files/dev-reels/viral_playbook.md (rules + weekly log), the top of /mnt/project-files/dev-reels/gitmate_handoff.md, and project memory gitmate-weekly-plan, gitmate-reach-drop-dec, gitmate-autopost, gitmate-site-launch.
+1b. Read the owner's answers from the phone app: `GET /api/research?pending=1`, and how to use and ack them: gitmate-content/routines/app-research-feed.md (same text: /mnt/project-files/dev-reels/weekly/APP_RESEARCH_FEED.md). Answers about next week's plan come before your own ranking.
 2. Data, header "x-upload-token: $GITMATE_QUEUE_KEY" (never print it): GET https://gitmate-autopost.vercel.app/api/queue (posted items: posted_at, title, duration_sec, snapshot = numbers at 12h, latest = newest numbers), /api/stats?platform=ig&range=7d (views gained), /api/settings (posts_per_day, fixed_times, timezone). Never use a Growaun/DigitalOcean server or token.
 3. For each reel of the last 7 days: views, avg watch seconds and % of duration, save, share and comment rate (per reach), against the median of all posted reels. Viral = 5x the median or more, strong = 2x or more. Compare young reels with other reels' 12h snapshot, not with week-old totals.
 4. For every viral or strong reel and the 2 weakest, open /mnt/project-files/dev-reels/<slug>/ and work out WHY: hook line and screen in the first 2 seconds, how wide the audience is, real footage, "free replacement" framing, install ease, builder story, length, time. Also compare this week with ALL earlier viral reels: what do they share? Say what is evidence and what is a guess.
@@ -19,6 +20,7 @@ C. SET IT (all of it can be changed back)
 D. WRITE DOWN
 11. viral_playbook.md: add a dated entry at the top of "Weekly log" (table, winners, losers, 2-4 lessons, the timing/quantity counts, the plan for next week, and how last week's plan did against the week before). Change "Rules" only when the data supports it; never delete a rule on one week's data. Read the file again about 10 seconds after writing.
 12. Memory gitmate-weekly-plan: replace the "Current plan" part (number, times, reels per day, why).
+12b. Send the study to the phone app (POST /api/research, kind "study", source "Sunday study", in English, with one question), as app-research-feed.md says.
 13. Final summary in Hinglish, under 150 words: best and worst reel with numbers, what the viral reels had in common, next week's number of posts, times and main reels, and what changed from last week and why. Say when the data is too little to be sure.
 
 If the API fails or no reels were posted, say so and keep the current plan. Do not make any reel or change dashboard code in this task.

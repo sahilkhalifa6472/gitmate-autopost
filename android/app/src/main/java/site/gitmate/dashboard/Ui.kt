@@ -42,26 +42,29 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.Icons
 
 // ---- colours: git.mate black & white, dark + light ----
-/** "system" | "dark" | "light", saved in prefs (More > Theme). */
+/** "own" (the design's own mode) | "dark" | "light", saved in prefs (side menu). */
 object ThemeState {
-    var mode by mutableStateOf("system")
-    var systemDark by mutableStateOf(true)
-    val isDark: Boolean get() = when (mode) { "dark" -> true; "light" -> false; else -> systemDark }
+    var mode by mutableStateOf("own")
+    val isDark: Boolean get() = when (mode) { "dark" -> true; "light" -> false; else -> UiState.ownDark }
 }
 
 object C {
     private val d get() = ThemeState.isDark
-    val bg get() = if (d) Color(0xFF050505) else Color(0xFFF4F4F2)
-    val card get() = if (d) Color(0xFF111111) else Color(0xFFFFFFFF)
-    val card2 get() = if (d) Color(0xFF1C1C1C) else Color(0xFFEDEDEA)
-    val line get() = if (d) Color(0xFF262626) else Color(0xFFE2E2DE)
-    val text get() = if (d) Color(0xFFF5F5F5) else Color(0xFF111111)
-    val mut get() = if (d) Color(0xFF8A8A8A) else Color(0xFF6E6E6A)
-    /** main accent (white on dark, black on light) and the text on it */
-    val fg get() = if (d) Color.White else Color(0xFF111111)
-    val onFg get() = if (d) Color.Black else Color.White
-    val bar get() = if (d) Color(0xEE141414) else Color(0xF2FFFFFF)
-    val barLine get() = if (d) Color(0x33FFFFFF) else Color(0x1A000000)
+    private val p get() = UiState.pal(UiState.ui, d)
+    val bg get() = Color(p.bg)
+    val card get() = Color(p.card)
+    val card2 get() = Color(p.card2)
+    val line get() = Color(p.line)
+    val text get() = Color(p.text)
+    val mut get() = Color(p.mut)
+    /** main colour (buttons, selected) and the text on it */
+    val fg get() = Color(p.fg)
+    val onFg get() = Color(p.onFg)
+    val bar get() = Color(p.bar)
+    /** highlight (yellow in Timetable / Widgets) and the text on it; soft = quiet page tint */
+    val acc get() = Color(p.acc)
+    val onAcc get() = Color(p.onAcc)
+    val soft get() = Color(p.soft)
     val ok get() = if (d) Color(0xFF4ADE80) else Color(0xFF16A34A)
     val err get() = if (d) Color(0xFFF87171) else Color(0xFFDC2626)
     val warn get() = if (d) Color(0xFFFBBF24) else Color(0xFFB45309)
@@ -69,11 +72,10 @@ object C {
     val yt = Color(0xFFFF3B30)
 }
 
-val Mono = FontFamily.Monospace
+val Mono: FontFamily get() = UiState.display
 
 @Composable
 fun GitmateTheme(content: @Composable () -> Unit) {
-    ThemeState.systemDark = androidx.compose.foundation.isSystemInDarkTheme()
     val scheme = if (ThemeState.isDark) darkColorScheme(
         primary = C.fg, onPrimary = C.onFg, background = C.bg, surface = C.card,
         onSurface = C.text, onBackground = C.text, surfaceVariant = C.card2, outline = C.line,
@@ -83,7 +85,10 @@ fun GitmateTheme(content: @Composable () -> Unit) {
         onSurface = C.text, onBackground = C.text, surfaceVariant = C.card2, outline = C.line,
         secondaryContainer = C.card2, onSecondaryContainer = C.text, error = C.err, surfaceContainerLow = C.bg,
     )
-    MaterialTheme(colorScheme = scheme, content = content)
+    val t = Typography()
+    val f = UiState.body
+    MaterialTheme(colorScheme = scheme, typography = Typography(bodyLarge = t.bodyLarge.copy(fontFamily = f, letterSpacing = 0.sp), bodyMedium = t.bodyMedium.copy(fontFamily = f), bodySmall = t.bodySmall.copy(fontFamily = f),
+        labelLarge = t.labelLarge.copy(fontFamily = f), headlineSmall = t.headlineSmall.copy(fontFamily = f)), content = content)
 }
 
 // ---- tiny image loader (memory cache, no library = small APK) ----
@@ -124,7 +129,7 @@ object Img {
 }
 
 @Composable
-fun NetImage(url: String?, modifier: Modifier = Modifier, videoUrl: String? = null, atMs: Long = 2500, placeholder: String = ">_") {
+fun NetImage(url: String?, modifier: Modifier = Modifier, videoUrl: String? = null, atMs: Long = 2500, placeholder: String = ">_", align: Alignment = Alignment.Center) {
     var bmp by remember(url, videoUrl) { mutableStateOf<Bitmap?>(Img.cache.get(url ?: "") ?: Img.cache.get("$videoUrl#$atMs")) }
     LaunchedEffect(url, videoUrl) {
         if (bmp != null) return@LaunchedEffect
@@ -133,7 +138,7 @@ fun NetImage(url: String?, modifier: Modifier = Modifier, videoUrl: String? = nu
     val a by animateFloatAsState(if (bmp != null) 1f else 0f, tween(250), label = "img")
     Box(modifier.background(C.card2), contentAlignment = Alignment.Center) {
         if (bmp == null) Text(placeholder, color = C.mut, fontFamily = Mono, fontSize = 14.sp)
-        bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = a) }
+        bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), alignment = align, contentScale = ContentScale.Crop, alpha = a) }
     }
 }
 
@@ -142,9 +147,9 @@ fun NetImage(url: String?, modifier: Modifier = Modifier, videoUrl: String? = nu
 fun Card(modifier: Modifier = Modifier, pad: Int = 16, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(rr(20))
             .background(C.card)
-            .border(1.dp, C.line, RoundedCornerShape(20.dp))
+            .border(1.dp, C.line, rr(20))
             .padding(pad.dp),
         content = content,
     )
@@ -165,13 +170,13 @@ fun Label(text: String) = Text(text.uppercase(), fontSize = 11.sp, letterSpacing
 /** Segmented pill selector (platform / range). */
 @Composable
 fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.clip(RoundedCornerShape(50)).background(C.card).border(1.dp, C.line, RoundedCornerShape(50)).padding(4.dp)) {
+    Row(modifier.clip(pill).background(C.card).border(1.dp, C.line, pill).padding(4.dp)) {
         options.forEach { (v, label) ->
             val on = v == selected
             val bg by animateColorAsState(if (on) C.fg else Color.Transparent, tween(200), label = "seg")
             val fg by animateColorAsState(if (on) C.onFg else C.mut, tween(200), label = "segt")
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(50)).background(bg)
+                Modifier.weight(1f).clip(pill).background(bg)
                     .clickable(remember { MutableInteractionSource() }, null) { onSelect(v) }
                     .padding(vertical = 9.dp),
                 contentAlignment = Alignment.Center,
@@ -183,7 +188,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
 @Composable
 fun Pill(text: String, color: Color = C.mut) {
     Text(text, fontSize = 11.sp, color = color, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(50)).padding(horizontal = 8.dp, vertical = 3.dp))
+        modifier = Modifier.clip(pill).border(1.dp, color.copy(alpha = 0.4f), pill).padding(horizontal = 8.dp, vertical = 3.dp))
 }
 
 @Composable
@@ -191,8 +196,8 @@ fun Btn(text: String, modifier: Modifier = Modifier, primary: Boolean = false, d
     val bg = when { primary -> C.fg; else -> C.card2 }
     val fg = when { primary -> C.onFg; danger -> C.err; else -> C.text }
     Box(
-        modifier.clip(RoundedCornerShape(14.dp)).background(if (enabled) bg else bg.copy(alpha = 0.4f))
-            .border(1.dp, if (primary) C.fg else C.line, RoundedCornerShape(14.dp))
+        modifier.clip(rr(14)).background(if (enabled) bg else bg.copy(alpha = 0.4f))
+            .border(1.dp, if (primary) C.fg else C.line, rr(14))
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 14.dp, vertical = 11.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, color = fg, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
@@ -212,7 +217,7 @@ fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Mo
     OutlinedTextField(
         value, onChange, modifier.fillMaxWidth(), label = { Text(label) }, singleLine = lines == 1, minLines = lines,
         visualTransformation = if (password) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-        shape = RoundedCornerShape(14.dp),
+        shape = rr(14),
         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.fg, unfocusedBorderColor = C.line, focusedLabelColor = C.fg, cursorColor = C.fg),
     )
 }
@@ -233,8 +238,8 @@ fun Empty(text: String) = Text(text, color = C.mut, fontSize = 14.sp, modifier =
 
 @Composable
 fun ErrorBox(text: String) {
-    Text(text, color = C.err, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-        .background(C.err.copy(alpha = 0.08f)).border(1.dp, C.err.copy(alpha = 0.3f), RoundedCornerShape(12.dp)).padding(12.dp))
+    Text(text, color = C.err, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().clip(rr(12))
+        .background(C.err.copy(alpha = 0.08f)).border(1.dp, C.err.copy(alpha = 0.3f), rr(12)).padding(12.dp))
 }
 
 /** Smooth area line chart of total views. */
@@ -269,7 +274,7 @@ fun fmtNum(v: Long?): String = when {
     v == null -> "–"
     v >= 1_000_000 -> String.format(Locale.US, "%.1fM", v / 1e6)
     v >= 10_000 -> String.format(Locale.US, "%.1fk", v / 1e3)
-    else -> v.toString()
+    else -> String.format(Locale.US, "%,d", v)
 }
 
 private val isoParsers = listOf("yyyy-MM-dd'T'HH:mm:ss.SSSX", "yyyy-MM-dd'T'HH:mm:ssX", "yyyy-MM-dd'T'HH:mm:ss+SSSS")
@@ -297,8 +302,9 @@ fun Header(title: String, sub: String? = null, onBack: (() -> Unit)? = null, tra
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = C.text, modifier = Modifier.size(20.dp))
             }
         }
+        if (onBack == null) MenuButton()
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = if (onBack != null) 22.sp else 30.sp, fontWeight = FontWeight.Bold, color = C.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, fontFamily = UiState.display, fontSize = if (onBack != null) 22.sp else 30.sp, fontWeight = FontWeight.Bold, color = C.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (sub != null) Text(sub, fontSize = 13.sp, color = C.mut, maxLines = 2)
         }
         trailing?.invoke()
@@ -316,7 +322,7 @@ fun Section(text: String, action: String? = null, onAction: (() -> Unit)? = null
 /** Rounded square with an icon, for list rows. */
 @Composable
 fun IconTile(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color = C.text, bg: Color = C.card2, size: Int = 40) {
-    Box(Modifier.size(size.dp).clip(RoundedCornerShape(12.dp)).background(bg), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size.dp).clip(rr(12)).background(bg), contentAlignment = Alignment.Center) {
         Icon(icon, null, tint = tint, modifier = Modifier.size((size * 0.5).dp))
     }
 }
@@ -324,7 +330,7 @@ fun IconTile(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color 
 @Composable
 fun RowItem(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String? = null, tint: Color = C.text, trailing: @Composable (() -> Unit)? = null, onClick: (() -> Unit)? = null) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 10.dp, horizontal = 4.dp),
+        Modifier.fillMaxWidth().clip(rr(16)).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 10.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconTile(icon, tint, tint.copy(alpha = 0.12f))
@@ -341,8 +347,8 @@ fun RowItem(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String
 /** Filled status chip: colour + label. */
 @Composable
 fun Chip(text: String, color: Color, filled: Boolean = true) {
-    Row(Modifier.clip(RoundedCornerShape(50)).background(if (filled) color.copy(alpha = 0.14f) else Color.Transparent)
-        .border(1.dp, color.copy(alpha = if (filled) 0f else 0.5f), RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 4.dp),
+    Row(Modifier.clip(pill).background(if (filled) color.copy(alpha = 0.14f) else Color.Transparent)
+        .border(1.dp, color.copy(alpha = if (filled) 0f else 0.5f), pill).padding(horizontal = 9.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(color))
         Spacer(Modifier.width(5.dp))
@@ -355,7 +361,7 @@ fun Chip(text: String, color: Color, filled: Boolean = true) {
 fun FilterChip(text: String, count: Int?, on: Boolean, onClick: () -> Unit) {
     val bg by animateColorAsState(if (on) C.fg else C.card, tween(200), label = "fc")
     val fg by animateColorAsState(if (on) C.onFg else C.text, tween(200), label = "fct")
-    Row(Modifier.clip(RoundedCornerShape(50)).background(bg).border(1.dp, if (on) C.fg else C.line, RoundedCornerShape(50))
+    Row(Modifier.clip(pill).background(bg).border(1.dp, if (on) C.fg else C.line, pill)
         .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         if (count != null) { Spacer(Modifier.width(6.dp)); Text("$count", color = fg.copy(alpha = 0.6f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
@@ -374,13 +380,13 @@ fun Avatar(name: String, size: Int = 46) {
 /** 9:16 reel picture with an optional play badge and corner label. */
 @Composable
 fun ReelThumb(url: String?, videoUrl: String?, atMs: Long, modifier: Modifier, badge: String? = null, play: Boolean = true) {
-    Box(modifier.clip(RoundedCornerShape(12.dp))) {
+    Box(modifier.clip(rr(12))) {
         NetImage(url, Modifier.fillMaxSize(), videoUrl, atMs)
         if (play) Box(Modifier.align(Alignment.Center).size(28.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0x66000000)), contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.PlayArrow, null, tint = Color.White, modifier = Modifier.size(18.dp))
         }
         if (badge != null) Text(badge, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(Alignment.BottomStart).padding(5.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x99000000)).padding(horizontal = 5.dp, vertical = 1.dp))
+            modifier = Modifier.align(Alignment.BottomStart).padding(5.dp).clip(rr(6)).background(Color(0x99000000)).padding(horizontal = 5.dp, vertical = 1.dp))
     }
 }
 

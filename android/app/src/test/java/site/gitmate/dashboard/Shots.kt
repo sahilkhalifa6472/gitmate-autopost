@@ -64,14 +64,14 @@ class Shots {
     private var current by androidx.compose.runtime.mutableStateOf<(@Composable () -> Unit)?>(null)
     private var started = false
 
-    private fun screen(name: String, dark: Boolean, tab: Tab?, body: @Composable BoxScope.() -> Unit) {
+    private fun screen(name: String, dark: Boolean, tab: Tab?, inset: Boolean = true, body: @Composable BoxScope.() -> Unit) {
         ThemeState.mode = if (dark) "dark" else "light"
         current = null
         if (!started) { started = true; rule.setContent { GitmateTheme { current?.let { key(it) { it() } } } } }
         rule.waitForIdle()
         current = {
             Box(Modifier.fillMaxSize().background(C.bg)) {
-                Box(Modifier.fillMaxSize().padding(top = 24.dp)) { body() }
+                Box(Modifier.fillMaxSize().padding(top = if (inset) 24.dp else 0.dp)) { body() }
                 if (tab != null) TabBar(tab, Modifier.align(Alignment.BottomCenter)) {}
             }
         }
@@ -99,19 +99,16 @@ class Shots {
 
     private fun all(dark: Boolean) {
         val s = if (dark) "dark" else "light"
-        list("01-home-$s", dark, Tab.Home) { statsContent(json("stats"), "all", "7d", {}, {}, {}) }
-        list("02-queue-$s", dark, Tab.Queue) { queueContent(json("queue"), {}) }
+        list("01-stats-$s", dark, Tab.Stats) { statsContent(json("stats"), "all", "7d", {}, {}, {}) }
+        list("02-queue-$s", dark, null) { queueContent(json("queue"), {}) }
         val q = json("queue")!!.getJSONArray("items")
         val waiting = (0 until q.length()).map { q.getJSONObject(it) }.first { it.optString("status") == "queued" }
         screen("03-reel-waiting-$s", dark, null) { ReelDetail(waiting) {} }
         val posted = (0 until q.length()).map { q.getJSONObject(it) }.filter { it.optString("status") == "posted" && it.has("latest") && it.has("thumb") }.maxByOrNull { it.optString("posted_at") }
         if (posted != null) screen("04-reel-posted-$s", dark, null) { ReelDetail(posted) {} }
-        list("05-ideas-$s", dark, Tab.Ideas) { ideasContent(json("ideas"), { _, _ -> }, { _, _ -> }, {}) }
-        list("07-inbox-$s", dark, Tab.Inbox) { inboxContent(inbox(), json("autoreply"), {}, {}) }
-        screen("08-chat-$s", dark, null) { ChatScreen(inbox().getJSONArray("convos").getJSONObject(1)) {} }
-        screen("09-more-$s", dark, Tab.More) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 120.dp)) { MoreContent(json("settings"), {}, {}, {}) }
-        }
+        list("05-ideas-$s", dark, null) { ideasContent(json("ideas"), { _, _ -> }, { _, _ -> }, {}) }
+        list("07-inbox-$s", dark, null) { inboxContent(inbox(), json("autoreply"), {}, {}, {}) }
+        screen("08-chat-$s", dark, null) { ChatScreen(inbox().getJSONArray("convos").getJSONObject(1), {}) }
         list("10-youtube-$s", dark, null) { youtubeContent(json("youtube"), {}, noAct) }
         list("11-posting-time-$s", dark, null) { settingsContent(json("settings"), {}, noAct) }
         list("12-auto-reply-$s", dark, null) { autoReplyContent(json("autoreply"), {}, noAct) }
@@ -124,25 +121,52 @@ class Shots {
         val s = if (dark) "dark" else "light"; val d = json("site") ?: return
         Site.data = d
         val open: (String, JSONObject?) -> Unit = { _, _ -> }
-        list("20-site-$s", dark, Tab.SiteAdmin) { siteHomeContent(d, open) }
-        list("21-site-listings-$s", dark, Tab.SiteAdmin) { siteListingsContent(d, {}, open, null, false, {}, {}) }
+        list("20-site-$s", dark, null) { siteHomeContent(d, open) }
+        list("21-site-listings-$s", dark, null) { siteListingsContent(d, {}, open, null, false, {}, {}) }
         screen("22-site-edit-$s", dark, null) { SiteEditScreen(d.getJSONArray("repos").getJSONObject(0)) {} }
         screen("23-site-add-$s", dark, null) { SiteEditScreen(null) {} }
-        list("24-site-orders-$s", dark, Tab.SiteAdmin) { siteOrdersContent(d, "", {}) { _, _ -> } }
-        list("25-site-waitlist-$s", dark, Tab.SiteAdmin) { siteWaitlistContent(d) {} }
-        list("26-site-collections-$s", dark, Tab.SiteAdmin) { siteCollectionsContent(d, {}, open) }
+        list("24-site-orders-$s", dark, null) { siteOrdersContent(d, "", {}) { _, _ -> } }
+        list("25-site-waitlist-$s", dark, null) { siteWaitlistContent(d) {} }
+        list("26-site-collections-$s", dark, null) { siteCollectionsContent(d, {}, open) }
         screen("27-site-collection-$s", dark, null) { SiteCollectionScreen(d.getJSONArray("collections").getJSONObject(0)) {} }
-        list("28-site-design-$s", dark, Tab.SiteAdmin) { siteDesignContent(d, {}, open, null) }
+        list("28-site-design-$s", dark, null) { siteDesignContent(d, {}, open, null) }
         screen("29-site-settings-$s", dark, null) { SiteSettingsForm(d) {} }
         json("site-stats")?.let { a ->
-            list("31-site-analytics-$s", dark, Tab.SiteAdmin) { siteAnalyticsContent(a, "7d", {}, {}, {}) }
-            screen("32-site-analytics-more-$s", dark, Tab.SiteAdmin) {
+            list("31-site-analytics-$s", dark, null) { siteAnalyticsContent(a, "7d", {}, {}, {}) }
+            screen("32-site-analytics-more-$s", dark, null) {
                 androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), state = androidx.compose.foundation.lazy.rememberLazyListState(6), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp)) { siteAnalyticsContent(a, "7d", {}, {}, {}) }
             }
         }
         Site.logout()
-        screen("30-site-login-$s", dark, Tab.SiteAdmin) { SiteLogin() }
+        screen("30-site-login-$s", dark, null) { SiteLogin() }
     }
+
+    /** The five main pages + side menu in all four designs. */
+    private fun design(u: Ui, mode: String = "own") {
+        UiState.ui = u
+        val dark = if (mode == "own") UiState.ownDark else mode == "dark"
+        val sc = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main)
+        fun l(n: String) = Loader(sc) { JSONObject() }.apply { data = json(n) }
+        val f = Feeds(l("schedule"), l("research"), l("messages"), l("stats24"), sc)
+        Clock.fixed = parseIso(json("schedule")!!.optString("now"))
+        Badge.open = f.studies.count { it.open }
+        val nav = Nav({}, {}, {}, {}, {})
+        val n = "ui-${u.name.lowercase()}" + if (mode == "own") "" else "-$mode"
+        fun page(k: String, t: Tab, body: @Composable () -> Unit) = screen("$n-$k", dark, t, inset = !(u == Ui.Cover && t == Tab.Today)) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalMenu provides {}) { body() }
+        }
+        page("1-today", Tab.Today) { TodayScreen(f, nav) }
+        page("2-schedule", Tab.Schedule) { ScheduleScreen(f, nav) }
+        page("3-research", Tab.Research) { ResearchScreen(f, nav) }
+        page("4-messages", Tab.Messages) { MessagesScreen(f, nav) }
+        page("5-stats", Tab.Stats) { LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 120.dp)) { statsContent(json("stats24"), "all", "24h", {}, {}, {}) } }
+        screen("$n-6-menu", dark, null) { SideMenu(false, {}, {}, {}) }
+    }
+    @Test fun cover() = design(Ui.Cover)
+    @Test fun timetable() = design(Ui.Timetable)
+    @Test fun chat() = design(Ui.Chat)
+    @Test fun widgets() = design(Ui.Widgets)
+    @Test fun otherModes() { design(Ui.Cover, "light"); design(Ui.Timetable, "dark"); design(Ui.Chat, "dark"); design(Ui.Widgets, "light") }
 
     @Test fun siteLight() = site(false)
     @Test fun siteDark() = site(true)

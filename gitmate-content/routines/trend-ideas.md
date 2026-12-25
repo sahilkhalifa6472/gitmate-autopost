@@ -17,3 +17,5 @@ STEP 3, QUEUE AS TREND: write the next /mnt/project-files/social-autopost/gitmat
 STEP 4: append to log.json (date, repo, slug, theme, hook, source:"owner-idea", idea_id, trend:true, file, dashboard_id). Re-read just before writing. Update memory gitmate-render-gotchas only with a real new gotcha.
 
 STEP 5: short Hinglish summary: which ideas became which reels (queue ids), which were skipped and why, how many ideas still wait for the next run.
+
+STEP 6: if a reel was made, send ONE entry to the phone app (POST /api/research, kind "trend", source "Trend ideas"): what is trending and why people care, in English, with one question. How: gitmate-content/routines/app-research-feed.md. Nothing made = send nothing.

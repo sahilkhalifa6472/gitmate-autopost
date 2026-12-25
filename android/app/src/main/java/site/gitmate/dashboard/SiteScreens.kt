@@ -141,7 +141,7 @@ fun LazyListScope.siteHomeContent(d: JSONObject?, open: (String, JSONObject?) ->
                 if (offer && left != null) Text("$left of $spots spots left", color = C.mut, fontSize = 13.sp)
             }
             if (offer && left != null) LinearProgressIndicator(progress = { (paid.size.toFloat() / spots).coerceIn(0f, 1f) }, color = C.fg, trackColor = C.card2,
-                gapSize = 0.dp, drawStopIndicator = {}, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(6.dp).clip(RoundedCornerShape(50)))
+                gapSize = 0.dp, drawStopIndicator = {}, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(6.dp).clip(pill))
         }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -232,9 +232,9 @@ fun LazyListScope.siteListingsContent(d: JSONObject?, onBack: () -> Unit, open: 
     val list = repos.filter { has(it, Site.filter) && (q.isEmpty() || "${it.optString("name")} ${it.optString("repo")} ${it.optString("hook")} ${it.optString("category")}".lowercase().contains(q)) }
     if (list.isEmpty()) item { Empty("No listing matches.") }
     items(list, key = { "r" + it.optString("slug") }) { r ->
-        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(18.dp)).background(C.card).border(1.dp, C.line, RoundedCornerShape(18.dp))
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(rr(18)).background(C.card).border(1.dp, C.line, rr(18))
             .clickable { open("site-edit", r) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            NetImage(Site.thumb(r), Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)))
+            NetImage(Site.thumb(r), Modifier.size(64.dp).clip(rr(12)))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -319,9 +319,9 @@ fun SiteEditScreen(init: JSONObject?, onBack: () -> Unit) {
                 Text("Tap a picture to make it the cover", color = C.mut, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     images.forEachIndexed { i, u ->
-                        Box(Modifier.size(150.dp, 112.dp).clip(RoundedCornerShape(14.dp)).border(if (u == cover) 3.dp else 1.dp, if (u == cover) C.fg else C.line, RoundedCornerShape(14.dp)).clickable { set("cover", u) }) {
-                            NetImage(Site.abs(cur.optJSONObject("thumbs")?.str(u) ?: u), Modifier.fillMaxSize().padding(if (u == cover) 3.dp else 0.dp).clip(RoundedCornerShape(11.dp)))
-                            if (u == cover) Text("Cover", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp).clip(RoundedCornerShape(50)).background(Color(0xCC000000)).padding(horizontal = 8.dp, vertical = 2.dp))
+                        Box(Modifier.size(150.dp, 112.dp).clip(rr(14)).border(if (u == cover) 3.dp else 1.dp, if (u == cover) C.fg else C.line, rr(14)).clickable { set("cover", u) }) {
+                            NetImage(Site.abs(cur.optJSONObject("thumbs")?.str(u) ?: u), Modifier.fillMaxSize().padding(if (u == cover) 3.dp else 0.dp).clip(rr(11)))
+                            if (u == cover) Text("Cover", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp).clip(pill).background(Color(0xCC000000)).padding(horizontal = 8.dp, vertical = 2.dp))
                             Box(Modifier.align(Alignment.TopEnd).size(40.dp).clickable {
                                 val rest = images.filter { it != u }
                                 r = cur.copy().put("images", JSONArray(rest)).put("cover", if (u == cover) rest.firstOrNull() ?: "" else cover); dirty = true
@@ -374,7 +374,7 @@ fun SiteEditScreen(init: JSONObject?, onBack: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
                     NumField(c?.opt("pct")?.toString() ?: "", { cmp("pct", it.toIntOrNull() ?: 0) }, "Bar length of this app (%)")
                 }
-                if (oldSlug.isNotEmpty()) Text("Delete this listing", color = C.err, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 18.dp).clip(RoundedCornerShape(10.dp)).clickable(enabled = !busy) {
+                if (oldSlug.isNotEmpty()) Text("Delete this listing", color = C.err, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 18.dp).clip(rr(10)).clickable(enabled = !busy) {
                     ask = Ask("Delete ${cur.optString("name")}?", "The page disappears from the site and this can't be undone. To take it down for a while, use Hide.", "Delete", true) {
                         run { Site.post("repo", jo("action" to "delete", "slug" to oldSlug)); Toast.msg = "${cur.optString("name")} deleted"; try { Site.load() } catch (_: Exception) {}; onBack() }
                     }
@@ -407,7 +407,7 @@ private fun NumField(value: String, onChange: (String) -> Unit, label: String, m
     var t by remember { mutableStateOf(value) }
     LaunchedEffect(value) { if ((t.toDoubleOrNull() ?: 0.0) != (value.toDoubleOrNull() ?: 0.0)) t = value }
     OutlinedTextField(t, { x -> if (x.all { it.isDigit() || it == '.' }) { t = x; onChange(x) } }, modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true,
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal), shape = RoundedCornerShape(14.dp),
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal), shape = rr(14),
         colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.fg, unfocusedBorderColor = C.line, focusedLabelColor = C.fg, cursorColor = C.fg))
 }
 
@@ -416,7 +416,7 @@ private fun NumField(value: String, onChange: (String) -> Unit, label: String, m
 fun Pick(label: String, value: String, options: List<Pair<String, String>>, onPick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { open = true }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clip(rr(12)).clickable { open = true }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(label, color = C.text, fontSize = 15.sp, modifier = Modifier.weight(1f))
             Text(options.firstOrNull { it.first == value }?.second ?: value, color = C.mut, fontSize = 14.sp, maxLines = 1)
             Icon(Icons.Filled.UnfoldMore, null, tint = C.mut, modifier = Modifier.padding(start = 4.dp).size(18.dp))
@@ -471,7 +471,7 @@ private fun SiteOrderCard(o: JSONObject, busy: Boolean, set: (String) -> Unit) {
     Card(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(money(o.optDouble("amount", 0.0)), color = C.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text(o.optString("id"), color = C.mut, fontSize = 13.sp, fontFamily = Mono, modifier = Modifier.padding(start = 6.dp).clip(RoundedCornerShape(8.dp)).clickable { copy(o.optString("id")) }.padding(6.dp))
+            Text(o.optString("id"), color = C.mut, fontSize = 13.sp, fontFamily = Mono, modifier = Modifier.padding(start = 6.dp).clip(rr(8)).clickable { copy(o.optString("id")) }.padding(6.dp))
             Spacer(Modifier.weight(1f)); Chip(st.label, st.color)
         }
         Text(ago(o.str("createdAt")), color = C.mut, fontSize = 12.sp)
@@ -479,13 +479,13 @@ private fun SiteOrderCard(o: JSONObject, busy: Boolean, set: (String) -> Unit) {
         val at = steps.indexOfFirst { it.first == status }
         if (at >= 0) Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             steps.forEachIndexed { i, (_, t) -> Column(Modifier.weight(1f)) {
-                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(50)).background(if (i < at || status == "live") C.ok else if (i == at) C.warn else C.line))
+                Box(Modifier.fillMaxWidth().height(4.dp).clip(pill).background(if (i < at || status == "live") C.ok else if (i == at) C.warn else C.line))
                 Text(t, color = if (i <= at) C.text else C.mut, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
             } }
         }
         Spacer(Modifier.height(10.dp))
         o.optJSONArray("repos").objs().forEach { r ->
-            Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(RoundedCornerShape(12.dp)).background(C.card2).clickable { openUrl(ctx, r.str("url")) }.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).clip(rr(12)).background(C.card2).clickable { openUrl(ctx, r.str("url")) }.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(r.str("name") ?: r.optString("url"), color = C.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("${r.optString("url").removePrefix("https://github.com/")} · ${stars(r)}", color = C.mut, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -493,7 +493,7 @@ private fun SiteOrderCard(o: JSONObject, busy: Boolean, set: (String) -> Unit) {
                 if (r.optBoolean("free")) Pill("Free")
             }
         }
-        o.str("payRef")?.let { Text("UPI reference: $it", color = C.text, fontSize = 14.sp, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { copy(it) }.padding(vertical = 6.dp)) }
+        o.str("payRef")?.let { Text("UPI reference: $it", color = C.text, fontSize = 14.sp, modifier = Modifier.clip(rr(8)).clickable { copy(it) }.padding(vertical = 6.dp)) }
         o.str("note")?.ifEmpty { null }?.let { Text("“$it”", color = C.text, fontSize = 14.sp, modifier = Modifier.padding(vertical = 4.dp)) }
         val ig = o.str("ig")?.removePrefix("@")?.ifEmpty { null }; val mail = o.str("email")?.ifEmpty { null }
         Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -541,11 +541,11 @@ fun LazyListScope.siteCollectionsContent(d: JSONObject?, onBack: () -> Unit, ope
     if (d != null && list.isEmpty()) item { Empty("No collections yet.") }
     items(list, key = { "c" + it.optString("id") }) { c ->
         val slugs = strs(c.optJSONArray("slugs"))
-        Card(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(20.dp)).clickable { open("site-collection", c) }, pad = 14) {
+        Card(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(rr(20)).clickable { open("site-collection", c) }, pad = 14) {
             Text(c.optString("title"), color = C.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Text("${many(slugs.size, "repo")} · ${c.optString("blurb")}", color = C.mut, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                slugs.take(5).forEach { s -> NetImage(bySlug[s]?.let { Site.thumb(it) }, Modifier.size(54.dp, 42.dp).clip(RoundedCornerShape(10.dp))) }
+                slugs.take(5).forEach { s -> NetImage(bySlug[s]?.let { Site.thumb(it) }, Modifier.size(54.dp, 42.dp).clip(rr(10))) }
             }
         }
     }
@@ -596,7 +596,7 @@ fun SiteCollectionScreen(init: JSONObject, onBack: () -> Unit) {
                 repos.filter { it.optString("status") == "live" && it.optString("slug") !in slugs && it.optString("name").contains(q.trim(), true) }.take(18)
                     .forEach { r -> FilterChip("+ ${r.optString("name")}", null, false) { slugs.add(r.optString("slug")) } }
             }
-            if (id.isNotEmpty()) Text("Remove collection", color = C.err, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 18.dp).clip(RoundedCornerShape(10.dp)).clickable(enabled = !busy) {
+            if (id.isNotEmpty()) Text("Remove collection", color = C.err, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 18.dp).clip(rr(10)).clickable(enabled = !busy) {
                 ask = Ask("Remove “$title”?", "The repos stay on the site.", "Remove", true) { save(true) }
             }.padding(8.dp))
         }
@@ -627,7 +627,7 @@ fun LazyListScope.siteDesignContent(d: JSONObject?, onBack: () -> Unit, open: (S
         Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), pad = 14) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val dark = t.optString("theme") in listOf("dark", "term")
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(if (dark) Color(0xFF0B0B0B) else if (t.optString("theme") == "paper") Color(0xFFEBE7DC) else Color(0xFFF1F1EE)).border(1.dp, C.line, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Text("Aa", color = if (dark) Color.White else Color.Black, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+                Box(Modifier.size(40.dp).clip(rr(12)).background(if (dark) Color(0xFF0B0B0B) else if (t.optString("theme") == "paper") Color(0xFFEBE7DC) else Color(0xFFF1F1EE)).border(1.dp, C.line, rr(12)), contentAlignment = Alignment.Center) { Text("Aa", color = if (dark) Color.White else Color.Black, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(name, color = C.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     t.str("note")?.ifEmpty { null }?.let { Text(it, color = C.mut, fontSize = 13.sp) }
@@ -756,7 +756,7 @@ private fun DateRow(label: String, iso: String, onPick: (String) -> Unit) {
     val ctx = LocalContext.current
     val t = parseIso(iso)
     val shown = t?.let { java.text.SimpleDateFormat("d MMM yyyy, h:mm a", java.util.Locale.US).format(java.util.Date(it)) } ?: "Not set"
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+    Row(Modifier.fillMaxWidth().clip(rr(12)).clickable {
         val c = Calendar.getInstance().apply { if (t != null) timeInMillis = t }
         android.app.DatePickerDialog(ctx, { _, y, m, day ->
             android.app.TimePickerDialog(ctx, { _, h, min ->

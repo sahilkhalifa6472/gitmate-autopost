@@ -76,7 +76,7 @@ class ShareWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
     }
 }
 
-/** One heads-up notification (same id) that goes "Kar raha hoon…" -> "Ho gaya ✓" / error. Toast if notifications are off. */
+/** One heads-up notification (same id) that goes "Sending…" -> "Added ✓" / error. Toast if notifications are off. */
 object ShareNotify {
     const val ID = 4207
     private const val CHANNEL = "share"
@@ -98,7 +98,7 @@ object ShareNotify {
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
         return NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_gitmate)
-            .setContentTitle(when (st) { State.WORKING -> "Kar raha hoon…"; State.DONE -> "Ho gaya ✓ git.mate me add"; State.ERROR -> "Nahi hua" })
+            .setContentTitle(when (st) { State.WORKING -> "Sending…"; State.DONE -> "Added to git.mate ✓"; State.ERROR -> "Could not add it" })
             .setContentText(text)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
@@ -117,7 +117,7 @@ object ShareNotify {
         if (allowed && NotificationManagerCompat.from(ctx).areNotificationsEnabled()) {
             try { NotificationManagerCompat.from(ctx).notify(ID, build(ctx, st, text)); return } catch (_: SecurityException) {}
         }
-        val msg = when (st) { State.WORKING -> "git.mate: kar raha hoon…"; State.DONE -> "git.mate: ho gaya ✓"; State.ERROR -> "git.mate: $text" }
+        val msg = when (st) { State.WORKING -> "git.mate: sending…"; State.DONE -> "git.mate: added ✓"; State.ERROR -> "git.mate: $text" }
         Handler(Looper.getMainLooper()).post { Toast.makeText(ctx.applicationContext, msg, Toast.LENGTH_SHORT).show() }
     }
 }

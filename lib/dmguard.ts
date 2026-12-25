@@ -58,6 +58,17 @@ const dayKey = () => new Date().toISOString().slice(0, 10);
 const hash = (s: string) => [...s.replace(/@\w[\w.]*/g, "@u").toLowerCase()].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(36);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// DMs per India day, for the numbers in the phone app (the caps above use the UTC day)
+const istDay = (ms = Date.now()) => new Date(ms + 330 * 60e3).toISOString().slice(0, 10);
+export const countDm = () => incr(`dmcount:${istDay()}`, 40 * 86400).catch(() => 0); // a missed count must never fail a DM that was sent
+export async function dmDays(n: number): Promise<{ day: string; n: number }[]> {
+  const out = await Promise.all(Array.from({ length: n }, async (_, i) => { const day = istDay(Date.now() - (n - 1 - i) * 864e5); return { day, n: await get<number>(`dmcount:${day}`, 0) }; }));
+  // on the day this counter starts it misses the morning: the UTC-day cap counter (from 5:30 AM India time) can only be lower or equal later on
+  const today = out[out.length - 1];
+  if (today.day === dayKey()) today.n = Math.max(today.n, await get<number>(`g:dm:d:${dayKey()}`, 0));
+  return out;
+}
+
 export class GuardStop extends Error {
   constructor(msg: string) { super("GUARD " + msg); }
 }
@@ -94,6 +105,7 @@ export async function ok(kind: Kind, p: { recipient?: string; text?: string }) {
   await set(`g:${kind}:last`, Date.now());
   await incr(`g:${kind}:h:${hourKey()}`, 2 * 3600);
   await incr(`g:${kind}:d:${dayKey()}`, 2 * 86400);
+  if (kind === "dm") await countDm();
   if (p.recipient) await incr(`g:r:${p.recipient}:${dayKey()}`, 2 * 86400);
   if (p.text) await incr(`g:t:${hash(p.text)}:${hourKey()}`, 2 * 3600);
   const s = await guardState();

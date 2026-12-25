@@ -49,7 +49,7 @@ fun LoginScreen(onDone: () -> Unit) {
     var adv by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(24.dp), verticalArrangement = Arrangement.Center) {
         Text(">_", fontFamily = Mono, fontSize = 30.sp, color = C.onFg, fontWeight = FontWeight.Bold,
-            modifier = Modifier.clip(RoundedCornerShape(18.dp)).background(C.fg).padding(horizontal = 16.dp, vertical = 8.dp))
+            modifier = Modifier.clip(rr(18)).background(C.fg).padding(horizontal = 16.dp, vertical = 8.dp))
         Spacer(Modifier.height(20.dp))
         Text("git.mate", fontSize = 34.sp, fontWeight = FontWeight.Bold, color = C.text)
         Text("Your Instagram + YouTube control room", color = C.mut, fontSize = 15.sp)
@@ -71,16 +71,16 @@ fun LoginScreen(onDone: () -> Unit) {
 
 // ---------------- Inbox ----------------
 @Composable
-fun InboxScreen(open: (JSONObject) -> Unit, openAutoReply: () -> Unit) {
+fun InboxScreen(onBack: () -> Unit, open: (JSONObject) -> Unit, openAutoReply: () -> Unit) {
     val l = rememberLoader { Api.get("/api/inbox") }
     val ar = rememberLoader { Api.get("/api/autoreply") }
-    Page(l) { inboxContent(l.data, ar.data, open, openAutoReply) }
+    Page(l) { inboxContent(l.data, ar.data, onBack, open, openAutoReply) }
 }
 
-fun LazyListScope.inboxContent(d: JSONObject?, ar: JSONObject?, open: (JSONObject) -> Unit, openAutoReply: () -> Unit) {
+fun LazyListScope.inboxContent(d: JSONObject?, ar: JSONObject?, onBack: () -> Unit, open: (JSONObject) -> Unit, openAutoReply: () -> Unit) {
     val convos = d?.optJSONArray("convos").objs()
     val openCount = convos.count { it.optBoolean("can_reply") }
-    item { Header("Inbox", if (d == null) null else "$openCount chats you can reply to now") }
+    item { Header("Instagram chats", if (d == null) null else "$openCount chats you can reply to now", onBack) }
     ar?.optJSONObject("config")?.let { c ->
         item {
             Card(Modifier.fillMaxWidth(), pad = 6) {
@@ -98,7 +98,7 @@ fun LazyListScope.inboxContent(d: JSONObject?, ar: JSONObject?, open: (JSONObjec
 fun ConvoRow(c: JSONObject, onClick: () -> Unit) {
     val last = c.optJSONArray("messages").objs().lastOrNull()
     val name = c.optString("username", "user")
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(rr(18)).clickable(onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Box {
             Avatar(name)
             if (c.optBoolean("can_reply")) Box(Modifier.align(Alignment.BottomEnd).size(14.dp).clip(CircleShape).background(C.bg).padding(2.dp).clip(CircleShape).background(C.ok))
@@ -116,7 +116,7 @@ fun ConvoRow(c: JSONObject, onClick: () -> Unit) {
 }
 
 @Composable
-fun ChatScreen(c: JSONObject, onBack: () -> Unit) {
+fun ChatScreen(c: JSONObject, onBack: () -> Unit, trailing: @Composable (() -> Unit)? = null) {
     val msgs = c.optJSONArray("messages").objs()
     var text by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -125,7 +125,7 @@ fun ChatScreen(c: JSONObject, onBack: () -> Unit) {
     val list = rememberLazyListState()
     LaunchedEffect(msgs.size + sent.size) { list.scrollToItem(maxOf(0, msgs.size + sent.size - 1)) }
     Column(Modifier.fillMaxSize().imePadding()) {
-        Box(Modifier.padding(horizontal = 16.dp)) { Header("@$name", if (c.optBoolean("can_reply")) "Active · you can reply" else "Reply window closed (24h rule)", onBack) }
+        Box(Modifier.padding(horizontal = 16.dp)) { Header("@$name", if (c.optBoolean("can_reply")) "Active · you can reply" else "Reply window closed (24h rule)", onBack, trailing) }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             items(msgs) { m -> Bubble(m.optString("text"), m.optBoolean("me"), istTime(m.str("at"))) }
             items(sent) { t -> Bubble(t, true, "just now") }
@@ -152,52 +152,6 @@ fun Bubble(text: String, me: Boolean, time: String) {
             modifier = Modifier.widthIn(max = 290.dp).clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = if (me) 18.dp else 4.dp, bottomEnd = if (me) 4.dp else 18.dp))
                 .background(if (me) C.fg else C.card).padding(horizontal = 14.dp, vertical = 9.dp))
         Text(time, color = C.mut, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
-    }
-}
-
-// ---------------- More ----------------
-@Composable
-fun MoreScreen(open: (String) -> Unit, onLogout: () -> Unit) {
-    val l = rememberLoader { Api.get("/api/settings") }
-    val act = rememberAction(l)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 120.dp)) {
-        MoreContent(l.data, open, onLogout) { paused -> act({ Api.post("/api/settings", jo("paused" to paused)) }, if (paused) "Auto-posting paused" else "Auto-posting resumed") }
-    }
-}
-
-@Composable
-fun MoreContent(s: JSONObject?, open: (String) -> Unit, onLogout: () -> Unit, setPaused: (Boolean) -> Unit) {
-    val ctx = LocalContext.current
-    Header("More")
-    Card(pad = 16) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(">_", fontFamily = Mono, fontWeight = FontWeight.Bold, color = C.onFg, fontSize = 18.sp, modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(C.fg).padding(horizontal = 12.dp, vertical = 8.dp))
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text("@${s?.str("username") ?: "git.mate"}", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = C.text)
-                Text(if (s?.optBoolean("ig_connected") == false) "Instagram not connected" else "Instagram connected", fontSize = 12.sp, color = if (s?.optBoolean("ig_connected") == false) C.err else C.ok)
-            }
-        }
-        if (s != null) {
-            HorizontalDivider(Modifier.padding(vertical = 10.dp), color = C.line)
-            SwitchRow("Auto-posting", if (s.optBoolean("paused")) "Paused: nothing will post" else "${s.optInt("posts_per_day")} reel a day at the best time", !s.optBoolean("paused")) { setPaused(!it) }
-        }
-    }
-    Section("Manage")
-    Card(pad = 6) {
-        RowItem(Icons.Filled.SmartDisplay, "YouTube", "Shorts auto-upload, times, comment bot", C.yt) { open("youtube") }
-        RowItem(Icons.Filled.Schedule, "Posting time", "Reels per day, time windows, run now", Color(0xFF2563EB)) { open("settings") }
-        RowItem(Icons.Filled.AutoMode, "Auto-reply", "Comment keyword → repo link", C.ok) { open("autoreply") }
-        RowItem(Icons.Filled.Payments, "Orders", "\$9 feature orders + free repos", Color(0xFFD97706)) { open("orders") }
-        RowItem(Icons.AutoMirrored.Filled.ReceiptLong, "Logs", "Every run, post and error", C.mut) { open("logs") }
-    }
-    Section("Theme")
-    Segmented(listOf("system" to "Auto", "light" to "Light", "dark" to "Dark"), ThemeState.mode, { ThemeState.mode = it; Api.saveTheme(it) })
-    Section("App")
-    Card(pad = 6) {
-        RowItem(Icons.Filled.SystemUpdate, "Check for update", "Installed v${BuildConfig.VERSION_NAME}") { UpdateCheck.trigger++ }
-        RowItem(Icons.Filled.Language, "Open web dashboard", Api.base.removePrefix("https://")) { openUrl(ctx, Api.base) }
-        RowItem(Icons.AutoMirrored.Filled.Logout, "Log out", null, C.err) { onLogout() }
     }
 }
 
@@ -247,9 +201,9 @@ fun LazyListScope.youtubeContent(d: JSONObject?, onBack: () -> Unit, act: (suspe
         val err = y.str("error")
         val pub = parseIso(y.str("publish_at"))
         val live = pub != null && pub < System.currentTimeMillis()
-        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(18.dp)).background(C.card)
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(rr(18)).background(C.card)
             .clickable { y.str("yt_id")?.let { openUrl(ctx, "https://www.youtube.com/shorts/$it") } }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            NetImage(y.str("yt_id")?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }, Modifier.size(54.dp, 92.dp).clip(RoundedCornerShape(10.dp)))
+            NetImage(y.str("yt_id")?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }, Modifier.size(54.dp, 92.dp).clip(rr(10)))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Chip(if (err != null) "Failed" else if (live) "Live" else "Scheduled", if (err != null) C.err else if (live) C.ok else C.warn)
@@ -365,7 +319,7 @@ fun LazyListScope.ordersContent(d: JSONObject?, onBack: () -> Unit, act: (suspen
     val orders = d?.optJSONArray("orders").objs().sortedByDescending { it.optString("updated_at") }
     val free = d?.optJSONArray("free").objs().filter { it.optString("status") == "new" }
     val waiting = orders.count { it.optString("status") in listOf("asked", "proof") }
-    item { Header("Orders", "$waiting paid waiting · ${free.size} free repos new", onBack) }
+    item { Header("Orders", "$waiting open requests · ${free.size} free repos new", onBack) }
     item { Section("Paid orders") }
     if (d != null && orders.isEmpty()) item { Empty("No orders yet.") }
     items(orders, key = { "o" + it.optString("id") }) { o ->
@@ -429,7 +383,7 @@ fun LazyListScope.logsContent(d: JSONObject?, onBack: () -> Unit) {
     items(shown) { e ->
         val lv = e.optString("level")
         val col = when (lv) { "ok" -> C.ok; "error" -> C.err; "warn" -> C.warn; else -> C.mut }
-        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(14.dp)).background(C.card).padding(12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(rr(14)).background(C.card).padding(12.dp)) {
             Box(Modifier.padding(top = 5.dp).size(8.dp).clip(CircleShape).background(col))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {

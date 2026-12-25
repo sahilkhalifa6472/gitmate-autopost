@@ -26,8 +26,14 @@ object Api {
         prefs = ctx.getSharedPreferences("gitmate", Context.MODE_PRIVATE)
     }
 
-    val themeMode: String get() = prefs.getString("theme", "system")!!
-    fun saveTheme(m: String) = prefs.edit().putString("theme", m).apply()
+    val themeMode: String get() = prefs.getString("mode", "own")!!
+    fun saveTheme(m: String) = prefs.edit().putString("mode", m).apply()
+
+    val uiName: String get() = prefs.getString("ui", "Cover")!!
+    fun saveUi(n: String) = prefs.edit().putString("ui", n).apply()
+    /** small values for the background check (last research seen...) */
+    fun pref(k: String): String = prefs.getString(k, "") ?: ""
+    fun setPref(k: String, v: String) = prefs.edit().putString(k, v).apply()
 
     fun logout() = prefs.edit().remove("cookie").apply()
 

@@ -7,8 +7,8 @@ plugins {
 }
 
 // Version for OTA updates: bump versionCode for every release (android/release.mjs reads it from here).
-val appVersionCode = 6
-val appVersionName = "1.3.0"
+val appVersionCode = 7
+val appVersionName = "2.0.0"
 
 // Release signing: keystore path + passwords from android/keystore.properties (never committed).
 // Every update MUST be signed with the same keystore, or Android refuses to install it over the old app.
