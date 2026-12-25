@@ -2,6 +2,7 @@ import * as ig from "@/lib/ig";
 import { getConfig, saveConfig, log } from "@/lib/data";
 import { allowed, deny } from "@/lib/guard";
 import { setReplyToken } from "@/lib/replytoken";
+import { hhmm } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -49,7 +50,22 @@ export async function POST(req: Request) {
     if (!w.length) return Response.json({ error: "Windows look wrong, use e.g. 7-9,9-11" }, { status: 400 });
     cfg.windows = w;
   }
-  if (b.posts_per_day != null) cfg.posts_per_day = Math.max(0, Math.min(5, Number(b.posts_per_day) || 0));
+  if (b.posts_per_day != null) {
+    cfg.posts_per_day = Math.max(0, Math.min(5, Number(b.posts_per_day) || 0));
+    // a new number of posts chosen by hand ends the fixed times
+    if (cfg.fixed_times && cfg.fixed_times.length !== cfg.posts_per_day) cfg.fixed_times = undefined;
+  }
+  // fixed_times: minutes of the day (audience timezone), e.g. [1290] = 9:30 PM; [] or null = back to random times in the best windows.
+  // It also sets posts_per_day. Reels with an exact time (queue action "schedule") come on top. Applies from the next day's plan.
+  if (b.fixed_times !== undefined) {
+    const t = b.fixed_times === null ? [] : b.fixed_times;
+    if (!Array.isArray(t) || t.length > 5 || !t.every((m: unknown) => Number.isInteger(m) && (m as number) >= 0 && (m as number) < 1440) || new Set(t).size !== t.length) {
+      return Response.json({ error: "fixed_times must be up to 5 different minutes of the day (0-1439)" }, { status: 400 });
+    }
+    cfg.fixed_times = t.length ? [...t].sort((x: number, y: number) => x - y) : undefined;
+    if (t.length) cfg.posts_per_day = t.length;
+    await log("info", t.length ? `Fixed post times: ${cfg.fixed_times!.map(hhmm).join(", ")} (${cfg.timezone})` : "Fixed post times off");
+  }
   if (typeof b.paused === "boolean") { cfg.paused = b.paused; await log("info", b.paused ? "Auto-posting paused" : "Auto-posting resumed"); }
   await saveConfig(cfg);
   return Response.json({ ok: true, username: cfg.username });

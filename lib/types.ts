@@ -63,6 +63,7 @@ export type Config = {
   timezone: string;
   windows: [number, number][];
   posts_per_day: number;
+  fixed_times?: number[];     // minutes of the day (audience timezone) for the planned slots, set by the weekly study; unset = random times in the best windows
   paused: boolean;
   min_gap_min: number;
   explore: number;

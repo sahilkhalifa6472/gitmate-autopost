@@ -1,5 +1,5 @@
 // The auto-post engine. /api/cron calls tick() every 5 minutes.
-import { notifyLive } from "./orders";
+import { getOrders, notifyLive } from "./orders";
 // Each day in the audience timezone gets a plan of random post times inside the
 // configured windows. A post is done in small steps across ticks (create container -> Instagram
 // processes it -> publish), so no call runs long. Views 12h after a post score its window, and
@@ -51,6 +51,14 @@ export function makePlan(cfg: Config, q: Item[], nowMin: number, count: number):
     if (times.every((t, i) => i === 0 || t.min - times[i - 1].min >= cfg.min_gap_min) || attempt === 199) return times;
   }
   return [];
+}
+
+// Fixed times (cfg.fixed_times): one slot per time, up to 15 minutes later so posts don't land on the exact same minute every day.
+export function fixedPlan(cfg: Config, nowMin: number): PlanSlot[] {
+  return [...(cfg.fixed_times || [])].sort((a, b) => a - b).filter((m) => m > nowMin).map((m) => {
+    const min = Math.min(1439, m + Math.floor(Math.random() * 16));
+    return { min, window: cfg.windows.findIndex(([a, b]) => min >= a * 60 && min < b * 60) };
+  });
 }
 
 // a reel with a fixed date (post_on) goes first on its day, waits before it, and is posted asap if its day was missed
@@ -321,11 +329,15 @@ export async function tick(opts: { source?: string } = {}) {
     if (!plans[day]) {
       const doneToday = q.filter((it) => it.posted_at && !it.trend && tzParts(cfg.timezone, Date.parse(it.posted_at)).day === day).length;
       const count = Math.max(0, cfg.posts_per_day - doneToday);
-      plans[day] = makePlan(cfg, q, min, count);
+      const fixed = !!cfg.fixed_times?.length;
+      plans[day] = fixed ? fixedPlan(cfg, min) : makePlan(cfg, q, min, count);
       // a reel booked for today (paid, post_on) must go out early in the day (7am-12pm New York = evening IST),
       // so it's live on the booked date for the buyer too, wherever they are
+      // (with fixed times only a paid reel may move the slot: the other dated reels keep the chosen time)
       const p0 = plans[day][0];
-      if (p0 && p0.min > 12 * 60 && min < 12 * 60 - 10 && q.some((it) => it.status === "queued" && !isCarousel(it) && !isTimed(it) && it.post_on && it.post_on <= day)) {
+      const booked = q.filter((it) => it.status === "queued" && !isCarousel(it) && !isTimed(it) && it.post_on && it.post_on <= day);
+      if (p0 && p0.min > 12 * 60 && min < 12 * 60 - 10 && booked.length
+        && (!fixed || (await getOrders()).some((o) => booked.some((it) => it.id === o.item_id)))) {
         const lo = Math.max(7 * 60, min + 5), early = lo + Math.floor(Math.random() * Math.max(1, 12 * 60 - lo));
         const w = cfg.windows.findIndex(([a, b]) => early >= a * 60 && early < b * 60);
         plans[day][0] = { window: w < 0 ? 0 : w, min: early };
