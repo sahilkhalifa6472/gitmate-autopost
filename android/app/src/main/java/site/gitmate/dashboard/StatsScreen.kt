@@ -78,13 +78,7 @@ private fun pName(p: String) = when (p) { "ig" -> "Instagram"; "yt" -> "YouTube"
 /** Stats home content (separate from loading so it can be previewed/screenshotted). */
 fun LazyListScope.statsContent(d: JSONObject?, platform: String, range: String, onPlatform: (String) -> Unit, onRange: (String) -> Unit, open: (String?) -> Unit) {
     item {
-        Row(Modifier.padding(top = 8.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Insights", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = C.text)
-                Text(d?.str("updated_at")?.let { "Updated ${ago(it)} · pull down to refresh" } ?: "Instagram + YouTube", fontSize = 13.sp, color = C.mut)
-            }
-            ThemeButton()
-        }
+        Header("Stats", d?.str("updated_at")?.let { "Updated ${ago(it)} · pull down to refresh" } ?: "Instagram + YouTube")
         PlatformTabs(platform, onPlatform)
         Spacer(Modifier.height(8.dp))
         Segmented(listOf("24h" to "24h", "48h" to "48h", "7d" to "7 days"), range, onRange)
@@ -185,12 +179,6 @@ fun LazyListScope.statsContent(d: JSONObject?, platform: String, range: String, 
     }
 }
 
-@Composable
-fun ThemeButton() {
-    val dark = ThemeState.isDark
-    Box(Modifier.size(42.dp).clip(CircleShape).background(C.card).clickable { ThemeState.mode = if (dark) "light" else "dark"; Api.saveTheme(ThemeState.mode) },
-        contentAlignment = Alignment.Center) { Text(if (dark) "☀" else "☾", fontSize = 18.sp, color = C.text) }
-}
 
 @Composable
 fun PlatformTabs(selected: String, onSelect: (String) -> Unit) {
@@ -199,8 +187,8 @@ fun PlatformTabs(selected: String, onSelect: (String) -> Unit) {
             val on = p == selected
             val c = pColor(p)
             Row(
-                Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (on) c.copy(alpha = if (p == "all") 1f else 0.14f) else C.card)
-                    .border(1.5.dp, if (on) c else C.line, RoundedCornerShape(14.dp)).clickable { onSelect(p) }.padding(vertical = 11.dp),
+                Modifier.weight(1f).clip(rr(14)).background(if (on) c.copy(alpha = if (p == "all") 1f else 0.14f) else C.card)
+                    .border(1.5.dp, if (on) c else C.line, rr(14)).clickable { onSelect(p) }.padding(vertical = 11.dp),
                 horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (p != "all") { Box(Modifier.size(9.dp).clip(CircleShape).background(c)); Spacer(Modifier.width(6.dp)) }
@@ -214,7 +202,7 @@ fun PlatformTabs(selected: String, onSelect: (String) -> Unit) {
 fun SplitBar(ig: Long, yt: Long) {
     val sum = (ig + yt).coerceAtLeast(1)
     val igF = (ig.toFloat() / sum).coerceIn(0.02f, 0.98f)
-    Row(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50))) {
+    Row(Modifier.fillMaxWidth().height(10.dp).clip(pill)) {
         Box(Modifier.weight(igF).fillMaxHeight().background(C.ig))
         Box(Modifier.weight(1 - igF).fillMaxHeight().background(C.yt))
     }
@@ -237,7 +225,7 @@ fun Legend(c: Color, name: String, value: String, modifier: Modifier = Modifier)
 @Composable
 fun PlatformCard(p: String, gained: Long, total: Long, posts: Long, best: JSONObject?, modifier: Modifier, onClick: () -> Unit) {
     val c = pColor(p)
-    Column(modifier.clip(RoundedCornerShape(20.dp)).background(C.card).border(1.dp, C.line, RoundedCornerShape(20.dp)).clickable(onClick = onClick)) {
+    Column(modifier.clip(rr(20)).background(C.card).border(1.dp, C.line, rr(20)).clickable(onClick = onClick)) {
         Box(Modifier.fillMaxWidth().height(4.dp).background(c))
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -250,7 +238,7 @@ fun PlatformCard(p: String, gained: Long, total: Long, posts: Long, best: JSONOb
             if (best != null) {
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    NetImage(best.str("thumb"), Modifier.size(26.dp, 40.dp).clip(RoundedCornerShape(6.dp)))
+                    NetImage(best.str("thumb"), Modifier.size(26.dp, 40.dp).clip(rr(6)))
                     Spacer(Modifier.width(8.dp))
                     Column {
                         Text("Best", fontSize = 10.sp, color = C.mut)
@@ -305,12 +293,12 @@ fun BarChart(bars: List<Pair<Long, Long>>, range: String, color: Color, modifier
 @Composable
 fun TopHero(r: JSONObject, onClick: () -> Unit) {
     val p = r.optString("platform")
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(C.card).border(1.5.dp, pColor(p).copy(alpha = 0.6f), RoundedCornerShape(22.dp))
+    Row(Modifier.fillMaxWidth().clip(rr(22)).background(C.card).border(1.5.dp, pColor(p).copy(alpha = 0.6f), rr(22))
         .clickable(onClick = onClick).padding(12.dp)) {
         Box {
-            NetImage(r.str("thumb"), Modifier.size(104.dp, 168.dp).clip(RoundedCornerShape(14.dp)))
+            NetImage(r.str("thumb"), Modifier.size(104.dp, 168.dp).clip(rr(14)))
             Text("#1", color = C.onFg, fontWeight = FontWeight.Bold, fontSize = 13.sp,
-                modifier = Modifier.padding(6.dp).clip(RoundedCornerShape(8.dp)).background(C.fg).padding(horizontal = 7.dp, vertical = 2.dp))
+                modifier = Modifier.padding(6.dp).clip(rr(8)).background(C.fg).padding(horizontal = 7.dp, vertical = 2.dp))
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f).heightIn(min = 168.dp)) {
@@ -333,11 +321,11 @@ fun TopRow(rank: Int, r: JSONObject, maxGain: Long, onClick: () -> Unit) {
     val p = r.optString("platform")
     val frac = (r.optLong("gained").toFloat() / maxGain).coerceIn(0f, 1f)
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.card).clickable(onClick = onClick).padding(10.dp).animateContentSize(),
+        Modifier.fillMaxWidth().clip(rr(18)).background(C.card).clickable(onClick = onClick).padding(10.dp).animateContentSize(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("$rank", fontFamily = Mono, color = if (rank <= 3) C.text else C.mut, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.width(26.dp))
-        NetImage(r.str("thumb"), Modifier.size(46.dp, 72.dp).clip(RoundedCornerShape(10.dp)))
+        NetImage(r.str("thumb"), Modifier.size(46.dp, 72.dp).clip(rr(10)))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -349,8 +337,8 @@ fun TopRow(rank: Int, r: JSONObject, maxGain: Long, onClick: () -> Unit) {
             }
             Text(r.optString("title"), color = C.text, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 3.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(50)).background(C.card2)) {
-                    Box(Modifier.fillMaxWidth(frac.coerceAtLeast(0.02f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(pColor(p)))
+                Box(Modifier.weight(1f).height(6.dp).clip(pill).background(C.card2)) {
+                    Box(Modifier.fillMaxWidth(frac.coerceAtLeast(0.02f)).fillMaxHeight().clip(pill).background(pColor(p)))
                 }
                 Spacer(Modifier.width(10.dp))
                 Text("+${fmtNum(r.num("gained"))}", color = C.text, fontFamily = Mono, fontSize = 13.sp, fontWeight = FontWeight.Bold)

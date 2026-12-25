@@ -45,7 +45,7 @@ fun QueueScreen(open: (JSONObject) -> Unit) {
     Box(Modifier.fillMaxSize()) {
         Page(l) { queueContent(l.data, open) }
         ExtendedFloatingActionButton(
-            onClick = { adding = true }, containerColor = C.fg, contentColor = C.onFg, shape = RoundedCornerShape(18.dp),
+            onClick = { adding = true }, containerColor = C.fg, contentColor = C.onFg, shape = rr(18),
             icon = { Icon(Icons.Filled.Add, null) }, text = { Text("New reel", fontWeight = FontWeight.SemiBold) },
             modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 18.dp, bottom = 100.dp),
         )
@@ -87,7 +87,7 @@ private fun JSONObject.video(): String? = str("video_url").takeIf { !optBoolean(
 fun UpNextCard(it: JSONObject, next: JSONObject?, onClick: () -> Unit) {
     val at = next?.str("at")
     val posting = it.optString("status") == "posting"
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(C.card).border(1.dp, C.line, RoundedCornerShape(24.dp)).clickable(onClick = onClick).padding(12.dp)) {
+    Row(Modifier.fillMaxWidth().clip(rr(24)).background(C.card).border(1.dp, C.line, rr(24)).clickable(onClick = onClick).padding(12.dp)) {
         ReelThumb(it.str("thumb"), it.video(), it.optLong("cover_offset_ms", 2500), Modifier.size(96.dp, 170.dp),
             it.optDouble("duration_sec").takeIf { d -> !d.isNaN() }?.let { d -> "${d.toInt()}s" })
         Spacer(Modifier.width(14.dp))
@@ -113,7 +113,7 @@ fun UpNextCard(it: JSONObject, next: JSONObject?, onClick: () -> Unit) {
 fun QueueRow(it: JSONObject, position: Int?, onClick: () -> Unit) {
     val st = it.optString("status")
     val stats = it.optJSONObject("latest")
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(C.card).clickable(onClick = onClick).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(rr(20)).background(C.card).clickable(onClick = onClick).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
         ReelThumb(it.str("thumb"), it.video(), it.optLong("cover_offset_ms", 2500), Modifier.size(58.dp, 100.dp), play = false)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -143,7 +143,7 @@ fun VideoPlayer(url: String?, thumb: String?, atMs: Long, modifier: Modifier) {
     var muted by remember { mutableStateOf(true) }
     var player by remember { mutableStateOf<android.media.MediaPlayer?>(null) }
     val preview = LocalInspectionMode.current || Img.offline
-    Box(modifier.clip(RoundedCornerShape(22.dp)).background(Color.Black)) {
+    Box(modifier.clip(rr(22)).background(Color.Black)) {
         if (url != null && !preview) AndroidView(factory = { ctx ->
             VideoView(ctx).apply {
                 setVideoURI(Uri.parse(url))
@@ -155,7 +155,7 @@ fun VideoPlayer(url: String?, thumb: String?, atMs: Long, modifier: Modifier) {
         if (!playing) NetImage(thumb, Modifier.fillMaxSize(), url, atMs)
         if (!playing && url != null && !preview) CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.align(Alignment.Center).size(34.dp))
         if (url == null && thumb == null) Text("No video saved for this reel", color = Color.White, fontSize = 13.sp, modifier = Modifier.align(Alignment.Center))
-        if (playing || preview) Row(Modifier.align(Alignment.BottomEnd).padding(10.dp).clip(RoundedCornerShape(50)).background(Color(0x88000000)).padding(horizontal = 10.dp, vertical = 6.dp),
+        if (playing || preview) Row(Modifier.align(Alignment.BottomEnd).padding(10.dp).clip(pill).background(Color(0x88000000)).padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Icon(if (muted) Icons.Filled.VolumeOff else Icons.Filled.VolumeUp, null, tint = Color.White, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(5.dp))
@@ -270,7 +270,7 @@ fun AddReelSheet(onClose: () -> Unit, onAdded: () -> Unit) {
             Text("New reel", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = C.text)
             Text("Upload a finished video. It posts at the next best time.", fontSize = 13.sp, color = C.mut)
             Spacer(Modifier.height(14.dp))
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.card).border(1.5.dp, if (video == null) C.line else C.ok, RoundedCornerShape(18.dp))
+            Row(Modifier.fillMaxWidth().clip(rr(18)).background(C.card).border(1.5.dp, if (video == null) C.line else C.ok, rr(18))
                 .clickable { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconTile(if (video == null) Icons.Filled.VideoLibrary else Icons.Filled.CheckCircle, if (video == null) C.text else C.ok)
                 Spacer(Modifier.width(12.dp))

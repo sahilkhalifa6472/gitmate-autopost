@@ -199,8 +199,8 @@ private fun LazyListScope.ranked(title: String, rows: List<Pair<String, Long>>, 
                 Text(fmtNum(n), color = C.text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 if (total > 0) Text("${Math.round(n * 100.0 / total)}%", color = C.mut, fontSize = 13.sp, textAlign = TextAlign.End, modifier = Modifier.width(42.dp))
             }
-            Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(6.dp).clip(RoundedCornerShape(4.dp)).background(C.card2)) {
-                if (n > 0) Box(Modifier.fillMaxWidth((n.toFloat() / max).coerceAtLeast(0.012f)).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(barColor))
+            Box(Modifier.padding(top = 5.dp).fillMaxWidth().height(6.dp).clip(rr(4)).background(C.card2)) {
+                if (n > 0) Box(Modifier.fillMaxWidth((n.toFloat() / max).coerceAtLeast(0.012f)).fillMaxHeight().clip(rr(4)).background(barColor))
             }
         }
     }

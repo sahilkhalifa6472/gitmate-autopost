@@ -16,7 +16,7 @@ const STATS_AT_HOURS = [12, 24, 72, 168];
 const POST_WINDOW_MIN = 120;     // a missed time still posts within 2h
 const MAX_TRIES = 3;
 const PROCESS_TIMEOUT_MIN = 40;  // give Instagram this long to process a video
-const CAROUSEL_DEFAULT_MIN = 10 * 60 + 30; // weekly carousel: 10:30 AM New York (9 PM IST) on its day
+export const CAROUSEL_DEFAULT_MIN = 10 * 60 + 30; // weekly carousel: 10:30 AM New York (9 PM IST) on its day
 
 export function windowScores(cfg: Config, q: Item[]) {
   const w = cfg.windows.map(() => ({ n: 0, views: 0 }));
