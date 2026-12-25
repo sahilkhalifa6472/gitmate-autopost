@@ -18,7 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const newestPost = posts.map((p) => t(p.updatedAt || p.publishedAt)).filter(Boolean).sort((a, b) => +b! - +a!)[0] || newest;
   const main: [string, number, "daily" | "weekly" | "monthly"][] = [
     ["", 1, "daily"], ...(settings.mode === "live" ? [] : [["/explore", 0.7, "daily"] as [string, number, "daily"]]),
-    ["/blog", 0.8, "daily"], ["/collections", 0.7, "weekly"], ["/search", 0.6, "daily"], ["/feature", 0.6, "monthly"], ["/submit", 0.5, "monthly"], ["/privacy", 0.2, "monthly"], ["/terms", 0.2, "monthly"],
+    ["/blog", 0.8, "daily"], ["/collections", 0.7, "weekly"], ["/search", 0.6, "daily"], ["/feature", 0.6, "monthly"], ["/submit", 0.5, "monthly"], ["/about", 0.4, "monthly"], ["/contact", 0.3, "monthly"], ["/privacy", 0.2, "monthly"], ["/terms", 0.2, "monthly"], ["/disclaimer", 0.2, "monthly"],
   ];
   const pages = main.map(([p, priority, changeFrequency]) => ({ url: `${SITE}${p}`, lastModified: p === "/blog" ? newestPost : p === "" || p === "/explore" ? newest : undefined, changeFrequency, priority }));
   const repoPages = repos.map((r) => ({
@@ -30,6 +30,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     images: [...new Set([r.art?.og || "", r.cover, ...r.images].filter(isPic))].slice(0, 5).map(abs).map(xml),
   }));
   const colPages = cols.map((c) => ({ url: `${SITE}/c/${c.id}`, lastModified: newest, changeFrequency: "weekly" as const, priority: 0.6 }));
-  const blogPages = posts.map((p) => ({ url: `${SITE}/blog/${p.slug}`, lastModified: new Date(p.updatedAt || p.publishedAt), changeFrequency: (p.kind === "list" ? "weekly" : "monthly") as "weekly" | "monthly", priority: p.kind === "weekly" || p.kind === "list" ? 0.8 : 0.7 }));
+  const blogPages = posts.filter((p) => !(p.auto && p.kind === "repo")).map((p) => ({ url: `${SITE}/blog/${p.slug}`, lastModified: new Date(p.updatedAt || p.publishedAt), changeFrequency: (p.kind === "list" ? "weekly" : "monthly") as "weekly" | "monthly", priority: p.kind === "weekly" || p.kind === "list" ? 0.8 : 0.7 }));
   return [...pages, ...repoPages, ...colPages, ...blogPages];
 }

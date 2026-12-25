@@ -54,11 +54,13 @@ export type Settings = {
   instagram: string;
   tplDesktop?: string;     // listing page template on PC
   tplPhone?: string;       // listing page template on phones
+  adsense?: string;        // AdSense publisher id "ca-pub-1234567890123456" (empty = no ad code, no ads.txt)
+  contactEmail?: string;   // public contact email on /contact, /privacy and /about
 };
 export type Collection = { id: string; title: string; blurb: string; slugs: string[] };
 export const DEFAULT_SETTINGS: Settings = {
   mode: "live", launchAt: "2026-12-27T14:30:00.000Z", offerEndsAt: "2027-01-03T18:29:00.000Z",
-  price: 9, regular: 19, bogo: true, offerSpots: 25, payLink: "", instagram: "git.mate", tplDesktop: "classic", tplPhone: "classic",
+  price: 9, regular: 19, bogo: true, offerSpots: 25, payLink: "", instagram: "git.mate", tplDesktop: "classic", tplPhone: "classic", contactEmail: "gitmate72@gmail.com",
 };
 export const CATEGORIES = ["Files", "Sharing", "TV & media", "Downloads", "Productivity", "Remote access", "Screenshots", "Sync", "Cleanup", "Audio", "AI tools", "Dev tools", "Security", "Design", "Other"];
 export const PLATFORMS = ["Windows", "Mac", "Linux", "Android", "iOS", "Android TV", "Web", "CLI"];

@@ -56,7 +56,7 @@ export function Footer({ ig }: { ig: string }) {
         <div><b>Explore</b><Link href="/">Trending</Link><Link href="/search?sort=new">New this week</Link><Link href="/search?sort=stars">Most starred</Link><Link href="/collections">Collections</Link><Link href="/blog">Blog</Link><Link href="/blog?t=weekly">Top repos this week</Link></div>
         <div><b>Apps for</b><Link href="/search?p=Windows">Windows</Link><Link href="/search?p=Mac">Mac</Link><Link href="/search?p=Android">Android</Link><Link href="/search?p=Linux">Linux</Link></div>
         <div><b>Builders</b><Link href="/feature">Get featured</Link><Link href="/submit">Submit a repo</Link></div>
-        <div><b>git.mate</b><a href={`https://instagram.com/${ig}`}>Instagram</a><a href="https://www.youtube.com/@gitmatedev">YouTube</a><Link href="/feature#faq">Questions</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></div>
+        <div><b>git.mate</b><a href={`https://instagram.com/${ig}`}>Instagram</a><a href="https://www.youtube.com/@gitmatedev">YouTube</a><Link href="/about">About</Link><Link href="/contact">Contact</Link><Link href="/feature#faq">Questions</Link><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/disclaimer">Disclaimer</Link></div>
       </div>
       <div className="big" aria-hidden="true">git.mate</div>
     </footer>
