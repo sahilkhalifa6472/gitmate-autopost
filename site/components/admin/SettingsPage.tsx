@@ -12,6 +12,7 @@ export default function SettingsPage({ d, reload, flash, setDirty }: Shared & { 
   const date = (f: "launchAt" | "offerEndsAt") => ({ type: "datetime-local", value: toLocal(s[f]), onChange: (e: React.ChangeEvent<HTMLInputElement>) => { if (e.target.value) set({ [f]: new Date(e.target.value).toISOString() }); } });
   const num = (f: "price" | "regular" | "offerSpots" | "inrRate", step = "1") => ({ type: "number", min: 0, step, inputMode: "decimal" as const, value: s[f] || (f === "inrRate" ? "" : 0), onChange: (e: React.ChangeEvent<HTMLInputElement>) => set({ [f]: +e.target.value }) });
   const india = (s.indiaPay || "").trim(), indiaOk = india && (UPI_ID.test(india) || /^https:\/\//.test(india));
+  const ads = (s.adsense || "").trim(), adsOk = /^(?:ca-)?pub-\d{10,20}$/.test(ads);
   async function save() {
     setBusy(true);
     try { const j = await post("/api/admin/settings", s); setS(j.settings); setChanged(false); setDirty(false); flash("Settings saved"); await reload(); } catch (e: any) { flash(e.message); }
@@ -25,6 +26,11 @@ export default function SettingsPage({ d, reload, flash, setDirty }: Shared & { 
           <Switch title="Site is live" hint={d.locked ? `The countdown stays until ${when(d.opensAt)} even when this is on` : "Off = the home page shows a teaser"} on={s.mode === "live"} set={(v) => set({ mode: v ? "live" : "teaser" })} />
           {s.mode !== "live" && <label className="ad-f"><b>Teaser countdown ends</b><input {...date("launchAt")} /></label>}
           <label className="ad-f"><b>Instagram handle</b><input value={s.instagram} onChange={(e) => set({ instagram: e.target.value })} autoCapitalize="off" /></label>
+          <label className="ad-f"><b>Contact email</b><small>Shown on the Contact, About and Privacy pages</small><input type="email" value={s.contactEmail || ""} onChange={(e) => set({ contactEmail: e.target.value })} placeholder="you@email.com" /></label>
+        </Box>
+        <Box title="Ads" hint={adsOk ? "The AdSense code and /ads.txt are on the site" : "Empty = no ads on the site"}>
+          <label className="ad-f"><b>AdSense publisher ID</b><small>From your AdSense account</small><input value={s.adsense || ""} onChange={(e) => set({ adsense: e.target.value })} placeholder="ca-pub-1234567890123456" autoCapitalize="off" /></label>
+          {ads && !adsOk && <p className="ad-note bad">This must look like ca-pub-1234567890123456</p>}
         </Box>
         <Box title="Price">
           <div className="ad-two">

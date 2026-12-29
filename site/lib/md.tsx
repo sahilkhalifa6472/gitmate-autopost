@@ -1,5 +1,5 @@
 // Small, safe markdown -> React renderer for blog posts (no raw HTML is ever injected).
-// Blocks: ## h2, ### h3, paragraphs, - / 1. lists, > quote, ``` code, ![alt](img), ::repo <slug>, ::cta
+// Blocks: ## h2, ### h3, paragraphs, - / 1. lists, > quote, ``` code, | tables |, ![alt](img), ::repo <slug>, ::cta
 // Inline: **bold**, *italic*, `code`, [text](url)
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -65,6 +65,13 @@ export function renderMd(md: string, embed: (kind: "repo" | "cta", arg: string, 
       while (i < lines.length && lines[i].trim().startsWith(">")) buf.push(lines[i++].trim().replace(/^>\s?/, ""));
       out.push(<blockquote key={key()}>{buf.join("\n").split(/\n\s*\n/).map((p, j) => <p key={j}>{inline(p)}</p>)}</blockquote>); continue;
     }
+    if (t.startsWith("|") && i + 1 < lines.length && /^\|?\s*:?-{2,}/.test(lines[i + 1].trim())) {
+      const cells = (s: string) => s.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+      const head = cells(t); i += 2; const rows: string[][] = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) rows.push(cells(lines[i++]));
+      out.push(<div className="tblw" key={key()}><table><thead><tr>{head.map((c, j) => <th key={j}>{inline(c, "h" + j)}</th>)}</tr></thead><tbody>{rows.map((r, k) => <tr key={k}>{r.map((c, j) => <td key={j}>{inline(c, `c${k}-${j}`)}</td>)}</tr>)}</tbody></table></div>);
+      continue;
+    }
     if (/^([-*]|\d+\.)\s+/.test(t)) {
       const ordered = /^\d+\./.test(t); const items: string[] = [];
       while (i < lines.length && /^([-*]|\d+\.)\s+/.test(lines[i].trim())) items.push(lines[i++].trim().replace(/^([-*]|\d+\.)\s+/, ""));
@@ -72,7 +79,7 @@ export function renderMd(md: string, embed: (kind: "repo" | "cta", arg: string, 
       out.push(<L key={key()}>{items.map((it, j) => <li key={j}>{inline(it, "l" + j)}</li>)}</L>); continue;
     }
     const buf: string[] = [];
-    while (i < lines.length && lines[i].trim() && !/^(#{2,3}\s|```|>|::|!\[|[-*]\s|\d+\.\s)/.test(lines[i].trim())) buf.push(lines[i++].trim());
+    while (i < lines.length && lines[i].trim() && !/^(#{2,3}\s|```|>|::|!\[|[-*]\s|\d+\.\s|\|)/.test(lines[i].trim())) buf.push(lines[i++].trim());
     if (!buf.length) { buf.push(t); i++; }
     out.push(<p key={key()}>{inline(buf.join(" "))}</p>);
   }
