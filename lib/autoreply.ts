@@ -8,6 +8,7 @@ import { toListing, buttonFor } from "./listing";
 import { noteInbound, salesReply, getSales, hasKey } from "./salesai";
 import { get, set, setAdd, setHas, setHasMany, setRemove, pushList, getList, lock, unlock } from "./store";
 import { getConfig, getQueue, log } from "./data";
+import { dmBlocked } from "./dmguard";
 import { ArEvent, AutoReplyConfig, DEFAULT_AR, Item } from "./types";
 
 export async function getAr(): Promise<AutoReplyConfig> {
@@ -59,10 +60,12 @@ async function weekCards(q: Item[], link: string): Promise<ig.CardEl[] | null> {
 }
 
 // the link(s) as plain text for a public comment ("week:<id>" = every repo of a carousel)
-async function linkText(q: Item[], link: string) {
+async function linkText(q: Item[], link: string, max = 0) {
   if (!link.startsWith(WEEK)) return toListing(link);
   const it = q.find((i) => i.id === Number(link.slice(WEEK.length)));
-  return (await Promise.all((it?.links || []).map((l) => toListing(l.url)))).join("\n");
+  const urls = await Promise.all((it?.links || []).map((l) => toListing(l.url)));
+  if (max && urls.length > max) return [...urls.slice(0, max - 1), `(+${urls.length - max + 1} more in our comment on this post)`].join("\n");
+  return urls.join("\n");
 }
 
 // DMs blocked: answer under the comment itself, with the repo link in the text
@@ -70,9 +73,15 @@ async function publicLinkReply(ctx: Ctx, c: ig.IgComment, m: { id: string }, lin
   if (ctx.scan) await new Promise((r) => setTimeout(r, 7000 + Math.random() * 4000)); // the cron scan: 7-11s between replies
   else if (!(await lock("ar_pub_gap", 20))) return false; // webhook: at most one public reply per 20s (the scan picks up the rest)
   const { ar, tok, q } = ctx;
+  if (await setHas("ar_done", c.id)) return false; // the webhook answered it while we waited
   const user = c.from?.username || c.username || "";
-  const texts = ar.link_replies?.length ? ar.link_replies : DEFAULT_AR.link_replies!;
-  const msg = fill(pick(texts, c.id), { username: user ? "@" + user : "", link: await linkText(q, link), title: title.split(":")[0] || "the repo" }).trim();
+  // one link per person per post: a second comment from them doesn't get the same reply again
+  const once = user ? `${m.id}:${user}` : "";
+  if (once && (await setHas("ar_pub_users", once))) { await setAdd("ar_done", c.id); return false; }
+  // DMs blocked: the reply must carry the link itself, so skip saved texts without {link}
+  const saved = (ar.link_replies || []).filter((t) => !ctx.dmOff || t.includes("{link}"));
+  const texts = saved.length ? saved : DEFAULT_AR.link_replies!;
+  const msg = fill(pick(texts, c.id), { username: user ? "@" + user : "", link: await linkText(q, link, 5), title: title.split(":")[0] || "the repo" }).trim();
   try { await ig.replyToComment(c.id, tok, msg); }
   catch (e: any) {
     if (isFatal(e.message)) throw e;
@@ -81,6 +90,7 @@ async function publicLinkReply(ctx: Ctx, c: ig.IgComment, m: { id: string }, lin
     return false;
   }
   await setAdd("ar_done", c.id);
+  if (once) await setAdd("ar_pub_users", once);
   await event({ kind: "comment", username: user, text: c.text.slice(0, 200), media_id: m.id, status: "sent", note: "link in public reply" });
   return true;
 }
@@ -108,7 +118,7 @@ async function postLinkComments(ctx: Ctx, all: ig.IgMedia[], max = 4) {
 }
 
 type Pending = { link: string; title: string; thumb?: string; user: string; at: number };
-type Ctx = { scan?: boolean; cfg: Awaited<ReturnType<typeof getConfig>> & { ig_user_id: string }; ar: AutoReplyConfig; tok: string; q: Item[]; pending: Record<string, Pending> };
+type Ctx = { scan?: boolean; dmOff: boolean; cfg: Awaited<ReturnType<typeof getConfig>> & { ig_user_id: string }; ar: AutoReplyConfig; tok: string; q: Item[]; pending: Record<string, Pending> };
 const GATE_RE = /link|follow|done|yes|send|ok/i;
 
 // Follow gate step 2: they tapped "Send me the link" / "I followed" (or typed LINK / DONE) -> check follow, then send the link card
@@ -149,7 +159,7 @@ async function handleGateDM(ctx: Ctx, m: { mid: string; fromId: string; username
 // One "gitmate" comment: gate DM (or link card), then a public reply. true = sent, false = failed (marked done)
 async function handleComment(ctx: Ctx, c: ig.IgComment, m: { id: string; thumbnail_url?: string }, link: string, title: string): Promise<boolean> {
   const { cfg, ar, tok, pending } = ctx;
-  if (ar.link_in_comment) return publicLinkReply(ctx, c, m, link, title);
+  if (ar.link_in_comment || ctx.dmOff) return publicLinkReply(ctx, c, m, link, title);
   link = await toListing(link); // git.mate listing page, not GitHub
   const gate = ar.enabled && ar.follow_gate !== false;
   const user = c.from?.username || c.username || "";
@@ -187,6 +197,9 @@ async function handleComment(ctx: Ctx, c: ig.IgComment, m: { id: string; thumbna
   } catch (e: any) {
     // Instagram refused the link itself: stop and keep the comment unanswered (sending to others would fail the same way)
     if (isFatal(e.message) || /2534122|Link can.t be shared/i.test(e.message)) throw e;
+    // the DM didn't go through (private replies refused, DM ban...): give the link under the comment instead.
+    // 2534023 = this comment already got a private reply, so there is nothing more to send
+    if (!/2534023/.test(e.message)) { ctx.dmOff = ctx.dmOff || (await dmBlocked()); return publicLinkReply({ ...ctx, dmOff: true }, c, m, link, title); }
     await setAdd("ar_done", c.id);
     await event({ kind: "comment", username: user, text: c.text.slice(0, 200), media_id: m.id, status: "failed", note: e.message.slice(0, 600) });
     return false;
@@ -211,7 +224,7 @@ export async function handleWebhook(body: any) {
   if (!tok || !cfg.ig_user_id) return { ok: false, note: "not connected" };
   const kw = ar.keyword.trim().toLowerCase();
   const pending = await get<Record<string, Pending>>("ar_pending", {});
-  const ctx: Ctx = { cfg: cfg as Ctx["cfg"], ar, tok, q: await getQueue(), pending };
+  const ctx: Ctx = { cfg: cfg as Ctx["cfg"], ar, tok, q: await getQueue(), pending, dmOff: await dmBlocked() };
   let sent = 0;
   try {
     for (const entry of body?.entry || []) {
@@ -243,6 +256,7 @@ export async function handleWebhook(body: any) {
           catch (e: any) { await log("error", `Orders: ${e.message}`); }
         }
         const mid = String(msg?.mid || pb?.mid || `${ev.sender.id}:${ev.timestamp}`);
+        if (ctx.dmOff) continue; // no DM can go out: the message is saved above, nothing to send
         if (pending[ev.sender.id] && (/^GM_/.test(payload) || GATE_RE.test(text))) { if (await handleGateDM(ctx, { mid, fromId: String(ev.sender.id), text, payload })) sent++; continue; }
         // anything else (questions, "yes", "how much?"...): the AI lead chat answers a few minutes later, if it's on
         if (msg?.mid && !payload && (text || msg.attachments?.length)) await salesReply({ igsid: String(ev.sender.id), mid, text: text || "[photo/attachment]" });
@@ -254,6 +268,36 @@ export async function handleWebhook(body: any) {
     await log("error", `Auto-reply webhook: ${e.message}`);
     return { ok: false, error: e.message, sent };
   }
+}
+
+// After a DM ban: people of the last days whose link never arrived (the DM failed, or they still had to tap/follow in a DM
+// that we can't answer now) go back to "unanswered", so the scan replies with the link under their comment.
+export async function requeueMissed(dry = false) {
+  const ar = await getAr(), cfg = await getConfig();
+  const tok = ig.replyTokenFor(cfg);
+  if (!tok || !cfg.ig_user_id) return { error: "not connected" };
+  const since = Date.now() - Math.min(7, ar.days) * 864e5;
+  const pend = new Set(Object.values(await get<Record<string, Pending>>("ar_pending", {})).map((p) => p.user).filter(Boolean));
+  const want = new Map<string, Set<string>>(); // media id -> "user|text"
+  for (const e of await arEvents(600)) {
+    if (e.kind !== "comment" || !e.media_id || !e.username || e.username === cfg.username || Date.parse(e.at) < since) continue;
+    const missed = (e.status === "failed" && !/2534023|public link reply/.test(e.note || "")) || (e.status === "sent" && /asked to tap/.test(e.note || "") && pend.has(e.username));
+    if (missed) want.set(e.media_id, (want.get(e.media_id) || new Set()).add(`${e.username}|${e.text}`));
+  }
+  const found: { user: string; text: string; media_id: string }[] = [];
+  const errors: string[] = [];
+  await Promise.all([...want].map(async ([mediaId, keys]) => {
+    try {
+      for (const c of await ig.listComments(mediaId, tok, since)) {
+        const user = c.from?.username || c.username || "";
+        if (Date.parse(c.timestamp) < since || !keys.has(`${user}|${(c.text || "").slice(0, 200)}`)) continue;
+        if (!dry) await setRemove("ar_done", c.id);
+        found.push({ user, text: c.text.slice(0, 60), media_id: mediaId });
+      }
+    } catch (e: any) { errors.push(`${mediaId}: ${e.message.slice(0, 150)}`); }
+  }));
+  if (!dry && found.length) { await set("ar_ccount", {}); await log("info", `Auto-reply: ${found.length} missed comment(s) go back in line for a link reply`); }
+  return { requeued: found.length, dry, found, errors };
 }
 
 export async function runAutoReply(opts: { force?: boolean } = {}) {
@@ -271,16 +315,18 @@ export async function runAutoReply(opts: { force?: boolean } = {}) {
     if (!kw) return { ok: false, note: "no keyword" };
     const sinceMs = Date.now() - Math.min(7, ar.days) * 864e5;
     const budget = Math.max(1, Math.min(50, ar.max_per_run));
-    const timeLeft = () => Date.now() - t0 < 40e3;
+    const dmOff = await dmBlocked();
+    const pub = !!ar.link_in_comment || dmOff; // link goes in the public reply
+    const timeLeft = () => Date.now() - t0 < (pub ? 28e3 : 40e3); // one public reply can wait up to ~20s for its gap
 
     const pending = await get<Record<string, Pending>>("ar_pending", {});
     for (const [k, v] of Object.entries(pending)) if (Date.now() - v.at > 7 * 864e5) delete pending[k];
-    const gate = ar.enabled && ar.follow_gate !== false;
+    const gate = ar.enabled && ar.follow_gate !== false && !dmOff;
 
-    const ctx: Ctx = { scan: true, cfg: cfg as Ctx["cfg"], ar, tok, q, pending };
+    const ctx: Ctx = { scan: true, dmOff, cfg: cfg as Ctx["cfg"], ar, tok, q, pending };
     // with webhooks working, DMs arrive instantly: the cron only scans as a slow safety net (saves Meta's hourly app limit)
     const hooked = !opts.force && Date.now() - Date.parse(ar.webhook_at || "") < 6 * 3600e3;
-    if (!hooked || (await lock("ar_scan", (ar.link_in_comment ? 10 : 25) * 60))) { // public replies: scan every 10 min to clear the backlog slowly
+    if (!hooked || (await lock("ar_scan", (pub ? 10 : 25) * 60))) { // public replies: scan every 10 min to clear the backlog slowly
     // Step 2 of the follow gate: they tapped "Send me the link" / "I followed" -> check follow, then send the link card
     if (gate && Object.keys(pending).length) {
       for (const cv of await ig.conversations(cfg.ig_user_id, tok, 25)) {
@@ -331,7 +377,7 @@ export async function runAutoReply(opts: { force?: boolean } = {}) {
 
     // the AI salesman answers DMs itself (and sends repo cards), so the fixed keyword DM would only double it
     const aiDm = (await getSales()).enabled && (await hasKey());
-    if (ar.dm_enabled && !aiDm && timeLeft() && sent < budget) {
+    if (ar.dm_enabled && !dmOff && !aiDm && timeLeft() && sent < budget) {
       const posted = q.filter((i) => i.status === "posted" && i.kind !== "carousel" && i.link).sort((a, b) => Date.parse(b.posted_at || "") - Date.parse(a.posted_at || "")).slice(0, 3);
       const links = posted.map((i) => `• ${i.title.split(":")[0]}: ${i.link}`).join("\n") || ar.default_link;
       for (const cv of await ig.conversations(cfg.ig_user_id, tok, 25)) {
@@ -359,7 +405,7 @@ export async function runAutoReply(opts: { force?: boolean } = {}) {
     fresh.last_error = undefined;
     fresh.sent_total = (fresh.sent_total || 0) + sent;
     await saveAr(fresh);
-    if (sent) await log("ok", `Auto-reply: sent ${sent} DM(s)${seen > sent ? `, ${seen - sent} more waiting for the next run` : ""}`);
+    if (sent) await log("ok", `Auto-reply: sent ${sent} ${pub ? "comment reply(s) with the link" : "DM(s)"}${seen > sent ? `, ${seen - sent} more waiting for the next run` : ""}`);
     return { ok: true, sent, waiting: Math.max(0, seen - sent) };
   } catch (e: any) {
     const fresh = await getAr();

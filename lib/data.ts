@@ -22,6 +22,14 @@ export async function log(level: LogEntry["level"], msg: string, id?: number) {
   await pushLog(e);
 }
 
+// While Instagram blocks our DMs, a caption must not promise one: "I'll DM you the link (follow first...)" -> reply under the comment
+export function noDmCaption(caption: string) {
+  return caption
+    .split("\n").filter((l) => !/^\s*Instagram only lets us DM followers/i.test(l)).join("\n")
+    .replace(/(Comment GITMATE and I'll )(?:DM|send) you ([^\n]+?)(?:\s*👇)?(?:\s*\(follow first[^)]*\))?(?=\s*(?:\n|$))/gi, "$1reply with $2 under your comment 👇")
+    .replace(/\n{3,}/g, "\n\n");
+}
+
 // Caption cleanup: hashtags appended, max 30 tags, 2200 chars
 export function igCaption(caption: string, hashtags: string[] = []) {
   let cap = caption.trim();

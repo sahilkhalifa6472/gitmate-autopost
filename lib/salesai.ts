@@ -9,7 +9,7 @@ import * as ig from "./ig";
 import { get, set, lock, unlock, pushList, getList } from "./store";
 import { getConfig, getQueue, log } from "./data";
 import { getOrders, Order } from "./orders";
-import { COMMERCIAL } from "./dmguard";
+import { COMMERCIAL, dmBlocked } from "./dmguard";
 import { toListing, buttonFor } from "./listing";
 import { isOpen, OPEN_CARD, SITE_URL } from "./launch";
 
@@ -303,6 +303,7 @@ async function launchCards() {
 
 // Cron (every 5 min): send the replies that are due, a couple per run, inside the 24h window and the guard caps.
 export async function leadTick(opts: { until?: number } = {}) {
+  if (await dmBlocked()) return { skipped: "DMs blocked by Instagram" }; // don't spend AI calls on replies that can't go out
   // waiting cards (reel date etc.) go out first, whenever the person's 24h window is open (AI on or off)
   for (const l of Object.values(await getLeads()).filter((x) => x.card && x.last_in && Date.now() - Date.parse(x.last_in) < WINDOW_MS)
     .sort((a, b) => a.last_in!.localeCompare(b.last_in!)).slice(0, 2)) {

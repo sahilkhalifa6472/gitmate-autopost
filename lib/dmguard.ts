@@ -9,7 +9,9 @@
 //  - commercial words (payment, crypto, wallet, price) blocked in automated DMs unless allowed
 //    (git.mate got "prohibited commercial practices" restriction from automated paid offers + crypto address)
 //  - error backoff: rate-limit errors -> cooldown that doubles each time (30m, 1h, 2h... max 24h)
-//  - block/restriction errors -> LOCKDOWN 72h + everything automated stops until a human resets it
+//  - Instagram refuses a DM as blocked/restricted -> DM BLOCK: only DMs stop, comment replies carry the link instead
+//    (lib/autoreply.ts); stays on until someone turns it off (dashboard Inbox page or PUT /api/guard {dm_blocked:false})
+//  - Instagram refuses a comment as blocked/restricted -> LOCKDOWN: everything automated stops until a human resets it
 //  - kill switch: paused = true stops every automated send at once
 import { get, set, incr, lock } from "./store";
 import { log } from "./data";
@@ -28,7 +30,7 @@ export type GuardConfig = {
   allow_commercial: boolean;
   quiet_hours?: [number, number];   // UTC hours [from, to) with no automated DMs, e.g. [3, 9]
 };
-export type GuardState = { cooldown_until?: number; strikes?: number; last_strike_at?: number; lockdown?: boolean; reason?: string };
+export type GuardState = { cooldown_until?: number; strikes?: number; last_strike_at?: number; lockdown?: boolean; reason?: string; dm_blocked?: boolean; dm_blocked_until?: string; dm_blocked_reason?: string };
 
 export const DEFAULT_GUARD: GuardConfig = {
   paused: false,
@@ -51,6 +53,16 @@ const BLOCK_RE = /\b368\b|temporar(il)?y blocked|restricted|action.?block|spam|p
 export async function getGuard(): Promise<GuardConfig> { return { ...DEFAULT_GUARD, ...(await get<Partial<GuardConfig>>("guard_cfg", {})) }; }
 export async function saveGuard(c: GuardConfig) { await set("guard_cfg", c); }
 export async function guardState(): Promise<GuardState> { return get<GuardState>("guard_state", {}); }
+// Instagram doesn't let us send DMs right now (comments still work). `until` is only shown, it never turns DMs back on by itself.
+export async function dmBlocked(): Promise<boolean> { return !!(await guardState()).dm_blocked; }
+export async function setDmBlocked(on: boolean, until?: string, reason?: string) {
+  const s = await guardState();
+  s.dm_blocked = on || undefined;
+  s.dm_blocked_until = on ? until || s.dm_blocked_until : undefined;
+  s.dm_blocked_reason = on ? reason || s.dm_blocked_reason : undefined;
+  await saveState(s);
+  await log("info", on ? `DMs marked as blocked by Instagram${until ? ` until ${until}` : ""}: links go in comment replies, no DM is sent` : "DM block turned off: DMs can go out again");
+}
 async function saveState(s: GuardState) { await set("guard_state", s); }
 
 const hourKey = () => new Date().toISOString().slice(0, 13);
@@ -78,6 +90,7 @@ export async function before(kind: Kind, p: { recipient?: string; text?: string 
   const c = await getGuard();
   const s = await guardState();
   if (c.paused) throw new GuardStop("paused (kill switch on)");
+  if (kind === "dm" && s.dm_blocked) throw new GuardStop(`DMs are blocked by Instagram${s.dm_blocked_until ? ` until ${s.dm_blocked_until}` : ""}`);
   if (s.lockdown) throw new GuardStop(`lockdown: ${s.reason || "Instagram block detected"}; reset it by hand after checking the app`);
   if (s.cooldown_until && Date.now() < s.cooldown_until) throw new GuardStop(`cooling down until ${new Date(s.cooldown_until).toISOString()}`);
   const h = new Date().getUTCHours();
@@ -119,6 +132,7 @@ export async function fail(kind: Kind, msg: string) {
   const sub = Number(/"error_subcode":\s*(\d+)/.exec(msg)?.[1] || 0);
   const s = await guardState();
   if (BLOCK_RE.test(msg) || code === 368 || [2534022, 2018278].includes(sub)) {
+    if (kind === "dm") { await setDmBlocked(true, undefined, `code ${code}/${sub}`); return; } // a DM ban doesn't stop comment replies
     s.lockdown = true; s.reason = `${kind} send blocked by Instagram (code ${code}/${sub})`; await saveState(s);
     await log("error", `ANTI-BLOCK: Instagram refused a ${kind} as blocked/restricted. ALL automated sends stopped (lockdown). Follow the ban-recovery plan, then PUT /api/guard {reset:true}.`);
     return;
@@ -133,7 +147,8 @@ export async function fail(kind: Kind, msg: string) {
   }
 }
 
-export async function resetGuard() { await saveState({}); await log("info", "Anti-block guard reset by hand"); }
+// clears lockdown + cooldown; a DM block stays until it is turned off on purpose
+export async function resetGuard() { const { dm_blocked, dm_blocked_until, dm_blocked_reason } = await guardState(); await saveState({ dm_blocked, dm_blocked_until, dm_blocked_reason }); await log("info", "Anti-block guard reset by hand"); }
 
 export async function guardStatus() {
   const c = await getGuard(), s = await guardState();

@@ -1,4 +1,4 @@
-import { getAr, saveAr, arEvents, runAutoReply } from "@/lib/autoreply";
+import { getAr, saveAr, arEvents, runAutoReply, requeueMissed } from "@/lib/autoreply";
 import { getQueue, saveQueue, log, getConfig } from "@/lib/data";
 import * as ig from "@/lib/ig";
 import { setReplyToken } from "@/lib/replytoken";
@@ -48,6 +48,8 @@ export async function POST(req: Request) {
 export async function PUT(req: Request) {
   if (!(await allowed(req))) return deny();
   const b = await req.json().catch(() => ({}));
+  // {"requeue_missed": true} = people whose DM never arrived get a link reply instead; add "dry": true to only list them
+  if (b.requeue_missed === true) return Response.json(await requeueMissed(b.dry === true));
   const q = await getQueue();
   let n = 0;
   for (const [slug, link] of Object.entries(b.links || {})) {
