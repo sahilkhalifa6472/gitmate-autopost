@@ -6,7 +6,8 @@ import { getOrders, notifyLive } from "./orders";
 // later plans favour the winning windows while still exploring others.
 import { del } from "@vercel/blob";
 import * as ig from "./ig";
-import { getConfig, saveConfig, getQueue, saveQueue, getPlans, savePlans, log } from "./data";
+import { getConfig, saveConfig, getQueue, saveQueue, getPlans, savePlans, log, noDmCaption } from "./data";
+import { dmBlocked } from "./dmguard";
 import { lock, unlock, get, set } from "./store";
 import { tzParts, hhmm } from "./time";
 import { Config, Item, PlanSlot, isCarousel } from "./types";
@@ -251,9 +252,10 @@ async function advancePending(cfg: Config, it: Item, plans: Record<string, PlanS
 // Step 1: send the video to Instagram
 async function startPost(cfg: Config, it: Item, window: number) {
   try {
+    const caption = (await dmBlocked()) ? noDmCaption(it.caption) : it.caption;
     const c = isCarousel(it)
-      ? await ig.createCarousel(cfg.ig_user_id!, ig.postTokenFor(cfg), { images: it.images || [], caption: it.caption })
-      : await ig.createReel(cfg.ig_user_id!, ig.postTokenFor(cfg), { video_url: it.video_url, caption: it.caption, thumb_offset: it.cover_offset_ms });
+      ? await ig.createCarousel(cfg.ig_user_id!, ig.postTokenFor(cfg), { images: it.images || [], caption })
+      : await ig.createReel(cfg.ig_user_id!, ig.postTokenFor(cfg), { video_url: it.video_url, caption, thumb_offset: it.cover_offset_ms });
     it.status = "posting";
     it.pending = { container_id: c.id, started_at: new Date().toISOString(), window };
     await log("info", `#${it.id} ${isCarousel(it) ? "carousel " : ""}sent to Instagram, waiting for processing`, it.id);

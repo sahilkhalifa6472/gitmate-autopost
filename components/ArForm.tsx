@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-type P = { enabled: boolean; dm_enabled: boolean; keyword: string; dm_text: string; dm_inbox_text: string; public_replies: string[]; default_link: string; max_per_run: number; reply_all: boolean; link_in_comment: boolean; pin_comment: boolean; link_replies: string[]; pin_text: string };
+type P = { enabled: boolean; dm_enabled: boolean; keyword: string; dm_text: string; dm_inbox_text: string; public_replies: string[]; default_link: string; max_per_run: number; reply_all: boolean; link_in_comment: boolean; pin_comment: boolean; link_replies: string[]; pin_text: string; dm_blocked: boolean };
 
 export default function ArForm(p: P) {
   const router = useRouter();
@@ -18,6 +18,13 @@ export default function ArForm(p: P) {
     setMsg(r.ok ? (typeof j.sent === "number" ? `Run: sent ${j.sent}${j.waiting ? `, ${j.waiting} waiting` : ""}` : j.error ? `Error: ${j.error}` : j.note ? `Run: ${j.note}` : ok) : `Error: ${j.error}`);
     router.refresh();
   }
+  async function block(on: boolean) {
+    setBusy(true); setMsg("");
+    const r = await fetch("/api/guard", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ dm_blocked: on }) });
+    setBusy(false);
+    setMsg(r.ok ? (on ? "DMs off: links go in comment replies" : "DMs are on again") : "Error: could not save");
+    router.refresh();
+  }
   return (
     <div className="card">
       <h2>Comment → DM auto-reply</h2>
@@ -31,6 +38,10 @@ export default function ArForm(p: P) {
         <button className={`btn ${p.link_in_comment ? "pri" : ""}`} disabled={busy} onClick={() => post({ link_in_comment: !p.link_in_comment }, "Saved")}>{p.link_in_comment ? "Link in comment reply: ON" : "Link in comment reply: OFF"}</button>
         <button className={`btn ${p.pin_comment ? "pri" : ""}`} disabled={busy} onClick={() => post({ pin_comment: !p.pin_comment }, "Saved")}>{p.pin_comment ? "Link comment on posts: ON" : "Link comment on posts: OFF"}</button>
       </div>
+      <div className="tog">
+        <button className={`btn ${p.dm_blocked ? "pri" : ""}`} disabled={busy} onClick={() => block(!p.dm_blocked)}>{p.dm_blocked ? "DMs blocked by Instagram: ON" : "DMs blocked by Instagram: OFF"}</button>
+      </div>
+      <div className="msg">DMs blocked = no DM is sent at all (AI chat waits too), every reply carries the link under the comment, and new captions stop promising a DM. It turns on by itself when Instagram refuses a DM; turn it off when the ban is over.</div>
       <div className="msg">Every comment = answer all comments, not only the keyword. Link in comment reply = the repo link goes in the public reply and no DM is sent (use while DMs are blocked). Link comment on posts = one link comment on each recent post; pin it in the Instagram app.</div>
       <label>Keyword (comment or DM must contain it, any case)</label>
       <input value={f.keyword} onChange={up("keyword")} className="mono" />

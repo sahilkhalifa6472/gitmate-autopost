@@ -1,7 +1,7 @@
 // Anti-block guard: GET = status (caps used, cooldown, lockdown), PUT = change caps / pause / reset.
 // Auth: dashboard login or header x-upload-token: QUEUE_KEY.
 import { allowed, deny } from "@/lib/guard";
-import { getGuard, saveGuard, guardStatus, resetGuard, DEFAULT_GUARD, GuardConfig } from "@/lib/dmguard";
+import { getGuard, saveGuard, guardStatus, resetGuard, setDmBlocked, DEFAULT_GUARD, GuardConfig } from "@/lib/dmguard";
 import { log } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +15,8 @@ export async function PUT(req: Request) {
   if (!(await allowed(req))) return deny();
   const b = await req.json().catch(() => ({}));
   if (b.reset === true) await resetGuard();
+  // Instagram's own DM ban: {"dm_blocked": true, "dm_blocked_until": "2027-01-27"} / {"dm_blocked": false}
+  if (typeof b.dm_blocked === "boolean") await setDmBlocked(b.dm_blocked, /^\d{4}-\d\d-\d\d$/.test(b.dm_blocked_until) ? b.dm_blocked_until : undefined);
   const c = await getGuard();
   for (const k of Object.keys(DEFAULT_GUARD) as (keyof GuardConfig)[]) {
     const v = b[k], d = DEFAULT_GUARD[k];
