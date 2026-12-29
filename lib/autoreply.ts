@@ -271,7 +271,9 @@ export async function handleWebhook(body: any) {
 }
 
 // After a DM ban: people of the last days whose link never arrived (the DM failed, or they still had to tap/follow in a DM
-// that we can't answer now) go back to "unanswered", so the scan replies with the link under their comment.
+// that we can't answer now) go on a list (ar_missed); each cron run answers one of them
+// under the comment. Works for old posts too, which the normal scan (posts of the last 14 days) never opens.
+type Missed = { media_id: string; c: ig.IgComment };
 export async function requeueMissed(dry = false) {
   const ar = await getAr(), cfg = await getConfig();
   const tok = ig.replyTokenFor(cfg);
@@ -284,7 +286,7 @@ export async function requeueMissed(dry = false) {
     const missed = (e.status === "failed" && !/2534023|public link reply/.test(e.note || "")) || (e.status === "sent" && /asked to tap/.test(e.note || "") && pend.has(e.username));
     if (missed) want.set(e.media_id, (want.get(e.media_id) || new Set()).add(`${e.username}|${e.text}`));
   }
-  const found: { user: string; text: string; media_id: string }[] = [];
+  const found: Missed[] = [];
   const errors: string[] = [];
   await Promise.all([...want].map(async ([mediaId, keys]) => {
     try {
@@ -292,11 +294,11 @@ export async function requeueMissed(dry = false) {
         const user = c.from?.username || c.username || "";
         if (Date.parse(c.timestamp) < since || !keys.has(`${user}|${(c.text || "").slice(0, 200)}`)) continue;
         if (!dry) await setRemove("ar_done", c.id);
-        found.push({ user, text: c.text.slice(0, 60), media_id: mediaId });
+        found.push({ media_id: mediaId, c: { id: c.id, text: c.text, timestamp: c.timestamp, username: user, from: c.from } });
       }
     } catch (e: any) { errors.push(`${mediaId}: ${e.message.slice(0, 150)}`); }
   }));
-  if (!dry && found.length) { await set("ar_ccount", {}); await log("info", `Auto-reply: ${found.length} missed comment(s) go back in line for a link reply`); }
+  if (!dry && found.length) { await set("ar_missed", found.sort((a, b) => a.c.timestamp.localeCompare(b.c.timestamp))); await log("info", `Auto-reply: ${found.length} missed comment(s) go back in line for a link reply`); }
   return { requeued: found.length, dry, found, errors };
 }
 
@@ -324,6 +326,17 @@ export async function runAutoReply(opts: { force?: boolean } = {}) {
     const gate = ar.enabled && ar.follow_gate !== false && !dmOff;
 
     const ctx: Ctx = { scan: true, dmOff, cfg: cfg as Ctx["cfg"], ar, tok, q, pending };
+    // people a DM ban left without a link (requeueMissed): one per run, so new commenters keep most of the hourly cap
+    const missed = pub ? await get<Missed[]>("ar_missed", []) : [];
+    while (missed.length) {
+      const x = missed[0];
+      const { link, title } = linkFor(ar, q, x.media_id);
+      const ok = !!link && (await handleComment(ctx, x.c, { id: x.media_id }, link, title)); // a cap or block throws: they stay first in line
+      missed.shift(); await set("ar_missed", missed);
+      if (ok) { sent++; break; }
+      if (!timeLeft()) break;
+    }
+
     // with webhooks working, DMs arrive instantly: the cron only scans as a slow safety net (saves Meta's hourly app limit)
     const hooked = !opts.force && Date.now() - Date.parse(ar.webhook_at || "") < 6 * 3600e3;
     if (!hooked || (await lock("ar_scan", (pub ? 10 : 25) * 60))) { // public replies: scan every 10 min to clear the backlog slowly
